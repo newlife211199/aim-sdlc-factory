@@ -1,0 +1,13 @@
+Mã yêu cầu: REQ-003
+Nguồn: PRD trích đoạn + comment review Security & Finance
+Người tạo: Huy (PM Checkout) | Ngày: 2026-12-22
+Tiêu đề: Xử lý hết hạn phiên đăng nhập và chống tạo trùng giao dịch ở trang thanh toán
+
+Mô tả:
+Tháng vừa rồi ghi nhận nhiều ca khách mở tab thanh toán lâu, đến lúc bấm trả tiền thì phiên đăng nhập đã hết hạn dẫn đến lỗi khó hiểu hoặc khách bấm lại nhiều lần. Trong bản sửa này, nếu phiên đăng nhập đã hết hạn trước hoặc đúng lúc bấm thanh toán, hệ thống bắt buộc yêu cầu người dùng đăng nhập lại trước khi gửi bất kỳ lệnh thu tiền nào. Sau khi đăng nhập lại thành công, người dùng phải được quay thẳng về đơn hàng đang chờ thanh toán mà không phải chọn lại giỏ hàng từ đầu.
+
+Ghi chú từ các bên:
+- Đức (Security): Dù người dùng bấm nút thanh toán liên tiếp nhiều lần hay mạng chập chờn khiến request gửi lại, hệ thống tuyệt đối không được tạo hai giao dịch cho cùng một lần thử thanh toán.
+- Trang (Finance): Đợt này giữ nguyên nhà cung cấp cổng thanh toán hiện tại, không chuyển đổi hay thay thế cổng thanh toán.
+- Trang (Finance): À còn việc tích hợp thêm ví điện tử mới đã được đưa vào kế hoạch quý sau, hoàn toàn nằm ngoài phạm vi của yêu cầu này.
+- Huy (PM Checkout): Team xem thêm xem đơn hàng đang chờ có nên giữ chỗ tạm trong lúc khách đăng nhập lại không, mình chưa chốt được con số thời gian cụ thể; thông báo lỗi khi cổng thanh toán bị timeout cũng chưa thống nhất nội dung.

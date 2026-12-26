@@ -1,0 +1,20 @@
+Mã yêu cầu: REQ-004
+Nguồn: Bug report từ QA + thảo luận Dev/PM
+Người báo: Vy (QA) | Ngày: 2026-12-23
+Tiêu đề: Mất nội dung bản nháp đang soạn khi tải lại trang spec editor
+
+Môi trường: Chrome 131 trên macOS, staging.
+Các bước tái hiện:
+1. Mở một thẻ yêu cầu và nhập thêm vài đoạn vào ô soạn spec (tính năng lưu nháp tự động đang bật).
+2. Chờ khoảng 5 giây rồi tải lại trang (F5).
+
+Kết quả thực tế: Ô soạn spec quay về nội dung cũ đã lưu trên server, toàn bộ phần mới gõ bị mất.
+Kết quả mong đợi: Khi tải lại trang spec editor, bản nháp cục bộ chưa lưu gần nhất phải được khôi phục lại vào trình soạn thảo.
+
+Trao đổi:
+- Nam (Backend): Mình cần đặc biệt tránh race condition nếu người dùng mở 2 tab. Một bản nháp cục bộ cũ hơn phiên bản đã lưu trên server tuyệt đối không được âm thầm ghi đè dữ liệu mới hơn trên server.
+- Vy (QA): Nếu xảy ra trường hợp bản nháp cục bộ cũ hơn bản mới trên server thì giao diện phải hiển thị cảnh báo rõ ràng báo cho người dùng biết trên server đã có phiên bản mới hơn.
+- Nam (Backend): Mình có cần sửa schema database bên backend để giải quyết lỗi này không?
+- Mai (PM): Không nhé, phạm vi bản sửa lỗi này chỉ ở phía frontend/trình duyệt, không được chỉnh sửa schema database backend.
+- Nam (Backend): Sẵn tiện có cần làm luôn chỉnh sửa cộng tác thời gian thực (real-time collaborative editing) cho nhiều người không?
+- Mai (PM): Cái đó out of scope cho bugfix này nhé, đừng đụng vào. Còn vụ bản nháp cục bộ lưu trên trình duyệt bao lâu thì hết hạn và có cho người dùng xem diff trước khi bỏ bản nháp cũ hay không thì mai họp chốt tiếp.

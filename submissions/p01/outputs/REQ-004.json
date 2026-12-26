@@ -1,0 +1,46 @@
+{
+  "request_id": "REQ-004",
+  "acceptance_criteria": [
+    {
+      "id": "AC-1",
+      "criterion": "Khi tải lại trang spec editor, bản nháp cục bộ chưa lưu gần nhất phải được khôi phục lại vào trình soạn thảo.",
+      "verification": "Open a request card in the spec editor with auto-save draft enabled, enter additional paragraphs, wait approximately 5 seconds, reload the page (F5), and verify that the editor restores the latest unsaved local draft content rather than reverting to the older server-saved content.",
+      "source_quote": "Khi tải lại trang spec editor, bản nháp cục bộ chưa lưu gần nhất phải được khôi phục lại vào trình soạn thảo."
+    },
+    {
+      "id": "AC-2",
+      "criterion": "Một bản nháp cục bộ cũ hơn phiên bản đã lưu trên server tuyệt đối không được âm thầm ghi đè dữ liệu mới hơn trên server.",
+      "verification": "Open the same request card in two browser tabs, save a newer spec version to the server from one tab while the other tab holds an older local draft, then trigger reload/auto-save in the tab with the older draft and verify via API response or backend persistence that the newer server version remains intact and is not silently overwritten.",
+      "source_quote": "Một bản nháp cục bộ cũ hơn phiên bản đã lưu trên server tuyệt đối không được âm thầm ghi đè dữ liệu mới hơn trên server."
+    },
+    {
+      "id": "AC-3",
+      "criterion": "Nếu xảy ra trường hợp bản nháp cục bộ cũ hơn bản mới trên server thì giao diện phải hiển thị cảnh báo rõ ràng báo cho người dùng biết trên server đã có phiên bản mới hơn.",
+      "verification": "Create a state where the browser stores a local draft older than the latest version saved on the server, reload the spec editor for that request card, and verify that the UI displays a clear warning informing the user that a newer version exists on the server.",
+      "source_quote": "Nếu xảy ra trường hợp bản nháp cục bộ cũ hơn bản mới trên server thì giao diện phải hiển thị cảnh báo rõ ràng báo cho người dùng biết trên server đã có phiên bản mới hơn."
+    },
+    {
+      "id": "AC-4",
+      "criterion": "Phạm vi bản sửa lỗi này chỉ ở phía frontend/trình duyệt.",
+      "verification": "Inspect the pull request diff and verify that all implementation changes are restricted to frontend/browser code with no backend service or API modifications.",
+      "source_quote": "phạm vi bản sửa lỗi này chỉ ở phía frontend/trình duyệt"
+    },
+    {
+      "id": "AC-5",
+      "criterion": "Không được chỉnh sửa schema database backend.",
+      "verification": "Inspect the pull request diff and migration history to verify that no backend database schema definitions or migrations are added, altered, or removed.",
+      "source_quote": "không được chỉnh sửa schema database backend."
+    }
+  ],
+  "missing_information": [
+    "Local draft expiration/retention policy (TTL) in the browser is undecided and deferred to a follow-up meeting.",
+    "Whether users should be able to view a diff before discarding a stale/old local draft is undecided and deferred to a follow-up meeting.",
+    "Exact auto-save draft trigger and debounce/interval timing are not specified (the reproduction steps only mention waiting about 5 seconds).",
+    "No mechanism is specified for how the frontend detects that a local draft is older than the server version (e.g., revision/version ID vs. updated timestamp, clock-skew handling) given the frontend-only scope.",
+    "Exact warning message text, UI placement, and available user actions when a newer server version exists (e.g., discard local draft, load server version, keep/copy local draft, or force-overwrite) are not defined.",
+    "No rule specifies which draft takes precedence when two tabs hold different unsaved local drafts concurrently on the same browser before saving to the server.",
+    "Expected browser/OS support matrix is unspecified (only Chrome 131 on macOS in staging is mentioned in the bug report).",
+    "Draft cleanup and lifecycle rules are unspecified (e.g., clearing local drafts after a successful server save, logout, or switching users on the same browser).",
+    "Browser storage mechanism and failure/limit handling (e.g., localStorage vs. IndexedDB, storage quota exceeded, disabled storage, or incognito mode) are not defined."
+  ]
+}

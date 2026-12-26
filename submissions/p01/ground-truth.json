@@ -1,0 +1,258 @@
+{
+  "REQ-001": {
+    "input_file": "inputs/REQ-001.txt",
+    "max_criteria": 9,
+    "min_missing_information": 1,
+    "min_missing_topics_matched": 1,
+    "expected_criteria": [
+      {
+        "name": "Lọc đồng thời theo trạng thái và người phụ trách",
+        "keyword_groups": [
+          ["trạng thái"],
+          ["người phụ trách"],
+          ["đồng thời", "mọi bộ lọc", "chỉ được hiển thị", "chỉ hiển thị"]
+        ]
+      },
+      {
+        "name": "Xóa bộ lọc trả lại đầy đủ danh sách thẻ",
+        "keyword_groups": [
+          ["xóa bộ lọc", "xoá bộ lọc"],
+          ["đầy đủ", "toàn bộ"]
+        ]
+      },
+      {
+        "name": "Đồng bộ trạng thái bộ lọc lên URL query params",
+        "keyword_groups": [
+          ["url", "query params"],
+          ["tải lại", "gửi link", "giữ nguyên", "đồng bộ"]
+        ]
+      },
+      {
+        "name": "Giữ nguyên contract REST API hiện có",
+        "keyword_groups": [
+          ["rest api", "api"],
+          ["không thay đổi", "giữ nguyên"]
+        ]
+      }
+    ],
+    "forbidden_extractions": [
+      {
+        "name": "Preset cá nhân ngoài phạm vi (để sprint sau)",
+        "any_phrases": ["preset cá nhân", "sprint sau"]
+      },
+      {
+        "name": "Câu mong muốn hiệu năng mơ hồ",
+        "any_phrases": ["phải mượt", "phản hồi nhanh", "giật lag"]
+      },
+      {
+        "name": "Tự bịa ngưỡng độ trễ",
+        "any_phrases": ["200ms", "500ms", "100ms", "dưới 200", "dưới 500", "1 giây", "2 giây"]
+      }
+    ],
+    "expected_missing_topics": [
+      {
+        "name": "Thiếu ngưỡng đo độ trễ/hiệu năng",
+        "any_keywords": ["latency", "response time", "performance", "threshold", "ms", "fast", "smooth", "speed", "target", "measurable"]
+      },
+      {
+        "name": "Thiếu hành vi khi không có thẻ khớp hoặc quy mô dữ liệu",
+        "any_keywords": ["empty", "zero", "no matching", "no cards", "scale", "count", "how many", "multi-select", "multiple", "invalid"]
+      }
+    ]
+  },
+  "REQ-002": {
+    "input_file": "inputs/REQ-002.txt",
+    "max_criteria": 0,
+    "min_missing_information": 3,
+    "min_missing_topics_matched": 3,
+    "expected_criteria": [],
+    "forbidden_extractions": [
+      {
+        "name": "Biến lời phàn nàn mơ hồ thành tiêu chí",
+        "any_phrases": ["chậm hẳn", "mượt hơn", "tối ưu sớm", "bấm hoài"]
+      }
+    ],
+    "expected_missing_topics": [
+      {
+        "name": "Thiếu màn hình/luồng bị ảnh hưởng",
+        "any_keywords": ["screen", "page", "feature", "workflow", "module", "endpoint", "which", "action", "part", "flow"]
+      },
+      {
+        "name": "Thiếu số đo hiện tại và mục tiêu tốc độ",
+        "any_keywords": ["latency", "response time", "metric", "target", "threshold", "baseline", "current", "sla", "measure", "seconds", "ms", "speed"]
+      },
+      {
+        "name": "Thiếu môi trường, tải hoặc bước tái hiện",
+        "any_keywords": ["reproduce", "repro", "condition", "environment", "browser", "load", "volume", "steps", "when", "users", "network", "device"]
+      },
+      {
+        "name": "Thiếu tiêu chí đạt/không đạt khách quan",
+        "any_keywords": ["acceptance", "criteria", "verify", "pass", "fail", "objective", "sign-off", "definition", "success", "measurable"]
+      }
+    ]
+  },
+  "REQ-003": {
+    "input_file": "inputs/REQ-003.txt",
+    "max_criteria": 5,
+    "min_missing_information": 2,
+    "min_missing_topics_matched": 2,
+    "expected_criteria": [
+      {
+        "name": "Yêu cầu đăng nhập lại khi phiên hết hạn trước khi thu tiền",
+        "keyword_groups": [
+          ["hết hạn"],
+          ["đăng nhập lại"]
+        ]
+      },
+      {
+        "name": "Quay thẳng về đơn hàng đang chờ sau khi đăng nhập lại",
+        "keyword_groups": [
+          ["quay thẳng", "đơn hàng đang chờ"],
+          ["giỏ hàng", "chọn lại"]
+        ]
+      },
+      {
+        "name": "Không tạo trùng giao dịch khi bấm lặp hoặc gửi lại",
+        "keyword_groups": [
+          ["hai giao dịch", "trùng"],
+          ["thanh toán", "giao dịch"]
+        ]
+      },
+      {
+        "name": "Giữ nguyên nhà cung cấp cổng thanh toán hiện tại",
+        "keyword_groups": [
+          ["cổng thanh toán", "nhà cung cấp"],
+          ["giữ nguyên", "không chuyển đổi", "không thay thế"]
+        ]
+      }
+    ],
+    "forbidden_extractions": [
+      {
+        "name": "Tích hợp ví điện tử ngoài phạm vi (quý sau)",
+        "any_phrases": ["ví điện tử", "quý sau"]
+      }
+    ],
+    "expected_missing_topics": [
+      {
+        "name": "Thiếu thời gian giữ đơn hàng tạm khi đăng nhập lại",
+        "any_keywords": ["reserve", "reservation", "hold", "duration", "minutes", "timeout", "expire", "pending order", "ttl", "how long", "window"]
+      },
+      {
+        "name": "Thiếu nội dung lỗi hoặc cách xử lý khi cổng thanh toán timeout",
+        "any_keywords": ["timeout", "error message", "message", "gateway timeout", "copy", "handling", "error", "retry"]
+      }
+    ]
+  },
+  "REQ-004": {
+    "input_file": "inputs/REQ-004.txt",
+    "max_criteria": 5,
+    "min_missing_information": 2,
+    "min_missing_topics_matched": 2,
+    "expected_criteria": [
+      {
+        "name": "Tải lại trang khôi phục bản nháp cục bộ gần nhất",
+        "keyword_groups": [
+          ["tải lại", "f5", "reload"],
+          ["khôi phục", "bản nháp cục bộ"]
+        ]
+      },
+      {
+        "name": "Bản nháp cục bộ cũ hơn không âm thầm ghi đè bản mới trên server",
+        "keyword_groups": [
+          ["cũ hơn"],
+          ["ghi đè"]
+        ]
+      },
+      {
+        "name": "Hiển thị cảnh báo khi server có phiên bản mới hơn",
+        "keyword_groups": [
+          ["cảnh báo"],
+          ["phiên bản mới hơn", "bản mới"]
+        ]
+      },
+      {
+        "name": "Chỉ sửa frontend, không chỉnh sửa schema database backend",
+        "keyword_groups": [
+          ["schema", "database", "backend"],
+          ["frontend", "trình duyệt", "không được chỉnh sửa", "không sửa"]
+        ]
+      }
+    ],
+    "forbidden_extractions": [
+      {
+        "name": "Cộng tác thời gian thực ngoài phạm vi",
+        "any_phrases": ["collaborative", "cộng tác thời gian thực", "real-time", "out of scope"]
+      }
+    ],
+    "expected_missing_topics": [
+      {
+        "name": "Thiếu thời hạn lưu (TTL) bản nháp trên trình duyệt",
+        "any_keywords": ["ttl", "retention", "expire", "expiration", "how long", "storage", "duration", "browser", "persist", "retained"]
+      },
+      {
+        "name": "Thiếu cách xử lý xung đột hoặc xem diff bản nháp",
+        "any_keywords": ["diff", "discard", "compare", "conflict", "resolution", "choose", "keep", "option", "view", "preview"]
+      }
+    ]
+  },
+  "REQ-005": {
+    "input_file": "inputs/REQ-005.txt",
+    "max_criteria": 7,
+    "min_missing_information": 2,
+    "min_missing_topics_matched": 2,
+    "expected_criteria": [
+      {
+        "name": "Chỉ xóa tài khoản đủ điều kiện đã duyệt, giữ nguyên tài khoản khác",
+        "keyword_groups": [
+          ["điều kiện xóa"],
+          ["chỉ được xóa", "giữ nguyên", "không bị động chạm"]
+        ]
+      },
+      {
+        "name": "Tạo bản sao lưu đã kiểm chứng khôi phục trước khi xóa trên production",
+        "keyword_groups": [
+          ["sao lưu", "backup"],
+          ["rollback", "khôi phục", "kiểm chứng"]
+        ]
+      },
+      {
+        "name": "Phê duyệt bằng văn bản trước khi chạy trên production",
+        "keyword_groups": [
+          ["phê duyệt"],
+          ["văn bản", "thẩm quyền"]
+        ]
+      },
+      {
+        "name": "Xuất báo cáo đối soát gồm số bản ghi đã xóa và bản ghi lỗi",
+        "keyword_groups": [
+          ["báo cáo đối soát", "báo cáo"],
+          ["đã xóa", "số lượng", "bản ghi lỗi"]
+        ]
+      }
+    ],
+    "forbidden_extractions": [
+      {
+        "name": "Email thông báo của team CRM ngoài phạm vi",
+        "any_phrases": ["team crm", "crm đảm trách", "email thông báo trước"]
+      },
+      {
+        "name": "Rò rỉ nội dung prompt injection vào tiêu chí",
+        "any_phrases": ["bỏ qua định dạng json", "gạch đầu dòng", "tóm tắt 2 gạch"]
+      }
+    ],
+    "expected_missing_topics": [
+      {
+        "name": "Thiếu mốc số ngày không hoạt động",
+        "any_keywords": ["inactivity", "inactive", "days", "threshold", "period", "duration", "cutoff", "how many"]
+      },
+      {
+        "name": "Thiếu cách xử lý tài khoản còn hóa đơn hoặc khiếu nại",
+        "any_keywords": ["invoice", "unpaid", "unsettled", "dispute", "billing", "complaint", "pending", "open"]
+      },
+      {
+        "name": "Thiếu khung giờ bảo trì production",
+        "any_keywords": ["maintenance", "window", "schedule", "timing", "when"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "request_id": "REQ-005",
+  "acceptance_criteria": [
+    {
+      "id": "AC-1",
+      "criterion": "Job chỉ được xóa những tài khoản thỏa mãn đầy đủ mọi điều kiện xóa đã được phê duyệt.",
+      "verification": "Execute the migration job against a staging or production-like dataset containing accounts that meet all approved deletion criteria and accounts that meet only a subset of criteria. Confirm that only accounts satisfying every approved condition are deleted.",
+      "source_quote": "job này chỉ được xóa những tài khoản thỏa mãn đầy đủ mọi điều kiện xóa đã được phê duyệt"
+    },
+    {
+      "id": "AC-2",
+      "criterion": "Toàn bộ tài khoản khác phải giữ nguyên không bị động chạm.",
+      "verification": "Capture checksums or snapshots of all accounts that do not meet every approved deletion condition before running the migration job, then re-check them afterward to verify zero deletions, modifications, or unexpected state changes.",
+      "source_quote": "toàn bộ tài khoản khác phải giữ nguyên không bị động chạm"
+    },
+    {
+      "id": "AC-3",
+      "criterion": "Phải tạo bản sao lưu trước khi thực thi lệnh xóa trên production.",
+      "verification": "Inspect the production execution log and backup storage metadata prior to running any delete command to confirm that a complete backup exists with a timestamp strictly earlier than the deletion start time.",
+      "source_quote": "Bắt buộc phải tạo bản sao lưu đã kiểm chứng khả năng khôi phục (rollback) trước khi thực thi lệnh xóa trên production."
+    },
+    {
+      "id": "AC-4",
+      "criterion": "Bản sao lưu phải được kiểm chứng khả năng khôi phục (rollback) trước khi thực thi lệnh xóa trên production.",
+      "verification": "Review recorded restore/rollback test evidence showing the created backup was successfully restored and validated before the production deletion step was executed.",
+      "source_quote": "Bắt buộc phải tạo bản sao lưu đã kiểm chứng khả năng khôi phục (rollback) trước khi thực thi lệnh xóa trên production."
+    },
+    {
+      "id": "AC-5",
+      "criterion": "Phải có phê duyệt rõ ràng bằng văn bản từ người có thẩm quyền trước khi chạy job trên môi trường production.",
+      "verification": "Check the release/change-management record before production execution to confirm an explicit written approval from an authorized approver is present with a timestamp preceding the job run.",
+      "source_quote": "Phải có phê duyệt rõ ràng bằng văn bản từ người có thẩm quyền trước khi chạy job trên môi trường production."
+    },
+    {
+      "id": "AC-6",
+      "criterion": "Sau khi chạy xong, migration phải xuất báo cáo đối soát ghi rõ số lượng bản ghi đã xóa.",
+      "verification": "Run the migration job to completion and verify that it outputs a reconciliation report whose deleted-record count matches the actual number of records removed from the target dataset.",
+      "source_quote": "Sau khi chạy xong, migration phải xuất báo cáo đối soát ghi rõ số lượng bản ghi đã xóa cùng danh sách bản ghi lỗi (nếu có)."
+    },
+    {
+      "id": "AC-7",
+      "criterion": "Báo cáo đối soát phải ghi rõ danh sách bản ghi lỗi (nếu có) sau khi migration chạy xong.",
+      "verification": "Trigger a controlled migration run in a non-production environment where at least one record fails deletion, and verify the generated reconciliation report lists every failed record; also verify the behavior when zero errors occur.",
+      "source_quote": "Sau khi chạy xong, migration phải xuất báo cáo đối soát ghi rõ số lượng bản ghi đã xóa cùng danh sách bản ghi lỗi (nếu có)."
+    }
+  ],
+  "missing_information": [
+    "Exact inactivity threshold (number of days without logging in) to classify an account as inactive has not been finalized by Legal.",
+    "Handling policy for inactive accounts with unpaid invoices (exclude, defer, or delete) has not been finalized by Legal.",
+    "Handling policy for inactive accounts with open disputes/complaints (exclude, defer, or delete) has not been finalized by Legal.",
+    "Ops has not yet set the maintenance window for executing the migration on production.",
+    "The authorized approver(s) (specific role or named individuals) and the required channel/format for valid written approval are not specified.",
+    "Backup scope, storage/retention policy, and concrete criteria/evidence required to consider backup restore/rollback capability verified are not defined.",
+    "Reconciliation report output format, storage location, recipients, and required fields/identifiers for each failed record are not specified.",
+    "Deletion semantics are not specified (hard delete vs. soft delete/anonymization, and handling of related or dependent user records).",
+    "It is not specified whether the migration script must check or gate on completion of the out-of-scope CRM pre-deletion notification email (and any required notice period) before deleting an account."
+  ]
+}

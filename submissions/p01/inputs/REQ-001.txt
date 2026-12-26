@@ -1,0 +1,14 @@
+Mã yêu cầu: REQ-001
+Nguồn: Jira ticket + trao đổi trên #sdlc-board (Slack)
+Người tạo: Lan (PM) | Ngày: 2026-12-20
+Tiêu đề: Bộ lọc trạng thái và người phụ trách cho bảng Kanban
+
+Bối cảnh & mô tả:
+Hiện bảng của team có hơn 80 thẻ trải dài qua các cột, mỗi buổi standup mọi người phải cuộn tìm khá lâu. Nhờ team bổ sung bộ lọc trên thanh công cụ để lọc nhanh công việc. Khi người dùng chọn trạng thái hoặc người phụ trách (hoặc chọn cả hai), bảng chỉ được hiển thị các thẻ thỏa mãn đồng thời mọi bộ lọc đang bật. Mọi người cũng nhấn mạnh là lọc phải mượt và phản hồi nhanh để dùng trong cuộc họp không bị giật lag.
+
+Trao đổi trong ticket:
+- Lan (PM): Khi bấm nút xóa bộ lọc, bảng phải trả lại đầy đủ toàn bộ thẻ như ban đầu.
+- Minh (Tech Lead): Mình đồng bộ trạng thái bộ lọc lên URL query params luôn nhé, để khi tải lại trang hoặc gửi link cho đồng đội thì giữ nguyên đúng góc nhìn đang lọc. Đợt này phía backend có cần đổi API không?
+- Lan (PM): Ok phần đồng bộ URL đó chốt luôn. Còn về backend thì giữ nguyên contract REST API hiện có, tuyệt đối không thay đổi để tránh ảnh hưởng các script đồng bộ đang chạy.
+- Minh (Tech Lead): Vậy có cần làm tính năng lưu bộ lọc thành preset cá nhân cho mỗi người dùng không?
+- Lan (PM): Chưa nhé, phần lưu bộ lọc thành preset cá nhân để sprint sau, đợt này chưa làm.

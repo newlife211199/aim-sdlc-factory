@@ -1,0 +1,16 @@
+Mã yêu cầu: REQ-002
+Nguồn: Email chuyển tiếp từ bộ phận CSKH
+Người gửi: Thảo (CS) | Khách hàng: Công ty Minh Phát | Ngày: 2026-12-21
+Tiêu đề: [Gấp] Khách phàn nàn hệ thống chậm
+
+Nội dung email:
+Chào team sản phẩm,
+
+Khách hàng Minh Phát vừa gọi điện cho mình khá bức xúc. Mấy hôm nay hệ thống chậm hẳn so với tháng trước, nhân viên bên họ bấm hoài mà chưa thấy màn hình lên, nhiều lúc tưởng bị treo nên phải F5 lại từ đầu.
+
+Sếp bên khách hỏi liên tục vì ảnh hưởng lịch vận hành cuối năm. Bên CS đã xin lỗi và hẹn sẽ báo team kỹ thuật xem lại gấp. Thảo nhắn thêm là nếu cuối tuần này chưa mượt hơn thì khách cân nhắc không gia hạn hợp đồng quý tới.
+
+Nhờ team ưu tiên kiểm tra và tối ưu sớm giúp mình nhé. Mình chưa hỏi thêm được thông tin chi tiết vì khách đang vội họp.
+
+Cảm ơn team,
+Thảo

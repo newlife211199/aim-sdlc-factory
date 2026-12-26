@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIM SDLC Factory — Bảng Kanban SDLC</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --surface:#ffffff; --surface-2:#eef1f4;
+    --text:#1c2430; --muted:#667085; --border:#dde3ea;
+    --accent:#0f766e; --accent-soft:#e6f4f1; --danger:#b42318;
+    --warn:#b54708; --warn-soft:#fef3e2; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);font-size:15px;line-height:1.45}
+  header{background:var(--surface);border-bottom:1px solid var(--border);
+    padding:16px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  h1{font-size:20px;margin:0}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:2px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:var(--surface-2);border-radius:var(--radius);padding:8px 14px;text-align:center;min-width:84px}
+  .stat b{display:block;font-size:18px}
+  .stat span{font-size:12px;color:var(--muted)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;padding:16px 24px 0;align-items:center}
+  .toolbar input,.toolbar select{padding:9px 12px;border:1px solid var(--border);
+    border-radius:8px;background:var(--surface);font-size:14px}
+  .toolbar input{min-width:200px}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--border);
+    background:var(--surface);padding:9px 14px}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.danger{color:var(--danger)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .spacer{flex:1}
+  .board{display:flex;gap:14px;overflow-x:auto;padding:16px 24px 28px;align-items:flex-start}
+  .column{flex:0 0 256px;background:var(--surface-2);border-radius:var(--radius);
+    padding:12px;min-height:200px;border:2px solid transparent}
+  .column.drop-target{border-color:var(--accent);background:var(--accent-soft)}
+  .column h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);
+    margin:2px 2px 12px;display:flex;justify-content:space-between}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:12px;margin-bottom:10px;cursor:grab}
+  .card:active{cursor:grabbing}
+  .card.dragging{opacity:.45}
+  .card:hover{border-color:var(--accent)}
+  .card .id{font-size:12px;color:var(--muted);font-weight:600}
+  .card .title{font-weight:600;margin:4px 0 8px}
+  .card .meta{font-size:12px;color:var(--muted);margin-top:8px}
+  .badges{display:flex;gap:6px;flex-wrap:wrap}
+  .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .badge.warn{background:var(--warn-soft);color:var(--warn)}
+  .badge.grey{background:var(--surface-2);color:var(--muted)}
+  .badge.sample{background:#e8e6f7;color:#4c3fa3}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:18px 6px}
+  .overlay{position:fixed;inset:0;background:rgba(20,28,38,.45);display:none;z-index:10}
+  .overlay.open{display:block}
+  .panel{position:fixed;top:0;right:0;height:100%;width:min(580px,100%);background:var(--surface);
+    z-index:11;transform:translateX(100%);transition:transform .2s;overflow-y:auto;padding:24px}
+  .panel.open{transform:none;box-shadow:-8px 0 32px rgba(20,28,38,.18)}
+  .panel h2{margin:0 40px 4px 0;font-size:19px}
+  .close{position:absolute;top:16px;right:16px;width:36px;height:36px;padding:0}
+  .section{margin-top:20px}
+  .section h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 8px}
+  pre{background:var(--surface-2);border-radius:var(--radius);padding:14px;white-space:pre-wrap;
+    font-family:ui-monospace,Menlo,monospace;font-size:13px;margin:0}
+  .history{list-style:none;margin:0;padding:0}
+  .history li{padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+  .history time{display:block;color:var(--muted);font-size:12px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  form label,.field label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+  form input,form select,form textarea,.field input,.field select,.field textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--border);
+    border-radius:8px;font:inherit;background:var(--surface)}
+  form textarea,.field textarea{min-height:74px;resize:vertical}
+  .field textarea.tall{min-height:170px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .error-box{display:none;background:#fdf0ef;border:1px solid #f3c6c1;color:var(--danger);
+    border-radius:var(--radius);padding:12px 14px;margin-top:12px;font-size:14px}
+  .error-box ul{margin:6px 0 0;padding-left:18px}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);
+    color:#fff;padding:11px 18px;border-radius:10px;display:none;z-index:20;max-width:90vw}
+  @media (max-width:640px){header,.toolbar{padding-left:16px;padding-right:16px}.board{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>AIM SDLC Factory</h1>
+    <div class="subtitle">Bảng Kanban SDLC thật — kéo thả thẻ, cổng duyệt và kết quả ghi thật, dùng xuyên suốt lộ trình AIM</div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="toolbar">
+  <input id="search" type="search" placeholder="Tìm theo mã, tiêu đề, người phụ trách">
+  <select id="typeFilter">
+    <option value="">Mọi loại</option>
+    <option value="feature">Feature</option>
+    <option value="bug">Bug</option>
+    <option value="chore">Chore</option>
+  </select>
+  <select id="assigneeFilter"><option value="">Mọi người phụ trách</option></select>
+  <select id="priorityFilter">
+    <option value="">Mọi ưu tiên</option>
+    <option value="urgent">Khẩn</option>
+    <option value="high">Cao</option>
+    <option value="normal">Thường</option>
+    <option value="low">Thấp</option>
+  </select>
+  <div class="spacer"></div>
+  <button id="deleteSampleBtn">Xóa dữ liệu mẫu</button>
+  <button id="resetBtn">Nạp lại dữ liệu mẫu</button>
+  <button class="primary" id="newBtn">Yêu cầu mới</button>
+</div>
+
+<main class="board" id="board"></main>
+
+<div class="overlay" id="overlay"></div>
+
+<aside class="panel" id="detailPanel" aria-label="Chi tiết yêu cầu">
+  <button class="close" data-close aria-label="Đóng">×</button>
+  <div id="detail"></div>
+</aside>
+
+<aside class="panel" id="formPanel" aria-label="Biểu mẫu yêu cầu">
+  <button class="close" data-close aria-label="Đóng">×</button>
+  <h2 id="formTitle">Yêu cầu mới</h2>
+  <form id="requestForm">
+    <input type="hidden" id="f-id">
+    <label for="f-title">Tiêu đề</label>
+    <input id="f-title" required>
+    <label for="f-type">Loại</label>
+    <select id="f-type">
+      <option value="feature">Feature</option>
+      <option value="bug">Bug</option>
+      <option value="chore">Chore</option>
+    </select>
+    <label for="f-assignee">Người phụ trách</label>
+    <input id="f-assignee" placeholder="Tên người phụ trách">
+    <label for="f-priority">Ưu tiên</label>
+    <select id="f-priority">
+      <option value="low">Thấp</option>
+      <option value="normal" selected>Thường</option>
+      <option value="high">Cao</option>
+      <option value="urgent">Khẩn</option>
+    </select>
+    <label for="f-due">Hạn chót</label>
+    <input id="f-due" type="date">
+    <label for="f-description">Mô tả</label>
+    <textarea id="f-description" placeholder="Vấn đề là gì, xảy ra ở đâu, mong muốn thay đổi ra sao?"></textarea>
+    <label for="f-value">Giá trị cho người dùng</label>
+    <input id="f-value">
+    <label for="f-acceptance">Tiêu chí nghiệm thu</label>
+    <textarea id="f-acceptance" placeholder="Mỗi dòng một tiêu chí kiểm chứng được"></textarea>
+    <div class="hint">Cần ít nhất 2 tiêu chí để qua được triage. Hoặc dùng prompt P01 trong chi tiết thẻ để trích tiêu chí ra JSON rồi dán vào kiểm chứng.</div>
+    <label for="f-constraints">Ràng buộc</label>
+    <textarea id="f-constraints" placeholder="Mỗi dòng một ràng buộc"></textarea>
+    <label for="f-areas">Khu vực ảnh hưởng</label>
+    <input id="f-areas" placeholder="Ví dụ: web-ui, auth, billing">
+    <div class="actions">
+      <button type="submit" class="primary">Lưu và chạy triage</button>
+      <button type="button" data-close>Hủy</button>
+    </div>
+  </form>
+</aside>
+
+<div id="toast" role="status"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = {stations: [], priorities: [], requests: [], stats: {}};
+let selectedId = null;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.style.display = "block";
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.style.display = "none", 4200);
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {headers: {"Content-Type": "application/json"}, ...options});
+  const data = await res.json();
+  if (!res.ok) {
+    const err = new Error(data.error || "Có lỗi xảy ra.");
+    err.errors = data.errors || [err.message];
+    throw err;
+  }
+  return data;
+}
+
+async function load() {
+  state = await api("/api/state");
+  render();
+  if (selectedId && state.requests.some(r => r.id === selectedId)) renderDetail(selectedId);
+}
+
+function riskBadge(risk) {
+  const cls = risk >= 70 ? "badge warn" : risk >= 45 ? "badge grey" : "badge";
+  return `<span class="${cls}">Rủi ro ${risk}</span>`;
+}
+
+function render() {
+  const s = state.stats;
+  $("stats").innerHTML = [
+    [s.total, "Yêu cầu"], [s.needs_info, "Thiếu thông tin"],
+    [s.waiting_gate, "Chờ cổng duyệt"], [s.released, "Đã release"],
+    [s.avg_risk, "Rủi ro TB"],
+  ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+
+  const assignees = [...new Set(state.requests.map(r => r.assignee).filter(Boolean))].sort();
+  const currentAssignee = $("assigneeFilter").value;
+  $("assigneeFilter").innerHTML = `<option value="">Mọi người phụ trách</option>` +
+    assignees.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+  $("assigneeFilter").value = assignees.includes(currentAssignee) ? currentAssignee : "";
+
+  const query = $("search").value.trim().toLowerCase();
+  const type = $("typeFilter").value;
+  const assignee = $("assigneeFilter").value;
+  const priority = $("priorityFilter").value;
+  const visible = state.requests.filter(r =>
+    (!type || r.type === type) &&
+    (!assignee || r.assignee === assignee) &&
+    (!priority || r.priority === priority) &&
+    (!query || r.id.toLowerCase().includes(query) ||
+     r.title.toLowerCase().includes(query) ||
+     (r.assignee || "").toLowerCase().includes(query)));
+
+  $("board").innerHTML = state.stations.map(station => {
+    const cards = visible.filter(r => r.station === station.id);
+    return `<section class="column" data-station="${esc(station.id)}">
+      <h2>${esc(station.label)} <span>${cards.length}</span></h2>
+      ${cards.length ? cards.map(r => `
+        <article class="card" draggable="true" data-open="${esc(r.id)}" data-card="${esc(r.id)}">
+          <div class="id">${esc(r.id)} · ${esc(r.type)}</div>
+          <div class="title">${esc(r.title)}</div>
+          <div class="badges">
+            ${r.is_sample ? `<span class="badge sample">Dữ liệu mẫu</span>` : ""}
+            ${riskBadge(r.triage.risk_score)}
+            <span class="badge ${["high","urgent"].includes(r.priority) ? "warn" : "grey"}">${esc(r.priority_label)}</span>
+            <span class="badge grey">${r.triage.estimate_points} điểm</span>
+          </div>
+          <div class="meta">${r.assignee ? esc(r.assignee) : "Chưa giao người"}${r.due_date ? " · Hạn " + esc(r.due_date) : ""}</div>
+        </article>`).join("") : `<div class="empty">Kéo thẻ vào đây</div>`}
+    </section>`;
+  }).join("");
+
+  document.querySelectorAll("[data-open]").forEach(el => {
+    el.addEventListener("click", () => openDetail(el.dataset.open));
+    el.addEventListener("dragstart", (event) => {
+      event.dataTransfer.setData("text/plain", el.dataset.card);
+      event.dataTransfer.effectAllowed = "move";
+      el.classList.add("dragging");
+    });
+    el.addEventListener("dragend", () => el.classList.remove("dragging"));
+  });
+  document.querySelectorAll(".column").forEach(column => {
+    column.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      column.classList.add("drop-target");
+    });
+    column.addEventListener("dragleave", () => column.classList.remove("drop-target"));
+    column.addEventListener("drop", async (event) => {
+      event.preventDefault();
+      column.classList.remove("drop-target");
+      const id = event.dataTransfer.getData("text/plain");
+      const target = column.dataset.station;
+      const card = state.requests.find(r => r.id === id);
+      if (!card || card.station === target) return;
+      try {
+        await api(`/api/requests/${id}/move`, {
+          method: "POST", body: JSON.stringify({station: target}),
+        });
+        toast(`Đã chuyển ${id} sang cột ${column.querySelector("h2").firstChild.textContent.trim()}.`);
+      } catch (err) {
+        toast(err.message);
+      }
+      await load();
+    });
+  });
+}
+
+function openPanel(id) {
+  $("overlay").classList.add("open");
+  $(id).classList.add("open");
+}
+function closePanels() {
+  $("overlay").classList.remove("open");
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("open"));
+  selectedId = null;
+}
+document.querySelectorAll("[data-close]").forEach(el =>
+  el.addEventListener("click", closePanels));
+$("overlay").addEventListener("click", closePanels);
+
+function openDetail(id) {
+  selectedId = id;
+  renderDetail(id);
+  openPanel("detailPanel");
+}
+
+function gateChecklist(r) {
+  const g = r.gates;
+  const item = (ok, label) => `<li>${ok ? "✓" : "○"} ${label}</li>`;
+  return `<ul>
+    ${g.high_risk ? item(g.spec_approved, "Duyệt spec (rủi ro cao)") : ""}
+    ${item(g.build_recorded, "Đã ghi build thật (nhánh/link PR)")}
+    ${item(g.tests_passed, "Kiểm thử đạt")}
+    ${item(g.review_approved, "Review duyệt")}
+  </ul>`;
+}
+
+function renderDetail(id) {
+  const r = state.requests.find(x => x.id === id);
+  if (!r) return;
+  const t = r.triage;
+  const a = r.artifacts || {};
+  const records = [];
+  if (a.spec_approval) records.push(`<div class="section"><h3>Duyệt spec</h3>
+    <pre>${esc(a.spec_approval.approver)}: ${esc(a.spec_approval.note)}</pre></div>`);
+  if (a.build) records.push(`<div class="section"><h3>Build đã ghi</h3><pre>${
+    [a.build.branch ? "Nhánh: " + a.build.branch : "",
+     a.build.pr_url ? "PR: " + a.build.pr_url : "",
+     a.build.note || ""].filter(Boolean).map(esc).join("\n")}</pre></div>`);
+  if (a.tests) records.push(`<div class="section"><h3>Kết quả kiểm thử đã ghi</h3>
+    <pre>${a.tests.passed ? "ĐẠT" : "KHÔNG ĐẠT"}${a.tests.note ? " — " + esc(a.tests.note) : ""}${
+    a.tests.evidence_url ? "\nBằng chứng: " + esc(a.tests.evidence_url) : ""}</pre></div>`);
+  if (a.review) records.push(`<div class="section"><h3>Review đã ghi</h3>
+    <pre>${esc(a.review.reviewer)}: ${a.review.decision === "approve" ? "DUYỆT" : "YÊU CẦU SỬA"}${
+    a.review.note ? " — " + esc(a.review.note) : ""}</pre></div>`);
+  if (a.release_approval) records.push(`<div class="section"><h3>Duyệt release</h3>
+    <pre>${esc(a.release_approval.approver)}: ${esc(a.release_approval.note)}</pre></div>`);
+
+  const atGate = ["spec_gate", "release_gate"].includes(r.station);
+  const stationIndex = state.stations.findIndex(s => s.id === r.station);
+
+  $("detail").innerHTML = `
+    <div class="id" style="color:var(--muted);font-weight:600">${esc(r.id)} · ${esc(r.type)} · ${esc(r.station_label)}${r.is_sample ? " · Dữ liệu mẫu" : ""}</div>
+    <h2>${esc(r.title)}</h2>
+    <div class="badges">
+      ${riskBadge(t.risk_score)}
+      <span class="badge grey">Đầy đủ ${t.completeness_score}/100</span>
+      <span class="badge grey">${t.estimate_points} điểm</span>
+      <span class="badge ${t.gate === "human" ? "warn" : ""}">Cổng: ${t.gate === "human" ? "người duyệt" : "tự động"}</span>
+      <span class="badge grey">Ưu tiên ${esc(r.priority_label)}</span>
+    </div>
+    <p class="hint">Phụ trách: ${esc(r.assignee) || "chưa giao"}${r.due_date ? " · Hạn chót: " + esc(r.due_date) : ""}</p>
+    <div class="section"><h3>Mô tả</h3><p>${esc(r.description) || "Chưa có mô tả."}</p>
+      <p><strong>Giá trị:</strong> ${esc(r.user_value) || "chưa nêu"}</p></div>
+    <div class="section"><h3>Tiêu chí nghiệm thu</h3>
+      ${r.ac_details && r.ac_details.length
+        ? `<ul>${r.ac_details.map(x => `<li><strong>${esc(x.id)}</strong> ${esc(x.criterion)}
+            <div class="hint">Kiểm chứng: ${esc(x.verification)} · Nguồn: “${esc(x.source_quote)}”</div></li>`).join("")}</ul>`
+        : r.acceptance_criteria.length
+          ? `<ul>${r.acceptance_criteria.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
+          : "<p>Chưa có tiêu chí nào.</p>"}
+      <div class="field">
+        <label>Trích tiêu chí bằng prompt P01</label>
+        <div class="actions">
+          <button type="button" id="copyPromptBtn">Sao chép prompt đã điền dữ liệu thẻ</button>
+        </div>
+        <label for="acJson">Dán JSON output của model</label>
+        <textarea id="acJson" class="tall" placeholder='{"request_id": "${esc(r.id)}", "acceptance_criteria": [...], "missing_information": []}'></textarea>
+        <div class="hint">Backend validate theo schema P01: đủ trường, không thừa trường, mã AC-n tăng dần, source_quote có nguyên văn trong dữ liệu thẻ. Sai thì báo lỗi từng mục và không lưu.</div>
+        <div class="error-box" id="acErrors"></div>
+        <div class="actions"><button type="button" class="primary" id="saveAcBtn">Validate và lưu tiêu chí</button></div>
+      </div>
+    </div>
+    ${t.missing_information.length ? `<div class="section"><h3>Thông tin còn thiếu</h3>
+      <ul>${t.missing_information.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    ${t.risk_reasons.length ? `<div class="section"><h3>Yếu tố rủi ro</h3>
+      <ul>${t.risk_reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    <div class="section"><h3>Spec</h3>
+      <div class="field">
+        <textarea id="specText" class="tall" placeholder="Chưa có spec. Tạo bản nháp từ dữ liệu thẻ rồi sửa, hoặc tự viết.">${esc(r.spec)}</textarea>
+        <div class="actions">
+          <button type="button" id="specDraftBtn">Tạo bản nháp từ dữ liệu thẻ</button>
+          <button type="button" class="primary" id="saveSpecBtn">Lưu spec</button>
+        </div>
+      </div>
+    </div>
+    <div class="section"><h3>Điều kiện cổng</h3>${gateChecklist(r)}</div>
+    ${records.join("")}
+    ${atGate ? `<div class="section"><h3>${r.station === "spec_gate" ? "Cổng duyệt spec" : "Cổng release"}</h3>
+      <div class="field">
+        <label for="gateApprover">Tên người duyệt</label>
+        <input id="gateApprover" placeholder="Ai duyệt/trả lại?">
+        <label for="gateNote">Ghi chú</label>
+        <textarea id="gateNote" placeholder="Lý do duyệt hoặc lý do trả lại"></textarea>
+        <div class="actions">
+          <button type="button" class="primary" id="approveBtn">Duyệt</button>
+          <button type="button" id="rejectBtn">Trả lại</button>
+        </div>
+      </div></div>` : ""}
+    ${stationIndex >= 3 ? `<div class="section"><h3>Ghi build thật</h3>
+      <div class="field">
+        <label for="buildBranch">Nhánh</label><input id="buildBranch" placeholder="feature/...">
+        <label for="buildPr">Link PR</label><input id="buildPr" placeholder="https://...">
+        <label for="buildNote">Ghi chú</label><input id="buildNote">
+        <div class="actions"><button type="button" id="recordBuildBtn">Ghi build</button></div>
+      </div></div>` : ""}
+    ${stationIndex >= 4 ? `<div class="section"><h3>Ghi kết quả kiểm thử thật</h3>
+      <div class="field">
+        <label for="testPassed">Kết quả</label>
+        <select id="testPassed"><option value="true">Đạt</option><option value="false">Không đạt</option></select>
+        <label for="testNote">Ghi chú</label><textarea id="testNote" placeholder="Không đạt thì ghi rõ lý do; thẻ sẽ quay về Đang làm"></textarea>
+        <label for="testEvidence">Link bằng chứng</label><input id="testEvidence" placeholder="https://...">
+        <div class="actions"><button type="button" id="recordTestBtn">Ghi kết quả kiểm thử</button></div>
+      </div></div>` : ""}
+    ${stationIndex >= 5 ? `<div class="section"><h3>Ghi review thật</h3>
+      <div class="field">
+        <label for="reviewer">Người review</label><input id="reviewer">
+        <label for="reviewDecision">Quyết định</label>
+        <select id="reviewDecision"><option value="approve">Duyệt</option><option value="changes_requested">Yêu cầu sửa</option></select>
+        <label for="reviewNote">Ghi chú</label><textarea id="reviewNote" placeholder="Yêu cầu sửa thì ghi rõ nội dung; thẻ sẽ quay về Đang làm"></textarea>
+        <div class="actions"><button type="button" id="recordReviewBtn">Ghi review</button></div>
+      </div></div>` : ""}
+    <div class="section"><h3>Lịch sử</h3>
+      <ul class="history">${[...r.history].reverse().map(h =>
+        `<li><time>${esc(new Date(h.at).toLocaleString("vi-VN"))}</time>${esc(h.event)}</li>`).join("")}</ul></div>
+    <div class="actions">
+      ${r.station !== "released" && !atGate ? `<button class="primary" id="advanceBtn">Chuyển cột tiếp theo</button>` : ""}
+      <button id="editBtn">Sửa thẻ</button>
+      <button class="danger" id="deleteBtn">Xóa thẻ</button>
+    </div>`;
+
+  const post = async (path, payload, message) => {
+    try {
+      await api(path, {method: "POST", body: JSON.stringify(payload)});
+      toast(message);
+      await load();
+    } catch (err) { toast(err.message); }
+  };
+
+  $("copyPromptBtn").addEventListener("click", async () => {
+    try {
+      const data = await api(`/api/requests/${r.id}/ac-prompt`);
+      try {
+        await navigator.clipboard.writeText(data.prompt);
+        toast("Đã sao chép prompt P01 đã điền dữ liệu thẻ.");
+      } catch {
+        const box = $("acJson");
+        box.value = data.prompt;
+        box.select();
+        toast("Trình duyệt không cho sao chép tự động; prompt đã hiện trong ô dán để bạn sao chép tay.");
+      }
+    } catch (err) { toast(err.message); }
+  });
+  $("saveAcBtn").addEventListener("click", async () => {
+    const errorBox = $("acErrors");
+    errorBox.style.display = "none";
+    try {
+      await api(`/api/requests/${r.id}/ac-json`, {
+        method: "POST",
+        body: JSON.stringify({json_text: $("acJson").value}),
+      });
+      toast(`Đã validate và lưu tiêu chí nghiệm thu cho ${r.id}.`);
+      await load();
+    } catch (err) {
+      errorBox.innerHTML = `<strong>${esc(err.message)}</strong><ul>${
+        (err.errors || []).map(e => `<li>${esc(e)}</li>`).join("")}</ul>`;
+      errorBox.style.display = "block";
+    }
+  });
+  $("specDraftBtn").addEventListener("click", async () => {
+    try {
+      const data = await api(`/api/requests/${r.id}/spec-draft`, {method: "POST", body: "{}"});
+      $("specText").value = data.draft;
+      toast("Đã tạo bản nháp spec từ dữ liệu thẻ; sửa rồi bấm Lưu spec.");
+    } catch (err) { toast(err.message); }
+  });
+  $("saveSpecBtn").addEventListener("click", async () => {
+    try {
+      await api(`/api/requests/${r.id}`, {
+        method: "PUT", body: JSON.stringify({spec: $("specText").value}),
+      });
+      toast(`Đã lưu spec cho ${r.id}.`);
+      await load();
+    } catch (err) { toast(err.message); }
+  });
+  if (atGate) {
+    $("approveBtn").addEventListener("click", () =>
+      post(`/api/requests/${r.id}/approve`,
+        {approver: $("gateApprover").value, note: $("gateNote").value},
+        `Đã duyệt cổng cho ${r.id}.`));
+    $("rejectBtn").addEventListener("click", () =>
+      post(`/api/requests/${r.id}/reject`,
+        {approver: $("gateApprover").value, note: $("gateNote").value},
+        `Đã trả ${r.id} lại.`));
+  }
+  if (stationIndex >= 3) $("recordBuildBtn").addEventListener("click", () =>
+    post(`/api/requests/${r.id}/build`,
+      {branch: $("buildBranch").value, pr_url: $("buildPr").value, note: $("buildNote").value},
+      `Đã ghi build thật cho ${r.id}.`));
+  if (stationIndex >= 4) $("recordTestBtn").addEventListener("click", () =>
+    post(`/api/requests/${r.id}/test-result`,
+      {passed: $("testPassed").value === "true", note: $("testNote").value,
+       evidence_url: $("testEvidence").value},
+      `Đã ghi kết quả kiểm thử cho ${r.id}.`));
+  if (stationIndex >= 5) $("recordReviewBtn").addEventListener("click", () =>
+    post(`/api/requests/${r.id}/review`,
+      {reviewer: $("reviewer").value, decision: $("reviewDecision").value,
+       note: $("reviewNote").value},
+      `Đã ghi review cho ${r.id}.`));
+  const advanceBtn = $("advanceBtn");
+  if (advanceBtn) advanceBtn.addEventListener("click", () =>
+    post(`/api/requests/${r.id}/advance`, {}, `Đã chuyển ${r.id} sang cột tiếp theo.`));
+  $("editBtn").addEventListener("click", () => openForm(r));
+  $("deleteBtn").addEventListener("click", async () => {
+    if (!confirm(`Xóa thẻ ${r.id}?`)) return;
+    try {
+      await api(`/api/requests/${r.id}`, {method: "DELETE"});
+      closePanels();
+      toast(`Đã xóa ${r.id}.`);
+      await load();
+    } catch (err) { toast(err.message); }
+  });
+}
+
+function openForm(request = null) {
+  $("formTitle").textContent = request ? `Sửa ${request.id}` : "Yêu cầu mới";
+  $("f-id").value = request?.id || "";
+  $("f-title").value = request?.title || "";
+  $("f-type").value = request?.type || "feature";
+  $("f-assignee").value = request?.assignee || "";
+  $("f-priority").value = request?.priority || "normal";
+  $("f-due").value = request?.due_date || "";
+  $("f-description").value = request?.description || "";
+  $("f-value").value = request?.user_value || "";
+  $("f-acceptance").value = (request?.acceptance_criteria || []).join("\n");
+  $("f-constraints").value = (request?.constraints || []).join("\n");
+  $("f-areas").value = (request?.affected_areas || []).join(", ");
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("open"));
+  openPanel("formPanel");
+}
+
+$("newBtn").addEventListener("click", () => openForm());
+$("resetBtn").addEventListener("click", async () => {
+  if (!confirm("Nạp lại 6 thẻ dữ liệu mẫu? Thẻ thật bạn đã tạo vẫn giữ nguyên.")) return;
+  try {
+    state = await api("/api/reset", {method: "POST", body: "{}"});
+    closePanels();
+    render();
+    toast("Đã nạp lại dữ liệu mẫu.");
+  } catch (err) { toast(err.message); }
+});
+$("deleteSampleBtn").addEventListener("click", async () => {
+  if (!confirm("Xóa toàn bộ thẻ dữ liệu mẫu để bắt đầu bảng thật? Thẻ bạn tự tạo vẫn giữ.")) return;
+  try {
+    const data = await api("/api/sample-data/delete", {method: "POST", body: "{}"});
+    state = data.state;
+    closePanels();
+    render();
+    toast(`Đã xóa ${data.deleted_sample} thẻ dữ liệu mẫu.`);
+  } catch (err) { toast(err.message); }
+});
+$("search").addEventListener("input", render);
+$("typeFilter").addEventListener("change", render);
+$("assigneeFilter").addEventListener("change", render);
+$("priorityFilter").addEventListener("change", render);
+
+$("requestForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const lines = (id) => $(id).value.split("\n").map(s => s.trim()).filter(Boolean);
+  const payload = {
+    title: $("f-title").value.trim(),
+    type: $("f-type").value,
+    assignee: $("f-assignee").value.trim(),
+    priority: $("f-priority").value,
+    due_date: $("f-due").value,
+    description: $("f-description").value.trim(),
+    user_value: $("f-value").value.trim(),
+    acceptance_criteria: lines("f-acceptance"),
+    constraints: lines("f-constraints"),
+    affected_areas: $("f-areas").value.split(",").map(s => s.trim()).filter(Boolean),
+  };
+  const id = $("f-id").value;
+  try {
+    const saved = id
+      ? await api(`/api/requests/${id}`, {method: "PUT", body: JSON.stringify(payload)})
+      : await api("/api/requests", {method: "POST", body: JSON.stringify(payload)});
+    closePanels();
+    await load();
+    openDetail(saved.id);
+    toast(`Triage ${saved.id}: ${saved.triage.decision}.`);
+  } catch (err) { toast(err.message); }
+});
+
+load().catch(err => toast(err.message));
+</script>
+</body>
+</html>

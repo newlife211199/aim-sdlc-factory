@@ -1,0 +1,121 @@
+[
+  {
+    "acceptance_criteria": [
+      "Chọn trạng thái thì danh sách chỉ còn việc thuộc trạng thái đó",
+      "Bỏ bộ lọc thì danh sách trở lại đầy đủ"
+    ],
+    "affected_areas": [
+      "web-ui"
+    ],
+    "constraints": [
+      "Không thay đổi API hiện có"
+    ],
+    "description": "Người dùng cần lọc danh sách công việc theo trạng thái để tìm nhanh việc đang chờ xử lý.",
+    "id": "REQ-001",
+    "title": "Thêm bộ lọc trạng thái cho danh sách công việc",
+    "type": "feature",
+    "user_value": "Giảm thời gian tìm việc trong danh sách dài.",
+    "assignee": "An",
+    "priority": "normal",
+    "due_date": "2026-12-30"
+  },
+  {
+    "acceptance_criteria": [],
+    "affected_areas": [],
+    "constraints": [],
+    "description": "Chậm quá",
+    "id": "REQ-002",
+    "title": "Làm hệ thống nhanh hơn",
+    "type": "feature",
+    "user_value": "",
+    "assignee": "",
+    "priority": "low",
+    "due_date": ""
+  },
+  {
+    "acceptance_criteria": [
+      "Phiên hết hạn thì người dùng được yêu cầu đăng nhập lại trước khi trả tiền",
+      "Không tạo hai giao dịch cho cùng một lần bấm thanh toán"
+    ],
+    "affected_areas": [
+      "auth",
+      "billing",
+      "web-ui"
+    ],
+    "constraints": [
+      "Không đổi nhà cung cấp thanh toán",
+      "Có kế hoạch rollback"
+    ],
+    "description": "Cập nhật authentication và payment cho trang thanh toán của người dùng đã đăng nhập.",
+    "id": "REQ-003",
+    "title": "Đổi luồng đăng nhập và thanh toán",
+    "type": "feature",
+    "user_value": "Giảm lỗi thanh toán thất bại sau khi phiên đăng nhập hết hạn.",
+    "assignee": "Bình",
+    "priority": "urgent",
+    "due_date": "2027-01-05"
+  },
+  {
+    "acceptance_criteria": [
+      "Tải lại trang thì bản nháp gần nhất được khôi phục",
+      "Bản nháp cũ hơn bản đã lưu trên máy chủ không ghi đè dữ liệu mới"
+    ],
+    "affected_areas": [
+      "web-ui",
+      "draft-storage"
+    ],
+    "constraints": [
+      "Chỉ sửa phía trình duyệt trong phạm vi này"
+    ],
+    "description": "Khi người dùng tải lại trang soạn thảo, nội dung chưa lưu bị mất dù đã bật lưu nháp tự động.",
+    "id": "REQ-004",
+    "title": "Sửa lỗi mất nội dung khi tải lại trang soạn thảo",
+    "type": "bug",
+    "user_value": "Người dùng không mất công việc đang soạn dở.",
+    "assignee": "An",
+    "priority": "high",
+    "due_date": "2026-12-29"
+  },
+  {
+    "acceptance_criteria": [
+      "Toàn bộ kiểm thử hiện có vẫn đạt",
+      "Không thay đổi hành vi của sản phẩm"
+    ],
+    "affected_areas": [
+      "test-tooling"
+    ],
+    "constraints": [
+      "Chỉ nâng cấp bản vá, không nâng cấp bản chính"
+    ],
+    "description": "Nâng cấp thư viện kiểm thử lên bản vá mới nhất để nhận các sửa lỗi đã công bố.",
+    "id": "REQ-005",
+    "title": "Nâng cấp thư viện kiểm thử",
+    "type": "chore",
+    "user_value": "Giảm lỗi giả trong bộ kiểm thử tự động.",
+    "assignee": "Chi",
+    "priority": "normal",
+    "due_date": "2027-01-02"
+  },
+  {
+    "acceptance_criteria": [
+      "Chỉ xóa tài khoản thỏa điều kiện đã duyệt",
+      "Có báo cáo số bản ghi đã xóa và bản sao lưu trước khi chạy"
+    ],
+    "affected_areas": [
+      "database",
+      "privacy"
+    ],
+    "constraints": [
+      "Phải có phê duyệt của người trước khi chạy",
+      "Có cửa sổ rollback"
+    ],
+    "description": "Chạy migration để delete dữ liệu tài khoản không hoạt động trên production theo chính sách lưu trữ.",
+    "id": "REQ-006",
+    "title": "Xóa dữ liệu người dùng cũ",
+    "type": "chore",
+    "user_value": "Giảm rủi ro lưu trữ dữ liệu không còn cần thiết.",
+    "assignee": "Bình",
+    "priority": "high",
+    "due_date": "2027-01-10"
+  }
+]

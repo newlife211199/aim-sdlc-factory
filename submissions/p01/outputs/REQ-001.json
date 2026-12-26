@@ -1,0 +1,69 @@
+{
+  "request_id": "REQ-001",
+  "acceptance_criteria": [
+    {
+      "id": "AC-1",
+      "criterion": "Bổ sung bộ lọc trên thanh công cụ của bảng Kanban.",
+      "verification": "Open the Kanban board UI and verify that filter controls are present on the toolbar.",
+      "source_quote": "Nhờ team bổ sung bộ lọc trên thanh công cụ để lọc nhanh công việc."
+    },
+    {
+      "id": "AC-2",
+      "criterion": "Khi người dùng chọn bộ lọc trạng thái, bảng chỉ hiển thị các thẻ thỏa mãn trạng thái đang chọn.",
+      "verification": "On a board containing cards across multiple statuses, select a status filter and verify that only cards matching that status are displayed while non-matching cards are hidden.",
+      "source_quote": "Khi người dùng chọn trạng thái hoặc người phụ trách (hoặc chọn cả hai), bảng chỉ được hiển thị các thẻ thỏa mãn đồng thời mọi bộ lọc đang bật."
+    },
+    {
+      "id": "AC-3",
+      "criterion": "Khi người dùng chọn bộ lọc người phụ trách, bảng chỉ hiển thị các thẻ thỏa mãn người phụ trách đang chọn.",
+      "verification": "On a board containing cards assigned to different users, select an assignee filter and verify that only cards matching that assignee are displayed while non-matching cards are hidden.",
+      "source_quote": "Khi người dùng chọn trạng thái hoặc người phụ trách (hoặc chọn cả hai), bảng chỉ được hiển thị các thẻ thỏa mãn đồng thời mọi bộ lọc đang bật."
+    },
+    {
+      "id": "AC-4",
+      "criterion": "Khi người dùng chọn đồng thời cả trạng thái và người phụ trách, bảng chỉ hiển thị các thẻ thỏa mãn đồng thời mọi bộ lọc đang bật.",
+      "verification": "On a board containing cards matching only the status, only the assignee, both, and neither, activate both filters and verify that only cards satisfying both filters simultaneously (AND logic) are displayed.",
+      "source_quote": "Khi người dùng chọn trạng thái hoặc người phụ trách (hoặc chọn cả hai), bảng chỉ được hiển thị các thẻ thỏa mãn đồng thời mọi bộ lọc đang bật."
+    },
+    {
+      "id": "AC-5",
+      "criterion": "Khi bấm nút xóa bộ lọc, bảng phải trả lại đầy đủ toàn bộ thẻ như ban đầu.",
+      "verification": "Apply status and/or assignee filters so that only a subset of cards is shown, click the clear-filter button, and verify that all original cards on the board are displayed again.",
+      "source_quote": "Khi bấm nút xóa bộ lọc, bảng phải trả lại đầy đủ toàn bộ thẻ như ban đầu."
+    },
+    {
+      "id": "AC-6",
+      "criterion": "Đồng bộ trạng thái bộ lọc đang chọn lên URL query params.",
+      "verification": "Apply status and/or assignee filters on the board and inspect the browser address bar to verify that the active filter state is written to URL query parameters.",
+      "source_quote": "Mình đồng bộ trạng thái bộ lọc lên URL query params luôn nhé, để khi tải lại trang hoặc gửi link cho đồng đội thì giữ nguyên đúng góc nhìn đang lọc."
+    },
+    {
+      "id": "AC-7",
+      "criterion": "Khi tải lại trang có URL query params của bộ lọc, bảng phải giữ nguyên đúng góc nhìn đang lọc.",
+      "verification": "With status and/or assignee filters applied and reflected in URL query parameters, perform a full page reload and verify that the same filters remain active and the same filtered set of cards is displayed.",
+      "source_quote": "Mình đồng bộ trạng thái bộ lọc lên URL query params luôn nhé, để khi tải lại trang hoặc gửi link cho đồng đội thì giữ nguyên đúng góc nhìn đang lọc."
+    },
+    {
+      "id": "AC-8",
+      "criterion": "Khi gửi link có URL query params của bộ lọc cho đồng đội mở, bảng phải giữ nguyên đúng góc nhìn đang lọc.",
+      "verification": "Copy the URL containing active filter query parameters, open it in a separate browser session or teammate account with access to the board, and verify that the exact same filtered view is restored.",
+      "source_quote": "Mình đồng bộ trạng thái bộ lọc lên URL query params luôn nhé, để khi tải lại trang hoặc gửi link cho đồng đội thì giữ nguyên đúng góc nhìn đang lọc."
+    },
+    {
+      "id": "AC-9",
+      "criterion": "Giữ nguyên contract REST API backend hiện có, tuyệt đối không thay đổi.",
+      "verification": "Diff the backend REST API contract (endpoints, request parameters, response schemas, and status codes) against the pre-change baseline and verify no modifications exist; confirm existing sync scripts remain unaffected.",
+      "source_quote": "Còn về backend thì giữ nguyên contract REST API hiện có, tuyệt đối không thay đổi để tránh ảnh hưởng các script đồng bộ đang chạy."
+    }
+  ],
+  "missing_information": [
+    "No measurable performance thresholds are specified for the requirement that filtering feel smooth, fast, and lag-free during standup meetings (e.g., maximum response latency in ms, frame-rate/rendering target, and maximum card/column scale beyond 80+ cards).",
+    "It is not specified whether the status filter and assignee filter support single-select only or multi-select (and if multi-select, whether values within the same filter use OR logic while combining across filters uses AND logic).",
+    "The exact filterable option sets and edge cases are undefined: which statuses appear in the status filter, whether unassigned cards can be filtered, and whether inactive/removed team members appear in the assignee filter.",
+    "The URL query parameter specification is missing: exact parameter names, value formats (e.g., IDs vs. names/slugs), multi-value encoding, behavior on clearing filters (remove query params vs. empty values), and handling of invalid, stale, or unauthorized query parameter values.",
+    "It is not specified whether filtering must run strictly client-side on preloaded cards or rely on existing REST API query parameters (given the constraint not to alter the backend REST API contract).",
+    "Behavior and visibility of the clear-filter button are undefined (e.g., always visible vs. shown/enabled only when at least one filter is active, and whether clearing also removes URL query parameters and how browser history is updated).",
+    "Display behavior when filtering yields zero matching cards in a column or across the entire board is unspecified (e.g., hide vs. keep empty columns, whether column card counts show filtered vs. total counts, and what empty-state message to render).",
+    "UI details for the toolbar filter controls are not specified (e.g., dropdown vs. searchable picker vs. avatar/chip controls, active filter count indicator, and responsive layout on smaller screens)."
+  ]
+}

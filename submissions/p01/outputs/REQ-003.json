@@ -1,0 +1,43 @@
+{
+  "request_id": "REQ-003",
+  "acceptance_criteria": [
+    {
+      "id": "AC-1",
+      "criterion": "Nếu phiên đăng nhập đã hết hạn trước hoặc đúng lúc bấm thanh toán, hệ thống bắt buộc yêu cầu người dùng đăng nhập lại trước khi gửi bất kỳ lệnh thu tiền nào.",
+      "verification": "Test two cases on the checkout page: (1) let the login session expire before clicking the pay button, and (2) expire the session at the exact moment the pay action is submitted. Confirm that in both cases the system prompts the user to log in again and verify via network traces and payment gateway logs/mocks that zero charge commands are sent before successful re-login.",
+      "source_quote": "nếu phiên đăng nhập đã hết hạn trước hoặc đúng lúc bấm thanh toán, hệ thống bắt buộc yêu cầu người dùng đăng nhập lại trước khi gửi bất kỳ lệnh thu tiền nào."
+    },
+    {
+      "id": "AC-2",
+      "criterion": "Sau khi đăng nhập lại thành công, người dùng phải được quay thẳng về đơn hàng đang chờ thanh toán mà không phải chọn lại giỏ hàng từ đầu.",
+      "verification": "Create a pending order, expire the user session at checkout, trigger the pay action to enter the re-login flow, and complete login with the user's account. Confirm the user is navigated directly back to the exact pending order awaiting payment without having to reselect items or rebuild the cart from the beginning.",
+      "source_quote": "Sau khi đăng nhập lại thành công, người dùng phải được quay thẳng về đơn hàng đang chờ thanh toán mà không phải chọn lại giỏ hàng từ đầu."
+    },
+    {
+      "id": "AC-3",
+      "criterion": "Khi người dùng bấm nút thanh toán liên tiếp nhiều lần, hệ thống tuyệt đối không được tạo hai giao dịch cho cùng một lần thử thanh toán.",
+      "verification": "On a valid checkout session, click the pay button repeatedly in rapid succession for a single payment attempt. Inspect the transaction database and payment gateway mock/logs to confirm at most one transaction is created for that payment attempt.",
+      "source_quote": "Dù người dùng bấm nút thanh toán liên tiếp nhiều lần hay mạng chập chờn khiến request gửi lại, hệ thống tuyệt đối không được tạo hai giao dịch cho cùng một lần thử thanh toán."
+    },
+    {
+      "id": "AC-4",
+      "criterion": "Khi mạng chập chờn khiến request thanh toán gửi lại, hệ thống tuyệt đối không được tạo hai giao dịch cho cùng một lần thử thanh toán.",
+      "verification": "Simulate an unstable network by intercepting and replaying the exact same payment request multiple times (including concurrent/delayed retries) for the same payment attempt. Inspect the transaction database and payment gateway mock/logs to confirm at most one transaction is created for that payment attempt.",
+      "source_quote": "Dù người dùng bấm nút thanh toán liên tiếp nhiều lần hay mạng chập chờn khiến request gửi lại, hệ thống tuyệt đối không được tạo hai giao dịch cho cùng một lần thử thanh toán."
+    },
+    {
+      "id": "AC-5",
+      "criterion": "Đợt này giữ nguyên nhà cung cấp cổng thanh toán hiện tại, không chuyển đổi hay thay thế cổng thanh toán.",
+      "verification": "Review the release code diff, configuration, and payment gateway integration endpoints to confirm the existing payment gateway provider remains unchanged and no gateway switch or replacement is introduced.",
+      "source_quote": "Đợt này giữ nguyên nhà cung cấp cổng thanh toán hiện tại, không chuyển đổi hay thay thế cổng thanh toán."
+    }
+  ],
+  "missing_information": [
+    "Unresolved whether a pending order should be temporarily held/reserved while the user logs in again, and if so, what exact hold duration threshold applies.",
+    "Unagreed error message content to display to the user when the payment gateway times out.",
+    "Undefined payment gateway timeout duration and expected behavior/transaction status when a timeout occurs (e.g., whether a timed-out request is treated as pending/unknown and whether retries belong to the same payment attempt).",
+    "Undefined definition, scope, and expiration window of \"cùng một lần thử thanh toán\" (same payment attempt) for duplicate-transaction prevention, including when a subsequent retry should be treated as a new attempt (e.g., after a failure or declined charge).",
+    "Unspecified user-facing message/UI prompt when requiring re-login due to session expiration, and whether any checkout inputs other than the pending order itself must be preserved.",
+    "Unspecified edge-case handling after re-login if the user authenticates into a different account than the one that created the pending order, or if the pending order becomes invalid/expired/cancelled while the user is logging in."
+  ]
+}

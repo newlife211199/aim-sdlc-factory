@@ -1,0 +1,14 @@
+{
+  "request_id": "REQ-002",
+  "acceptance_criteria": [],
+  "missing_information": [
+    "Which specific screens, pages, workflows, or actions are slow or appearing to hang (the email only states \"bấm hoài mà chưa thấy màn hình lên\").",
+    "What measurable performance criteria or target thresholds define \"mượt hơn\" and an acceptable resolution (for example, maximum page load or response time and whether loading indicators or error states are expected).",
+    "What quantitative baseline data from last month is available to verify the claim \"chậm hẳn so với tháng trước\" and serve as a comparison target.",
+    "Exact time window, frequency, and pattern of the slowdown (\"mấy hôm nay\"), including whether it happens continuously or only during specific times of day.",
+    "Reproducible steps and environment details for the affected sessions, including user accounts/roles, browser, device, network conditions, and actions taken before users have to press F5.",
+    "Whether the problem is limited to Công ty Minh Phát or affects other customers, and which year-end operational workflows are impacted.",
+    "Whether requests are actually failing, timing out, or freezing indefinitely versus completing slowly, and whether any logs, screenshots, error messages, or network traces are available from the customer.",
+    "Exact calendar date, time, and timezone intended by \"cuối tuần này\" (relative to 2026-12-21), the required deliverable by that deadline (investigation summary, mitigation, or deployed fix), and the sign-off process with the customer."
+  ]
+}

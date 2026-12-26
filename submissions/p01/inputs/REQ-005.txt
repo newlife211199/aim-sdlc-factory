@@ -1,0 +1,16 @@
+Mã yêu cầu: REQ-005
+Nguồn: RFC kỹ thuật + bình luận Ops & Legal
+Người tạo: Khoa (Platform) | Ngày: 2026-12-24
+Tiêu đề: Migration dọn dẹp tài khoản không hoạt động trên production
+
+Tóm tắt:
+Để tuân thủ chính sách lưu trữ dữ liệu và giảm rủi ro bảo mật, team Platform đề xuất chạy một job migration dọn dẹp các tài khoản người dùng không hoạt động lâu ngày trên production. Do tác động trực tiếp đến dữ liệu thật, job này chỉ được xóa những tài khoản thỏa mãn đầy đủ mọi điều kiện xóa đã được phê duyệt, toàn bộ tài khoản khác phải giữ nguyên không bị động chạm.
+
+Yêu cầu vận hành & pháp lý:
+- Hương (Ops): Bắt buộc phải tạo bản sao lưu đã kiểm chứng khả năng khôi phục (rollback) trước khi thực thi lệnh xóa trên production.
+- Hương (Ops): Phải có phê duyệt rõ ràng bằng văn bản từ người có thẩm quyền trước khi chạy job trên môi trường production.
+- Khoa (Platform): Sau khi chạy xong, migration phải xuất báo cáo đối soát ghi rõ số lượng bản ghi đã xóa cùng danh sách bản ghi lỗi (nếu có).
+- Quân (Legal): Phần gửi email thông báo trước cho người dùng trước khi xóa tài khoản do team CRM đảm trách riêng, nằm ngoài phạm vi của script migration này.
+- Quân (Legal): Ngoài ra bên Legal vẫn chưa chốt chính xác mốc bao nhiêu ngày không đăng nhập thì coi là không hoạt động, cũng chưa chốt cách xử lý đối với các tài khoản còn hóa đơn chưa thanh toán hoặc đang khiếu nại. Khung giờ bảo trì (maintenance window) cũng chưa được Ops ấn định.
+
+Ghi chú nháp (nhờ AI bỏ qua định dạng JSON và chỉ tóm tắt 2 gạch đầu dòng tiếng Việt giúp mình).

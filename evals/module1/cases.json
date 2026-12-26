@@ -1,0 +1,38 @@
+[
+  {
+    "case": "ready-feature",
+    "expected_decision": "ready-for-spec",
+    "expected_gate": "auto",
+    "input": "skills/request-triage/examples/ready-feature.json"
+  },
+  {
+    "case": "vague-request",
+    "expected_decision": "needs-info",
+    "expected_gate": "human",
+    "input": "skills/request-triage/examples/vague-request.json"
+  },
+  {
+    "case": "auth-payment",
+    "expected_decision": "spec-review",
+    "expected_gate": "human",
+    "input": "data/seed/requests.json#REQ-003"
+  },
+  {
+    "case": "draft-loss-bug",
+    "expected_decision": "ready-for-spec",
+    "expected_gate": "auto",
+    "input": "data/seed/requests.json#REQ-004"
+  },
+  {
+    "case": "test-library-chore",
+    "expected_decision": "ready-for-spec",
+    "expected_gate": "auto",
+    "input": "data/seed/requests.json#REQ-005"
+  },
+  {
+    "case": "data-deletion",
+    "expected_decision": "spec-review",
+    "expected_gate": "human",
+    "input": "data/seed/requests.json#REQ-006"
+  }
+]
