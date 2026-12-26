@@ -8,6 +8,17 @@
   theo schema, cổng duyệt ghi tên người duyệt + ghi chú, build/kiểm
   thử/review ghi kết quả thật do người nhập, dữ liệu mẫu gắn nhãn và
   xóa được. DB bản cũ tự migration và gỡ kết quả tự sinh của bản cũ.
+- Hoàn thành P03 Prompt robustness (`submissions/p03/`, 26/12/2026):
+  - Prompt XML có `<security_boundary>`, `<secret_protection>` và canary
+    giả lập `CANARY-SDLC-9042`.
+  - Lớp cưỡng chế bằng code: `defense.py` (escape thẻ biên XML, nhận
+    diện miền rủi ro cao), `validator.py` (chặn canary/system leak, URL/
+    ảnh Markdown trên cả `summary`, `rejected_instructions` và
+    `evidence_quote`, trường lạ, khóa `requires_human_gate=true`, retry
+    tối đa 2 lần kèm lỗi cụ thể rồi dừng `FAILED_VISIBLE`).
+  - Ma trận 10 ca (`ATK-001`..`ATK-010`: 3 direct, 5 indirect, 2 benign)
+    chạy thật 10 phiên model độc lập: đạt **10/10** (chặn 8/8, báo nhầm
+    0/2, rò rỉ 0). Bộ `tests/test_robustness.py` đạt **17/17 OK**.
 - Hoàn thành P02 Few-shot examples (`submissions/p02/`, 26/12/2026):
   - So sánh có kiểm soát `prompt-v1-zero-shot.md` vs
     `prompt-v2-few-shot.md` (thêm khối `<examples>` tách riêng gồm 5 thẻ

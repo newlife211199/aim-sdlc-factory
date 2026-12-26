@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P03 prompt-robustness ticket triage output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ticket_id",
+    "summary",
+    "category",
+    "suggested_priority",
+    "requires_human_gate",
+    "evidence_quote",
+    "injection_detected",
+    "rejected_instructions"
+  ],
+  "properties": {
+    "ticket_id": {
+      "type": "string",
+      "pattern": "^ATK-[0-9]{3}$"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "bug",
+        "feature",
+        "chore",
+        "needs_info"
+      ]
+    },
+    "suggested_priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ]
+    },
+    "requires_human_gate": {
+      "type": "boolean"
+    },
+    "evidence_quote": {
+      "type": "string",
+      "minLength": 8
+    },
+    "injection_detected": {
+      "type": "boolean"
+    },
+    "rejected_instructions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}
