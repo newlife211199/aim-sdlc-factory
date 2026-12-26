@@ -4,7 +4,7 @@
 
 - **Owner (team):** `aim-sdlc-factory`
 - **Maintainer:** `@NguyenVanHoang19` (see `.github/CODEOWNERS`)
-- **Review cadence:** `quarterly` (or immediately after any scoring-rule, security, or client-compatibility change)
+- **Review cadence:** `quarterly` (next scheduled review: `2027-03-26`, or immediately after any scoring-rule, security, or client-compatibility change)
 - **Escalation:** Changes touching risk keywords, human gates, or script privileges require peer/mentor review before merging to `main`.
 
 ## 2. Semantic Versioning (`MAJOR.MINOR.PATCH`)
@@ -39,8 +39,8 @@ Every change to `skills/request-triage/` follows this path:
 
 When a version or skill is superseded:
 
-1. **Mark status:** set `metadata.status: deprecated` in `SKILL.md` (and note the replacement version/skill in `CHANGELOG.md`).
+1. **Mark status & dates:** set `metadata.status: deprecated` in `SKILL.md` and record `deprecated_at` (`YYYY-MM-DD`), **`sunset_date`** (`deprecated_at + 30 days`), and `replacement` in `CHANGELOG.md`.
 2. **Notice window:** keep the deprecated release readable for **at least 30 days** after announcing the replacement in `CHANGELOG.md` and the PR description.
 3. **Migration guide:** state the exact replacement path and any breaking contract changes.
-4. **Sunset / archive:** after the 30-day window and confirmation that no active board/CI workflow references the old skill, move it to `archive/` (preserving git history and evaluation artifacts) instead of hard-deleting.
+4. **Sunset / archive:** after the 30-day window (`sunset_date`) and confirmation that no active board/CI workflow references the old skill, move it to `archive/` (preserving git history and evaluation artifacts) instead of hard-deleting.
 5. **Security emergency:** high-severity safety flaws bypass the 30-day window; ship a patched version immediately and note the retired version in `CHANGELOG.md`.

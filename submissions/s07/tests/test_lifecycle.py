@@ -59,6 +59,26 @@ class S07LifecycleTest(unittest.TestCase):
             self.assertFalse(report["checks"]["valid_semver_version"])
             self.assertFalse(report["checks"]["valid_lifecycle_status"])
 
+    def test_verifier_detects_missing_sunset_date_and_codeowners_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            skill = root / "skills" / "request-triage"
+            shutil.copytree(SKILL_DIR, skill)
+            gh_dir = root / ".github"
+            gh_dir.mkdir()
+            (gh_dir / "CODEOWNERS").write_text(
+                "/skills/request-triage/ @someone-else\n", encoding="utf-8"
+            )
+            cl = skill / "CHANGELOG.md"
+            cl.write_text(
+                cl.read_text(encoding="utf-8").replace("sunset date:", "retired:"),
+                encoding="utf-8",
+            )
+            report = verify_lifecycle.verify_lifecycle(skill, root)
+            self.assertFalse(report["passed"])
+            self.assertFalse(report["checks"]["codeowners_covers_skill"])
+            self.assertFalse(report["checks"]["changelog_has_eval_and_deprecation"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -22,17 +22,17 @@ Every release attaches evaluation evidence and notes any deprecated behavior.
   - Added copyable 5-step `- [ ]` checklist, single recommended default (`stdin` + JSON), bounded `Validate → Fix → Re-validate` loop (at most 2 retries = 3 total attempts; exit `3` stops immediately).
 - **Release evaluation:** `s05/verify_runtime.py` **12/12 PASS**, `s06/verify_workflow.py` **PASS** (11/11 check + 3/3 simulation + 2/2 anti-drift), `request-triage/tests` **27/27 OK**.
 
-## [1.1.0] — 2026-12-26 (Deprecated — replaced by `1.2.0+`)
+## [1.1.0] — 2026-12-26 (Deprecated — sunset after `2027-01-25`)
 
 - **Description & Trigger Engineering (S04):**
   - Refined `description` to **663/1.024** chars (`v3_s04_final`): EN+VI trigger phrases, `.json` cue, `intake/spec` routing, full sibling exclusions (`spec-writer`, `ac-extractor`, `pr-test-recorder`), and human gate bypass exclusion.
 - **Release evaluation:** Fair bilingual length-normalized lexical pre-filter F1 **69.6% → 83.3%** (`VI_recall` 2/6 → 5/6), LLM 4-skill competing catalog **30/30**, `AMB-03` isolated 3/3 `none`.
-- **Deprecation note:** `1.1.0` lacked `--allowed-dir`, `allowed-tools`, and the copyable S06 checklist; upgrade to `1.3.0`.
+- **Deprecation note:** Deprecated on `2026-12-26`; **sunset date: `2027-01-25`** (30-day notice window). Lacked `--allowed-dir`, `allowed-tools`, and the copyable S06 checklist; upgrade to `1.3.0`.
 
-## [1.0.0] — 2026-12-26 (Deprecated — replaced by `1.1.0+`)
+## [1.0.0] — 2026-12-26 (Deprecated — sunset after `2027-01-25`)
 
 - **Skill Anatomy & Safety Baseline (S01 / S03):**
   - Upgraded to portable 3-tier Agent Skill (`SKILL.md`, `references/`, `assets/`, `scripts/triage.py`, `examples/`).
   - Hardened `scripts/triage.py` (`SAF-01`..`SAF-06`: snake_case risk boundary, strict optional strings, UTF-8 handling, 1 MiB cap, duplicate JSON key rejection, `S_ISREG` file read).
 - **Release evaluation:** `s01/validate_skill.py` PASS (0 errors, 0 warnings), S03 outcome **7/8 → 8/8** (fair) / **1/8 → 8/8** (strict contract), S03 trigger **28/28**, AST supply-chain audit **0 findings**.
-- **Deprecation note:** Deprecated due to narrower EN/VI description (`582` chars) missing `pr-test-recorder` and gate-bypass exclusions.
+- **Deprecation note:** Deprecated on `2026-12-26`; **sunset date: `2027-01-25`** (30-day notice window). Narrower EN/VI description (`582` chars) missing `pr-test-recorder` and gate-bypass exclusions; upgrade to `1.3.0`.

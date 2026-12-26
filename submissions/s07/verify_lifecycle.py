@@ -64,6 +64,9 @@ def verify_lifecycle(
     changelog_top_version = top_match.group(1) if top_match else ""
     changelog_has_eval = "release evaluation:" in changelog_text.lower()
     changelog_has_deprecation = "deprecated" in changelog_text.lower()
+    changelog_has_sunset_date = bool(
+        re.search(r"sunset date:\s*`?\d{4}-\d{2}-\d{2}`?", changelog_text, flags=re.IGNORECASE)
+    )
 
     # Check LIFECYCLE.md
     lifecycle_text = lifecycle_md.read_text(encoding="utf-8") if lifecycle_md.exists() else ""
@@ -75,7 +78,9 @@ def verify_lifecycle(
             "semantic versioning",
             "pull request",
             "deprecation",
+            "sunset_date",
             "30 days",
+            "next scheduled review:",
             ".claude/skills/",
             ".agents/skills.json",
         )
@@ -86,9 +91,12 @@ def verify_lifecycle(
     pr_template = repo_root / ".github" / "pull_request_template.md"
     ci_workflow = repo_root / ".github" / "workflows" / "skill-ci.yml"
 
+    codeowners_text = codeowners.read_text(encoding="utf-8") if codeowners.exists() else ""
     codeowners_ok = (
         codeowners.exists()
-        and "/skills/request-triage/" in codeowners.read_text(encoding="utf-8")
+        and "/skills/request-triage/" in codeowners_text
+        and bool(maintainer)
+        and f"@{maintainer}" in codeowners_text
     )
     pr_template_ok = (
         pr_template.exists()
@@ -115,7 +123,7 @@ def verify_lifecycle(
         "script_version_synced": proc_ver.returncode == 0 and script_version_out == expected_script_ver,
         "s05_policy_version_synced": s05_version == version,
         "changelog_top_version_synced": changelog_top_version == version,
-        "changelog_has_eval_and_deprecation": changelog_has_eval and changelog_has_deprecation,
+        "changelog_has_eval_and_deprecation": changelog_has_eval and changelog_has_deprecation and changelog_has_sunset_date,
         "lifecycle_doc_complete": lifecycle_complete,
         "codeowners_covers_skill": codeowners_ok,
         "pr_template_requires_eval_and_changelog": pr_template_ok,

@@ -1,7 +1,8 @@
 # Kết quả kiểm chứng S07 — Skill distribution & lifecycle
 
 Ngày kiểm chứng: **2026-12-26** · Phiên bản phát hành: **`request-triage 1.3.0`** ·
-Nhánh phát hành: **`feature/s07-skill-lifecycle` → PR vào `main`**.
+Pull Request thật: **https://github.com/newlife211199/aim-sdlc-factory/pull/1** (`feature/s07-skill-lifecycle` → `main`) ·
+GitHub Actions CI: **run `51938198697` — PASS (17s)** (`Skill & Board CI`).
 
 ## 1. Bảng kết quả đánh giá đính kèm cho bản phát hành `1.3.0`
 
