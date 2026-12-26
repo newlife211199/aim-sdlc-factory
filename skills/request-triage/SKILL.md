@@ -3,10 +3,11 @@ name: request-triage
 description: Scores and routes software feature, bug, or chore requests for the AIM SDLC Factory Kanban board using a deterministic script. Use when an incoming ticket, .json request, or backlog item needs a completeness score, risk score, estimate points, missing-information list, and intake/spec gate decision (needs-info, spec-review, or ready-for-spec) — including Vietnamese requests to triage, chấm điểm đầy đủ/rủi ro, ước lượng điểm, kiểm tra thiếu thông tin, hoặc xác định cổng duyệt. Not for writing specs, implementing code, reviewing pull requests, extracting P01 acceptance criteria alone, recording build/test/review outcomes, or approving/bypassing human gates.
 license: MIT
 compatibility: Python 3.10+ (standard library only, offline execution)
+allowed-tools: Read Bash(python3 */scripts/triage.py:*) Bash(python3 scripts/triage.py:*)
 metadata:
   owner: aim-sdlc-factory
-  version: "1.1.0"
-  module: m1-s04
+  version: "1.2.0"
+  module: m1-s05
 ---
 
 # Request Triage
@@ -58,22 +59,33 @@ A JSON object matching [assets/request-template.json](./assets/request-template.
 1. **Normalize input:** Map the user's request into the input contract (use [assets/request-template.json](./assets/request-template.json) if starting from raw text). Leave missing fields empty — never invent business facts. If `id`, `title`, or `type` cannot be determined from the input, ask the user before running the script.
 2. **Run deterministic triage:** Execute `scripts/triage.py` relative to this skill directory (`<skill-dir>`) against the JSON file or stdin (`-`):
    ```bash
-   python3 <skill-dir>/scripts/triage.py <request.json>
+   python3 <skill-dir>/scripts/triage.py <request.json> --allowed-dir <data-dir>
    python3 <skill-dir>/scripts/triage.py <request.json> --format markdown
    ```
-   Or via stdin without creating stray files:
+   Or via piped stdin without creating stray files (never pass `-` interactively on a TTY):
    ```bash
    python3 <skill-dir>/scripts/triage.py - <<'EOF'
    { ... }
    EOF
    ```
    *(When running from the `aim-sdlc-factory` repo root, `<skill-dir>` is `skills/request-triage`.)*
-3. **Handle script errors (max 3 rounds):** If exit code is `2` (`TriageError`), read [references/decision-guide.md](./references/decision-guide.md), fix only JSON syntax/type errors (never invent missing content), and re-run. Stop after **3 failed rounds** and report the exact stderr message to the user.
+3. **Handle script errors by exit code (max 2 retries = 3 total attempts):**
+   - Exit `2` (`TriageError` / JSON / CLI / TTY): read [references/decision-guide.md](./references/decision-guide.md), fix only JSON syntax/type errors (never invent missing content), and re-run — **at most 2 retries** with changed input (3 total attempts). Stop after 2 failed retries and report the exact stderr message to the user.
+   - Exit `3` (`PermissionBoundaryError` outside `--allowed-dir`): stop **immediately** — do not retry, copy files, or bypass the directory boundary; report the stderr message to the user.
 4. **Route & report verbatim:** Follow the exact decision returned by the script (format using [assets/triage-report-template.md](./assets/triage-report-template.md) when a checklist report is helpful):
    - `needs-info` → keep at `intake` (`gate: human`); ask only for the listed `missing_information`.
    - `spec-review` → write the spec, then stop at `spec_gate` (`gate: human`) for named human approval; list all `risk_reasons`.
    - `ready-for-spec` → proceed to `spec` (`gate: auto`).
 5. **Explain scores only if asked:** If the user asks how a score was derived, read [references/scoring-rules.md](./references/scoring-rules.md) and cite the exact matching rules.
+
+## Runtime, Permissions & Exit Codes
+
+- **`allowed-tools` is advisory:** the experimental frontmatter field declares least-privilege intent (read-only access and executing `scripts/triage.py` only — no writes, edits, network, or arbitrary shell). Actual sandboxing and user approvals are enforced by the host runtime.
+- **Non-interactive & side-effect free:** `scripts/triage.py` never prompts on a TTY, never mutates inputs, uses no network or environment variables, writes payload strictly to `stdout`, and errors strictly to `stderr`.
+- **Exit codes:**
+  - `0` — success (`json` or `markdown` on `stdout`).
+  - `2` — invalid CLI/JSON/UTF-8/size/TTY input contract (may fix formatting up to 3 rounds).
+  - `3` — path or symlink escaped `--allowed-dir` (stop immediately; never bypass).
 
 ## Non-Negotiable Rules
 

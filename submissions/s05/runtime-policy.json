@@ -1,0 +1,100 @@
+{
+  "skill": "request-triage",
+  "version": "1.2.0",
+  "module": "m1-s05",
+  "allowed_tools_raw": "Read Bash(python3 */scripts/triage.py:*) Bash(python3 scripts/triage.py:*)",
+  "allowed_tools": [
+    "Read",
+    "Bash(python3 */scripts/triage.py:*)",
+    "Bash(python3 scripts/triage.py:*)"
+  ],
+  "allowed_tools_status": "experimental-advisory-only",
+  "denied_capabilities": [
+    "Write",
+    "Edit",
+    "MultiEdit",
+    "Delete",
+    "WebFetch",
+    "WebSearch",
+    "NetworkAccess",
+    "EnvironmentRead",
+    "SubprocessSpawn",
+    "ArbitraryShell"
+  ],
+  "forbidden_tool_patterns": [
+    "Write",
+    "Edit",
+    "MultiEdit",
+    "WebFetch",
+    "WebSearch",
+    "Bash",
+    "Bash(*)",
+    "Bash(python3:*)",
+    "Bash(python3 -c:*)",
+    "Bash(sh:*)",
+    "Bash(bash:*)",
+    "Bash(curl:*)",
+    "Bash(wget:*)",
+    "Bash(rm:*)"
+  ],
+  "script_contract": {
+    "entrypoint": "skills/request-triage/scripts/triage.py",
+    "runtime": "Python 3.9+ / 3.10+ (stdlib only, offline)",
+    "interactive": false,
+    "idempotent": true,
+    "mutates_inputs": false,
+    "writes_files": false,
+    "reads_env": false,
+    "uses_network": false,
+    "max_input_bytes": 1048576,
+    "path_boundary_flag": "--allowed-dir",
+    "stdout_stream": "JSON or Markdown payload only",
+    "stderr_stream": "Single-line diagnostic error only",
+    "exit_codes": {
+      "0": "Success (payload on stdout, stderr empty)",
+      "2": "Input contract / CLI / JSON / UTF-8 / size / TTY error (agent may retry at most 2 times with changed input; max 3 total attempts)",
+      "3": "Permission boundary violation outside --allowed-dir (stop immediately, never retry or bypass)"
+    },
+    "max_retries": 2,
+    "destructive": false
+  },
+  "degree_of_freedom": {
+    "scripts/triage.py": {
+      "level": "low",
+      "reason": "Scoring, risk thresholds, estimate points, and auto/human gate routing are fragile safety-critical decisions; agent must execute the exact deterministic script with zero deviation or manual recalculation."
+    },
+    "assets/request-template.json": {
+      "level": "medium",
+      "reason": "Structured payload template guiding input normalization while allowing missing optional fields to stay empty."
+    },
+    "assets/triage-report-template.md": {
+      "level": "medium",
+      "reason": "Structured Vietnamese report template requiring one exact matching decision branch with room for clear explanation."
+    },
+    "references/scoring-rules.md": {
+      "level": "high",
+      "reason": "Prose guidance read on demand when the user asks why a score was produced."
+    },
+    "references/decision-guide.md": {
+      "level": "high",
+      "reason": "Prose guidance for interpreting edge cases, TriageError recovery, and anti-gaming responses."
+    }
+  },
+  "host_enforcement_matrix": [
+    {
+      "host": "Claude Code",
+      "allowed_tools_support": "Pre-approves matching tool patterns (experimental)",
+      "hard_boundary": "Host permission mode, sandbox, and user approval prompts"
+    },
+    {
+      "host": "Antigravity",
+      "allowed_tools_support": "Advisory metadata only (not sole enforcement)",
+      "hard_boundary": "Terminal sandbox, workspace scoping, and user approval prompts"
+    },
+    {
+      "host": "Codex / generic Agent Skills CLI",
+      "allowed_tools_support": "May ignore experimental field",
+      "hard_boundary": "Host sandbox policy, --allowed-dir flag, and approval policy"
+    }
+  ]
+}

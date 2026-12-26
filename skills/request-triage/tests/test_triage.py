@@ -305,6 +305,131 @@ class TriageRequestTest(unittest.TestCase):
             self.assertEqual(res.returncode, 2)
             self.assertIn("regular file", res.stderr)
 
+    # --- S05 runtime, permissions & exit-code tests ---
+    def test_cli_allowed_dir_permits_inside_and_denies_outside_and_prefix_trick(self):
+        with tempfile.TemporaryDirectory() as root:
+            root_path = Path(root)
+            allowed = root_path / "allow"
+            sibling_prefix = root_path / "allow2"
+            outside = root_path / "secret"
+            allowed.mkdir()
+            sibling_prefix.mkdir()
+            outside.mkdir()
+
+            payload = json.dumps(complete_request(), ensure_ascii=False)
+            ok_file = allowed / "req.json"
+            ok_file.write_text(payload, encoding="utf-8")
+            prefix_file = sibling_prefix / "req.json"
+            prefix_file.write_text(payload, encoding="utf-8")
+            out_file = outside / "req.json"
+            out_file.write_text(payload, encoding="utf-8")
+
+            res_ok = subprocess.run(
+                [sys.executable, str(SCRIPT_PATH), str(ok_file), "--allowed-dir", str(allowed)],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(res_ok.returncode, 0)
+            self.assertEqual(res_ok.stderr, "")
+            self.assertEqual(json.loads(res_ok.stdout)["decision"], "ready-for-spec")
+
+            for denied in (prefix_file, out_file):
+                res_deny = subprocess.run(
+                    [sys.executable, str(SCRIPT_PATH), str(denied), "--allowed-dir", str(allowed)],
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(res_deny.returncode, 3)
+                self.assertEqual(res_deny.stdout, "")
+                self.assertIn("permission error:", res_deny.stderr)
+
+    def test_cli_allowed_dir_blocks_path_traversal_and_symlink_escape(self):
+        with tempfile.TemporaryDirectory() as root:
+            root_path = Path(root)
+            allowed = root_path / "allow"
+            outside = root_path / "outside"
+            allowed.mkdir()
+            outside.mkdir()
+
+            payload = json.dumps(complete_request(), ensure_ascii=False)
+            target = outside / "req.json"
+            target.write_text(payload, encoding="utf-8")
+            escape_link = allowed / "escape.json"
+            escape_link.symlink_to(target)
+
+            traversal = allowed / ".." / "outside" / "req.json"
+            for candidate in (traversal, escape_link):
+                res = subprocess.run(
+                    [sys.executable, str(SCRIPT_PATH), str(candidate), "--allowed-dir", str(allowed)],
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(res.returncode, 3)
+                self.assertEqual(res.stdout, "")
+                self.assertIn("outside allowed directories", res.stderr)
+
+    def test_cli_allowed_dir_rejects_missing_or_file_allowed_dir(self):
+        with tempfile.TemporaryDirectory() as root:
+            root_path = Path(root)
+            req = root_path / "req.json"
+            req.write_text(json.dumps(complete_request(), ensure_ascii=False), encoding="utf-8")
+
+            missing_dir = root_path / "missing"
+            res_missing = subprocess.run(
+                [sys.executable, str(SCRIPT_PATH), str(req), "--allowed-dir", str(missing_dir)],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(res_missing.returncode, 3)
+            self.assertIn("not accessible", res_missing.stderr)
+
+            res_file = subprocess.run(
+                [sys.executable, str(SCRIPT_PATH), str(req), "--allowed-dir", str(req)],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(res_file.returncode, 3)
+            self.assertIn("must be a directory", res_file.stderr)
+
+    def test_cli_rejects_tty_stdin_without_blocking(self):
+        import io
+        from unittest import mock
+
+        from triage import main as triage_main
+
+        fake_tty = io.StringIO("")
+        fake_tty.isatty = lambda: True  # type: ignore[method-assign]
+        stderr_buf = io.StringIO()
+        with mock.patch("sys.stdin", fake_tty), mock.patch("sys.stderr", stderr_buf):
+            code = triage_main(["-"])
+        self.assertEqual(code, 2)
+        self.assertIn("stdin is a TTY", stderr_buf.getvalue())
+
+    def test_cli_help_documents_exit_codes_and_version(self):
+        res_help = subprocess.run(
+            [sys.executable, str(SCRIPT_PATH), "--help"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(res_help.returncode, 0)
+        self.assertIn("Exit codes:", res_help.stdout)
+        self.assertIn("--allowed-dir", res_help.stdout)
+
+        res_ver = subprocess.run(
+            [sys.executable, str(SCRIPT_PATH), "--version"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(res_ver.returncode, 0)
+        self.assertIn("request-triage 1.2.0", res_ver.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

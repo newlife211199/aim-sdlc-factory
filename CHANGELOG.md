@@ -2,6 +2,12 @@
 
 ## Unreleased — Module 1
 
+- Hoàn thành S05 Skill runtime: tools, scripts & permissions (`submissions/s05/`, `skills/request-triage/`, 26/12/2026):
+  - Khai báo `allowed-tools` tối thiểu trong `skills/request-triage/SKILL.md` (`Read Bash(python3 */scripts/triage.py:*) Bash(python3 scripts/triage.py:*)`, nâng `metadata.version` lên `1.2.0`, `module: m1-s05`, giữ nguyên `description` cuối của S04) kèm mục **Runtime, Permissions & Exit Codes** nêu rõ `allowed-tools` chỉ mang tính *advisory*.
+  - Gia cố `skills/request-triage/scripts/triage.py` (0 phụ thuộc mới, 0 phát hiện AST S03): thêm `--allowed-dir DIR` (lặp lại được, `resolve(strict=True)` + `is_relative_to`, chặn đường dẫn ngoài thư mục/prefix sibling/traversal/symlink escape với exit code `3`), chặn `stdin` là TTY (exit code `2`), thêm `--version` và mô tả mã thoát trong `--help`; đồng bộ `references/decision-guide.md`.
+  - Mở rộng `skills/request-triage/tests/test_triage.py` từ **22 → 27** unit test (đủ kiểm thử biên `--allowed-dir`, symlink escape, TTY, `--help`/`--version`).
+  - Thêm `submissions/s05/` (`runtime-policy.json`, `permissions-matrix.md`, `verify_runtime.py` đạt **12/12 probe PASS**, `tests/test_runtime.py` 4 unit test, `README.md`, `results.md`).
+
 - Hoàn thành S04 Description & trigger engineering (`submissions/s04/`, `skills/request-triage/SKILL.md`, 26/12/2026):
   - Tối ưu `description` của `request-triage` qua 4 vòng đo (`v0` `8a4ea3d` 255 ký tự → `v1` S01 582 → `v2` nháp 758 → `v3` cuối **663/1.024 ký tự**, nâng `metadata.version` lên `1.1.0`, `module: m1-s04`).
   - Đánh giá trên catalog **4 skill cạnh tranh** (`request-triage`, `ac-extractor`, `spec-writer`, `pr-test-recorder` + `none`), **30 prompt EN/VI**, **8 ca biên mơ hồ**, lặp **3× đơn lẻ `AMB-03`** và **2 ca live smoke** trên `SKILL.md v1.1.0` (21 phiên thực tế):

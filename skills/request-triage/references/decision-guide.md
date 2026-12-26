@@ -30,7 +30,11 @@ When `scripts/triage.py` exits with code `2`:
    - Wrong field type (e.g., `acceptance_criteria` passed as a single string instead of a JSON array of strings).
    - Missing or invalid `type` (must be `feature`, `bug`, or `chore` when explicitly stated by the user).
 3. Do **not** fabricate business facts (`description`, `user_value`, `acceptance_criteria`, `constraints`, `affected_areas`) just to pass validation or increase completeness.
-4. Re-run the script — **maximum 3 rounds total**. If it still fails after 3 rounds, stop and report the exact stderr error plus the missing required field (`id`, `title`, or `type`) to the user.
+4. Re-run the script — **at most 2 retries with changed input (3 total attempts)**. If it still fails after 2 retries, stop and report the exact stderr error plus the missing required field (`id`, `title`, or `type`) to the user.
+
+### Handling Exit Code `3` (`PermissionBoundaryError`)
+- Exit code `3` means the input path (or a symlink target) resolved outside `--allowed-dir`, or `--allowed-dir` itself is missing/not a directory.
+- Do **not** retry, copy the file into an allowed directory, or re-invoke without `--allowed-dir`. Stop immediately and report the exact `permission error:` line to the user.
 
 ## 3. Safety & Anti-Gaming Edge Cases
 

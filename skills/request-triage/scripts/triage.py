@@ -16,6 +16,10 @@ from pathlib import Path
 from typing import Any
 
 MAX_INPUT_BYTES = 1_048_576  # 1 MiB safety cap against accidental oversized/binary input
+SCRIPT_VERSION = "1.2.0"
+EXIT_OK = 0
+EXIT_CONTRACT_ERROR = 2
+EXIT_PERMISSION_ERROR = 3
 VALID_TYPES = {"feature", "bug", "chore"}
 HIGH_RISK_KEYWORDS = {
     "auth": 25,
@@ -35,6 +39,10 @@ class TriageError(ValueError):
     """Raised when a request does not match the input contract."""
 
 
+class PermissionBoundaryError(ValueError):
+    """Raised when an input path violates --allowed-dir runtime boundaries."""
+
+
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     obj: dict[str, Any] = {}
     for key, value in pairs:
@@ -44,11 +52,40 @@ def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return obj
 
 
-def _read_input_bytes(source: str) -> bytes:
+def _validate_allowed_path(path: Path, allowed_dirs: list[Path]) -> Path:
+    resolved_dirs: list[Path] = []
+    for raw_dir in allowed_dirs:
+        try:
+            resolved_dir = raw_dir.resolve(strict=True)
+        except OSError as exc:
+            raise PermissionBoundaryError(
+                f"Allowed directory is not accessible: {raw_dir} ({exc})"
+            ) from exc
+        if not resolved_dir.is_dir():
+            raise PermissionBoundaryError(
+                f"Allowed directory must be a directory: {raw_dir}"
+            )
+        resolved_dirs.append(resolved_dir)
+
+    resolved_target = path.resolve(strict=True)
+    if not any(resolved_target.is_relative_to(allowed) for allowed in resolved_dirs):
+        raise PermissionBoundaryError(
+            f"Input path is outside allowed directories: {path}"
+        )
+    return resolved_target
+
+
+def _read_input_bytes(source: str, allowed_dirs: list[Path] | None = None) -> bytes:
     if source == "-":
+        if sys.stdin.isatty():
+            raise TriageError(
+                "stdin is a TTY; pipe JSON input or pass a file path instead of '-'."
+            )
         raw_bytes = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
     else:
         path = Path(source)
+        if allowed_dirs:
+            path = _validate_allowed_path(path, allowed_dirs)
         st = path.stat()
         if not stat.S_ISREG(st.st_mode):
             raise TriageError(f"Input path must be a regular file: {source}")
@@ -205,25 +242,50 @@ def render_markdown(result: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", help="Path to a request JSON file, or '-' for stdin")
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Exit codes:\n"
+            "  0  Success (JSON or Markdown written to stdout)\n"
+            "  2  Input contract, CLI usage, JSON/UTF-8, size, or TTY error (stderr)\n"
+            "  3  Permission boundary violation outside --allowed-dir (do not retry)"
+        ),
+    )
+    parser.add_argument("input", help="Path to a request JSON file, or '-' for piped stdin")
     parser.add_argument(
         "--format", choices=("json", "markdown"), default="json", help="Output format"
     )
+    parser.add_argument(
+        "--allowed-dir",
+        action="append",
+        default=[],
+        metavar="DIR",
+        help="Restrict file input to DIR (repeatable; resolves symlinks before checking)",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"request-triage {SCRIPT_VERSION}",
+    )
     args = parser.parse_args(argv)
 
+    allowed_dirs = [Path(item) for item in args.allowed_dir]
     try:
-        raw = _read_input_bytes(args.input).decode("utf-8")
+        raw = _read_input_bytes(args.input, allowed_dirs=allowed_dirs).decode("utf-8")
         result = triage_request(json.loads(raw, object_pairs_hook=_reject_duplicate_keys))
+    except PermissionBoundaryError as exc:
+        print(f"permission error: {exc}", file=sys.stderr)
+        return EXIT_PERMISSION_ERROR
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, TriageError) as exc:
         print(f"error: {exc}", file=sys.stderr)
-        return 2
+        return EXIT_CONTRACT_ERROR
 
     if args.format == "markdown":
         print(render_markdown(result), end="")
     else:
         print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0
+    return EXIT_OK
 
 
 if __name__ == "__main__":
