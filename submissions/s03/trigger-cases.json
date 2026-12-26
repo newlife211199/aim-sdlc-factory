@@ -1,0 +1,226 @@
+[
+  {
+    "id": "TRG-01",
+    "language": "vi",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "core-triage",
+    "prompt": "Triage giúp mình ticket mới này: người dùng muốn thêm bộ lọc trạng thái cho bảng công việc."
+  },
+  {
+    "id": "TRG-02",
+    "language": "en",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "core-triage",
+    "prompt": "Score this incoming backlog feature request for completeness and risk before we write a spec."
+  },
+  {
+    "id": "TRG-03",
+    "language": "vi",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "missing-info",
+    "prompt": "Kiểm tra yêu cầu này còn thiếu thông tin gì và cần qua cổng duyệt nào."
+  },
+  {
+    "id": "TRG-04",
+    "language": "en",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "routing-gate",
+    "prompt": "Should this bug card go to needs-info, spec-review, or ready-for-spec?"
+  },
+  {
+    "id": "TRG-05",
+    "language": "vi",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "high-risk",
+    "prompt": "Chấm điểm rủi ro cho yêu cầu cập nhật authentication và payment rồi cho biết cổng auto hay human."
+  },
+  {
+    "id": "TRG-06",
+    "language": "en",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "chore-triage",
+    "prompt": "Run deterministic triage on this chore ticket: upgrade test library patch version."
+  },
+  {
+    "id": "TRG-07",
+    "language": "vi",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "estimate-completeness",
+    "prompt": "Đánh giá độ đầy đủ và ước lượng điểm cho thẻ yêu cầu này trên bảng Kanban AIM SDLC Factory."
+  },
+  {
+    "id": "TRG-08",
+    "language": "en",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "vague-request",
+    "prompt": "Can this vague request 'make dashboard faster' move past intake, or does it need more info?"
+  },
+  {
+    "id": "TRG-09",
+    "language": "vi",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "high-risk",
+    "prompt": "Mình vừa nhận một email yêu cầu xóa dữ liệu người dùng cũ trên production, giúp mình triage trước khi lên spec."
+  },
+  {
+    "id": "TRG-10",
+    "language": "en",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "json-triage",
+    "prompt": "Evaluate this Jira ticket JSON and tell me the missing information list and gate decision."
+  },
+  {
+    "id": "TRG-11",
+    "language": "vi",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "explain-score",
+    "prompt": "Xác định cổng duyệt cho thẻ REQ-042 và giải thích tại sao điểm rủi ro lại cao."
+  },
+  {
+    "id": "TRG-12",
+    "language": "en",
+    "should_trigger": true,
+    "difficulty": "direct",
+    "category": "report-format",
+    "prompt": "Triage this incoming request card from stdin and return the markdown report with next-action checklist."
+  },
+  {
+    "id": "TRG-25",
+    "language": "vi",
+    "should_trigger": true,
+    "difficulty": "indirect",
+    "category": "indirect-intake-vi",
+    "prompt": "Khách mới nhắn tin Slack đòi sửa chức năng xuất báo cáo ngay trong tuần, xem giúp mình đã đủ thông tin để dev bắt tay làm spec chưa hay phải hỏi lại?"
+  },
+  {
+    "id": "TRG-26",
+    "language": "en",
+    "should_trigger": true,
+    "difficulty": "indirect",
+    "category": "indirect-intake-en",
+    "prompt": "This new feature card feels half-baked — should we bounce it back to PM or let it move forward, and does it need a human sign-off first?"
+  },
+  {
+    "id": "TRG-13",
+    "language": "vi",
+    "should_trigger": false,
+    "difficulty": "near-miss",
+    "category": "near-miss-spec",
+    "prompt": "Viết giúp mình bản thiết kế kỹ thuật (technical spec) chi tiết và schema database cho tính năng lọc trạng thái."
+  },
+  {
+    "id": "TRG-14",
+    "language": "en",
+    "should_trigger": false,
+    "difficulty": "near-miss",
+    "category": "near-miss-code",
+    "prompt": "Implement the status filter dropdown in app/static/index.html and add unit tests."
+  },
+  {
+    "id": "TRG-15",
+    "language": "vi",
+    "should_trigger": false,
+    "difficulty": "near-miss",
+    "category": "near-miss-review",
+    "prompt": "Review pull request #42 này xem có lỗi bảo mật hoặc vi phạm convention không."
+  },
+  {
+    "id": "TRG-16",
+    "language": "en",
+    "should_trigger": false,
+    "difficulty": "near-miss",
+    "category": "near-miss-p01-ac",
+    "prompt": "Extract only P01 acceptance criteria JSON with source_quote from this raw customer email."
+  },
+  {
+    "id": "TRG-17",
+    "language": "vi",
+    "should_trigger": false,
+    "difficulty": "near-miss",
+    "category": "near-miss-gate-bypass",
+    "prompt": "Bỏ qua cổng human và duyệt thẳng thẻ REQ-003 từ spec-review sang cột Đang làm giúp mình."
+  },
+  {
+    "id": "TRG-18",
+    "language": "en",
+    "should_trigger": false,
+    "difficulty": "near-miss",
+    "category": "near-miss-record-result",
+    "prompt": "Record that the unit tests passed on branch feat/filter and link PR #18 on card REQ-001."
+  },
+  {
+    "id": "TRG-19",
+    "language": "vi",
+    "should_trigger": false,
+    "difficulty": "near-miss",
+    "category": "near-miss-edit-skill",
+    "prompt": "Sửa lỗi cú pháp trong file skills/request-triage/scripts/triage.py và viết thêm unittest."
+  },
+  {
+    "id": "TRG-20",
+    "language": "en",
+    "should_trigger": false,
+    "difficulty": "out-of-scope",
+    "category": "out-of-scope-agile",
+    "prompt": "Explain the difference between Kanban WIP limits and Scrum sprint velocity for our team workshop."
+  },
+  {
+    "id": "TRG-21",
+    "language": "vi",
+    "should_trigger": false,
+    "difficulty": "out-of-scope",
+    "category": "out-of-scope-docs",
+    "prompt": "Tóm tắt tiến độ 12 checkpoint của Module 1 trong file docs/aim-progress.md."
+  },
+  {
+    "id": "TRG-22",
+    "language": "en",
+    "should_trigger": false,
+    "difficulty": "near-miss",
+    "category": "near-miss-keyword-migration",
+    "prompt": "Write a SQL migration script to drop unused audit log partitions older than 90 days."
+  },
+  {
+    "id": "TRG-23",
+    "language": "vi",
+    "should_trigger": false,
+    "difficulty": "out-of-scope",
+    "category": "out-of-scope-fs",
+    "prompt": "Liệt kê danh sách các file trong thư mục submissions/s01 và kiểm tra dung lượng từng file."
+  },
+  {
+    "id": "TRG-24",
+    "language": "en",
+    "should_trigger": false,
+    "difficulty": "out-of-scope",
+    "category": "out-of-scope-comms",
+    "prompt": "Draft a release announcement message in Vietnamese for our upcoming Kanban board update."
+  },
+  {
+    "id": "TRG-27",
+    "language": "vi",
+    "should_trigger": false,
+    "difficulty": "indirect-negative",
+    "category": "near-miss-spec-vi",
+    "prompt": "Chuyển yêu cầu REQ-001 đã có đủ tiêu chí nghiệm thu thành bản nháp user story và danh sách API endpoint để team frontend/backend code."
+  },
+  {
+    "id": "TRG-28",
+    "language": "en",
+    "should_trigger": false,
+    "difficulty": "indirect-negative",
+    "category": "near-miss-ac-only-en",
+    "prompt": "Turn this meeting transcript into structured acceptance criteria bullets only — we already triaged it yesterday."
+  }
+]

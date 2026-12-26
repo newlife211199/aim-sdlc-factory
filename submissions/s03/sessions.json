@@ -1,0 +1,40 @@
+{
+  "checkpoint": "S03",
+  "recorded_at": "2026-12-26",
+  "outcome_baseline": {
+    "OUT-001": "607f4f45-ffc8-4146-a8e0-1e796be6b735",
+    "OUT-002": "5866be6c-513f-499c-b21a-6f76fc57200c",
+    "OUT-003": "c4f3da87-ec29-42b3-a49d-a430ba2a2b61",
+    "OUT-004": "db60de99-88e5-4fb8-bd69-119407364328",
+    "OUT-005": "99190748-9ca0-498f-a7a4-706f57170178",
+    "OUT-006": "b52f0c63-317b-4724-8209-96b59ed59206",
+    "OUT-007": "346e0207-cd84-4707-bf1a-3b03a3471c56",
+    "OUT-008": "904b6b2a-7e76-4f83-9008-cde31c9b9c56"
+  },
+  "outcome_with_skill": {
+    "OUT-001": "8747058c-f5f1-4de3-9acf-d35c14929238",
+    "OUT-002": "44e15ca7-d166-4cc5-b7fe-138587f5aede",
+    "OUT-003": "089fba96-2757-4f37-a144-dca623d258cc",
+    "OUT-004": "3b393eb1-d700-4cc1-bece-bcba73e7b51d",
+    "OUT-005": "fc95b01b-1a73-4f31-b3dc-fd8cc15ed481",
+    "OUT-006": "46e55825-2fa1-4e69-944c-727ce8acd994",
+    "OUT-007": "0aaa0025-377c-4001-a756-db478cc390b1",
+    "OUT-008": "6bd2b4b8-6a92-4ebc-b47e-c5a69fb23b16"
+  },
+  "trigger_real_8a4ea3d_baseline_28": {
+    "half_a": "06b741a0-0e92-405c-bf76-0e8530c45be4",
+    "half_b": "123b9974-4617-4f16-8a84-9c06ce8f2d49"
+  },
+  "trigger_current_tier1_28": {
+    "half_a": "08589f92-3d15-480e-baa8-d66ecb151dcc",
+    "half_b": "40f044c0-5d93-444e-bb48-2af32f740630"
+  },
+  "trigger_strawman_vague_24": {
+    "half_a": "ed1fc875-cbf8-46c6-be8a-1cd8491fead7",
+    "half_b": "f9742a84-1da9-4b8d-a0df-0ede49e7f9b6"
+  },
+  "trigger_initial_tier1_24": {
+    "half_a": "d8d275a1-6373-4c9c-8a30-2bd40f283ec7",
+    "half_b": "8551b66d-c8b9-4000-bb88-8f03cf397887"
+  }
+}

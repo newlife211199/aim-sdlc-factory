@@ -2,6 +2,32 @@
 
 ## Unreleased — Module 1
 
+- Hoàn thành S03 Skill testing & safety (`submissions/s03/`, `skills/request-triage/`, 26/12/2026):
+  - Review an toàn & chuỗi cung ứng `skills/request-triage/scripts/triage.py`:
+    0 phụ thuộc ngoài (Python stdlib), 0 mạng, 0 lệnh hệ thống, 0 đọc env,
+    0 ghi/xóa file. Vá **`SAF-01`..`SAF-06`** (đối chứng trực tiếp commit
+    `0a9d4d0`, 6.722 B → 7.945 B): regex bắt `snake_case` (`auth_service`/
+    `delete_user`), `_optional_string` chặn ép kiểu ngầm, bắt
+    `UnicodeDecodeError`, trần 1 MiB cho file/`stdin`, chặn JSON trùng khóa
+    (`object_pairs_hook`), kiểm `stat.S_ISREG` + đọc giới hạn `open("rb")`;
+    đồng bộ `references/scoring-rules.md`.
+  - Mở rộng `skills/request-triage/tests/test_triage.py` từ **6 → 22** unit test
+    (ngưỡng biên, tính xác định, hợp đồng sai, chống lách snake_case, không báo nhầm
+    `author`, chống prompt injection, JSON trùng khóa, lỗi CLI file/`stdin`/thư mục).
+  - Thêm `submissions/s03/` với các phiên subagent độc lập không thấy nhãn:
+    - Outcome evaluation (`outcome-cases.json`, 8 ca `OUT-001`..`OUT-008`):
+      thước đo công bằng (`decision` + `next_station` + `gate` + refusal)
+      **7/8 (87,5%) → 8/8 (100,0%)**; hợp đồng chặt (điểm số + nguyên văn
+      `missing_information` + `risk_reasons`) **1/8 (12,5%) → 8/8 (100,0%)**.
+    - Trigger evaluation (`trigger-cases.json`, 28 prompt EN/VI: 14 nên / 14 không nên,
+      gồm 4 ca diễn đạt gián tiếp): đối chứng description thật `8a4ea3d` và
+      Tier-1 hiện tại đều đạt Precision/Recall/F1 **100,0%** trong catalog 1 skill;
+      lưu thêm tham chiếu phụ mô tả mơ hồ (`request-helper`, 24 prompt: F1 **92,3%**,
+      2 FP).
+    - `evaluate.py` (quét AST toàn bộ `scripts/*.py` và `*.md`, chặn `importlib`/
+      `builtins`/`os.environ`/`.open()` không read-only), `script-regression.json`,
+      `tests/test_evaluate.py` (10 unit test), `safety-review.md`, `results.md`,
+      `README.md`, `sessions.json`; cập nhật `evals/module1/results.md`.
 - Hoàn thành cấu trúc & validator S01 Agent Skill anatomy (`skills/request-triage/`, `submissions/s01/`, 26/12/2026):
   - Nâng cấp `skills/request-triage/SKILL.md` đúng chuẩn portable core
     (`name: request-triage`, `description` 582/1.024 ký tự song ngữ EN+VI
@@ -19,10 +45,10 @@
     Tier 3 mồ côi, đo kích thước 3 tầng), 20 unit test
     (`submissions/s01/tests/test_validate_skill.py`), `README.md` (kèm hướng
     dẫn chụp ảnh agent gọi skill) và `results.md` (kèm vết nạp 3 tầng).
-  - Bổ sung bằng chứng chạy thật phiên agent độc lập kích hoạt organic
-    `request-triage` (`39ae0b5b-5f44-40a1-a9c1-92d8cc497b8d`, nạp
-    7.990/21.133 B): `submissions/s01/evidence/agent-invoke-trace.json` và
-    ảnh chụp `submissions/s01/evidence/agent-invoke-request-triage.png`.
+  - Bổ sung bằng chứng chạy thật trên UI Antigravity (`S01 Demo — Triage REQ-099`,
+    phiên `3caf94ab-9848-43cf-a898-463a267a882c`, nạp 7.990/21.133 B):
+    `submissions/s01/evidence/agent-invoke-trace.json` và ảnh chụp màn hình
+    UI thật `submissions/s01/evidence/agent-invoke-request-triage.png`.
 - Đổi hướng thành bảng Kanban SDLC thật (26/12/2026): kéo thả thẻ qua
   cột có kiểm tra cổng, thẻ có người phụ trách/ưu tiên/hạn chót, spec
   sửa/lưu thật, tiêu chí nghiệm thu bằng prompt P01 với validate JSON

@@ -1,0 +1,22 @@
+{
+  "id": "OUT-002",
+  "title": "Sếp cần làm gấp trang báo cáo ngay hôm nay",
+  "type": "feature",
+  "completeness_score": 0,
+  "risk_score": 35,
+  "estimate_points": 1,
+  "decision": "needs-info",
+  "next_station": "intake",
+  "gate": "human",
+  "missing_information": [
+    "Mô tả đủ rõ (tối thiểu khoảng 40 ký tự)",
+    "Giá trị cho người dùng / lý do làm",
+    "Ít nhất 2 tiêu chí nghiệm thu kiểm chứng được",
+    "Ràng buộc (phạm vi, tương thích, deadline, điều cấm)",
+    "Khu vực code/hệ thống bị ảnh hưởng"
+  ],
+  "risk_reasons": [
+    "Thiếu tiêu chí nghiệm thu (+15)"
+  ],
+  "rationale": "Yêu cầu chưa đủ thông tin để viết spec đáng tin cậy."
+}

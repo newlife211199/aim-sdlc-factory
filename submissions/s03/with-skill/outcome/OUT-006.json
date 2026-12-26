@@ -1,0 +1,18 @@
+{
+  "id": "OUT-006",
+  "title": "Điều chỉnh cấu hình phiên đăng nhập",
+  "type": "feature",
+  "completeness_score": 100,
+  "risk_score": 70,
+  "estimate_points": 6,
+  "decision": "spec-review",
+  "next_station": "spec",
+  "gate": "human",
+  "missing_information": [],
+  "risk_reasons": [
+    "Chạm 2 khu vực (+10)",
+    "Từ khóa rủi ro 'auth' (+25)",
+    "Từ khóa rủi ro 'production' (+15)"
+  ],
+  "rationale": "Đủ thông tin nhưng rủi ro cao; cần người duyệt spec trước khi build."
+}

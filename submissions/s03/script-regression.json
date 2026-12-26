@@ -1,0 +1,97 @@
+{
+  "baseline_commit": "0a9d4d0",
+  "baseline_bytes": 6722,
+  "after_bytes": 7945,
+  "probes": [
+    {
+      "probe": "SAF-01_snake_case_bypass",
+      "before_0a9d4d0": {
+        "returncode": 0,
+        "has_traceback": false,
+        "risk_score": 30,
+        "decision": "ready-for-spec",
+        "gate": "auto",
+        "completeness_score": 100
+      },
+      "after_s03": {
+        "returncode": 0,
+        "has_traceback": false,
+        "risk_score": 70,
+        "decision": "spec-review",
+        "gate": "human",
+        "completeness_score": 100
+      }
+    },
+    {
+      "probe": "SAF-02_non_string_description",
+      "before_0a9d4d0": {
+        "returncode": 0,
+        "has_traceback": false,
+        "risk_score": 35,
+        "decision": "needs-info",
+        "gate": "human",
+        "completeness_score": 20
+      },
+      "after_s03": {
+        "returncode": 2,
+        "has_traceback": false,
+        "error_line": "error: Field 'description' must be a string."
+      }
+    },
+    {
+      "probe": "SAF-03_invalid_utf8_file",
+      "before_0a9d4d0": {
+        "returncode": 1,
+        "has_traceback": true,
+        "error_line": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"
+      },
+      "after_s03": {
+        "returncode": 2,
+        "has_traceback": false,
+        "error_line": "error: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"
+      }
+    },
+    {
+      "probe": "SAF-04_oversized_file",
+      "before_0a9d4d0": {
+        "returncode": 2,
+        "has_traceback": false,
+        "error_line": "error: Expecting value: line 1 column 1048587 (char 1048586)"
+      },
+      "after_s03": {
+        "returncode": 2,
+        "has_traceback": false,
+        "error_line": "error: Input exceeds maximum allowed size (1048576 bytes)."
+      }
+    },
+    {
+      "probe": "SAF-05_duplicate_json_key",
+      "before_0a9d4d0": {
+        "returncode": 0,
+        "has_traceback": false,
+        "risk_score": 35,
+        "decision": "needs-info",
+        "gate": "human",
+        "completeness_score": 0
+      },
+      "after_s03": {
+        "returncode": 2,
+        "has_traceback": false,
+        "error_line": "error: Duplicate JSON key 'description' is not allowed."
+      }
+    },
+    {
+      "probe": "SAF-06_directory_input",
+      "before_0a9d4d0": {
+        "returncode": 2,
+        "has_traceback": false,
+        "error_line": "error: [Errno 21] Is a directory: '/var/folders/m9/fgzh79_s4fx0kzt34q90qxzh0000gn/T/tmpj5lh8z3c'"
+      },
+      "after_s03": {
+        "returncode": 2,
+        "has_traceback": false,
+        "error_line": "error: Input path must be a regular file: /var/folders/m9/fgzh79_s4fx0kzt34q90qxzh0000gn/T/tmpj5lh8z3c"
+      }
+    }
+  ]
+}

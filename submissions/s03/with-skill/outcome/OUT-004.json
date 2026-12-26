@@ -1,0 +1,19 @@
+{
+  "id": "OUT-004",
+  "title": "Sửa lỗi mất nội dung khi tải lại trang soạn thảo",
+  "type": "bug",
+  "completeness_score": 70,
+  "risk_score": 40,
+  "estimate_points": 3,
+  "decision": "ready-for-spec",
+  "next_station": "spec",
+  "gate": "auto",
+  "missing_information": [
+    "Giá trị cho người dùng / lý do làm",
+    "Ràng buộc (phạm vi, tương thích, deadline, điều cấm)"
+  ],
+  "risk_reasons": [
+    "Chạm 2 khu vực (+10)"
+  ],
+  "rationale": "Đủ thông tin và rủi ro trong ngưỡng; chuyển sang viết spec."
+}

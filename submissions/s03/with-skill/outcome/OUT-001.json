@@ -1,0 +1,14 @@
+{
+  "id": "OUT-001",
+  "title": "Thêm bộ lọc trạng thái cho danh sách công việc",
+  "type": "feature",
+  "completeness_score": 100,
+  "risk_score": 20,
+  "estimate_points": 2,
+  "decision": "ready-for-spec",
+  "next_station": "spec",
+  "gate": "auto",
+  "missing_information": [],
+  "risk_reasons": [],
+  "rationale": "Đủ thông tin và rủi ro trong ngưỡng; chuyển sang viết spec."
+}

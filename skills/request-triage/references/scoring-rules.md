@@ -43,7 +43,7 @@ Additional risk factors:
 
 - **Multiple affected areas:** if `len(affected_areas) > 1`, add `min(20, (len(affected_areas) - 1) * 10)`.
 - **Missing acceptance criteria:** if `len(acceptance_criteria) < 2`, add `+15`.
-- **High-risk keyword match:** lowercase text across `[title, description, user_value, *acceptance_criteria, *constraints, *affected_areas]` matched with word boundaries (`\b<keyword>\b`):
+- **High-risk keyword match:** lowercase text across `[title, description, user_value, *acceptance_criteria, *constraints, *affected_areas]` matched with non-alphanumeric ASCII boundaries (`(?<![a-z0-9])<keyword>(?![a-z0-9])`) so snake_case identifiers like `auth_service` and `delete_user` are caught while non-risk words like `author` do not false-positive:
 
 | Keyword | Points |
 |---|---:|
@@ -86,3 +86,9 @@ Origin: AIM SDLC Factory board standards (`data/seed/standards.md` in the source
 
 - **`SPEC-01`**: Requests must state problem, user value, ≥ 2 verifiable acceptance criteria, scope constraints, and affected areas — missing items send the card back to `intake`.
 - **`GATE-01`**: Changes touching authentication, payment, permission, migration, data deletion, or production require human approval before build and release; the model must never skip this gate.
+
+## 7. Input Safety Guards (CLI & JSON)
+
+- Rejects duplicate JSON keys via `object_pairs_hook` (prevents last-key-wins keyword hiding).
+- Rejects non-string `description`/`user_value` types (no silent `str()` coercion).
+- Caps file and `stdin` inputs at `1,048,576` bytes (`MAX_INPUT_BYTES`), checks `stat.S_ISREG` for files (rejects directories/FIFOs/devices), and handles `UnicodeDecodeError` with exit code `2`.

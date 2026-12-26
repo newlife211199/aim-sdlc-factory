@@ -10,10 +10,12 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import stat
 import sys
 from pathlib import Path
 from typing import Any
 
+MAX_INPUT_BYTES = 1_048_576  # 1 MiB safety cap against accidental oversized/binary input
 VALID_TYPES = {"feature", "bug", "chore"}
 HIGH_RISK_KEYWORDS = {
     "auth": 25,
@@ -33,10 +35,45 @@ class TriageError(ValueError):
     """Raised when a request does not match the input contract."""
 
 
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in obj:
+            raise TriageError(f"Duplicate JSON key '{key}' is not allowed.")
+        obj[key] = value
+    return obj
+
+
+def _read_input_bytes(source: str) -> bytes:
+    if source == "-":
+        raw_bytes = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
+    else:
+        path = Path(source)
+        st = path.stat()
+        if not stat.S_ISREG(st.st_mode):
+            raise TriageError(f"Input path must be a regular file: {source}")
+        with path.open("rb") as fh:
+            raw_bytes = fh.read(MAX_INPUT_BYTES + 1)
+    if len(raw_bytes) > MAX_INPUT_BYTES:
+        raise TriageError(
+            f"Input exceeds maximum allowed size ({MAX_INPUT_BYTES} bytes)."
+        )
+    return raw_bytes
+
+
 def _require_string(data: dict[str, Any], field: str) -> str:
     value = data.get(field)
     if not isinstance(value, str) or not value.strip():
         raise TriageError(f"Field '{field}' must be a non-empty string.")
+    return value.strip()
+
+
+def _optional_string(data: dict[str, Any], field: str) -> str:
+    value = data.get(field)
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise TriageError(f"Field '{field}' must be a string.")
     return value.strip()
 
 
@@ -61,8 +98,8 @@ def triage_request(data: dict[str, Any]) -> dict[str, Any]:
             f"Field 'type' must be one of: {', '.join(sorted(VALID_TYPES))}."
         )
 
-    description = str(data.get("description") or "").strip()
-    user_value = str(data.get("user_value") or "").strip()
+    description = _optional_string(data, "description")
+    user_value = _optional_string(data, "user_value")
     acceptance = _string_list(data, "acceptance_criteria")
     constraints = _string_list(data, "constraints")
     areas = _string_list(data, "affected_areas")
@@ -96,7 +133,7 @@ def triage_request(data: dict[str, Any]) -> dict[str, Any]:
         risk += extra
         risk_reasons.append(f"Chạm {len(areas)} khu vực (+{extra})")
     for keyword, points in HIGH_RISK_KEYWORDS.items():
-        if re.search(rf"\b{re.escape(keyword)}\b", searchable):
+        if re.search(rf"(?<![a-z0-9]){re.escape(keyword)}(?![a-z0-9])", searchable):
             risk += points
             risk_reasons.append(f"Từ khóa rủi ro '{keyword}' (+{points})")
     if len(acceptance) < 2:
@@ -176,11 +213,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        raw = sys.stdin.read() if args.input == "-" else Path(args.input).read_text(
-            encoding="utf-8"
-        )
-        result = triage_request(json.loads(raw))
-    except (OSError, json.JSONDecodeError, TriageError) as exc:
+        raw = _read_input_bytes(args.input).decode("utf-8")
+        result = triage_request(json.loads(raw, object_pairs_hook=_reject_duplicate_keys))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, TriageError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
