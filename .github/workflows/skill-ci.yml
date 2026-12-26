@@ -1,0 +1,45 @@
+name: Skill & Board CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run skill validators & evaluations (S01–S07)
+        run: |
+          python3 submissions/s01/validate_skill.py skills/request-triage
+          python3 submissions/s03/evaluate.py --all
+          python3 submissions/s04/evaluate.py
+          python3 submissions/s05/verify_runtime.py
+          python3 submissions/s06/verify_workflow.py
+          python3 submissions/s07/verify_lifecycle.py
+
+      - name: Run all unit test suites
+        run: |
+          python3 -m unittest discover -s app/tests -v
+          python3 -m unittest discover -s skills/request-triage/tests -v
+          python3 -m unittest discover -s submissions/p01/tests -v
+          python3 -m unittest discover -s submissions/p02/tests -v
+          python3 -m unittest discover -s submissions/p03/tests -v
+          python3 -m unittest discover -s submissions/s01/tests -v
+          python3 -m unittest discover -s submissions/s03/tests -v
+          python3 -m unittest discover -s submissions/s04/tests -v
+          python3 -m unittest discover -s submissions/s05/tests -v
+          python3 -m unittest discover -s submissions/s06/tests -v
+          python3 -m unittest discover -s submissions/s07/tests -v

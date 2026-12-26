@@ -1,6 +1,6 @@
 {
   "skill": "request-triage",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "module": "m1-s05",
   "allowed_tools_raw": "Read Bash(python3 */scripts/triage.py:*) Bash(python3 scripts/triage.py:*)",
   "allowed_tools": [

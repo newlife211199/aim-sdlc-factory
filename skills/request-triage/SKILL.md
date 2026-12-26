@@ -6,8 +6,11 @@ compatibility: Python 3.10+ (standard library only, offline execution)
 allowed-tools: Read Bash(python3 */scripts/triage.py:*) Bash(python3 scripts/triage.py:*)
 metadata:
   owner: aim-sdlc-factory
-  version: "1.2.0"
-  module: m1-s06
+  maintainer: NguyenVanHoang19
+  version: "1.3.0"
+  status: active
+  review_cadence: quarterly
+  module: m1-s07
 ---
 
 # Request Triage
@@ -117,3 +120,8 @@ Expected key fields: `completeness_score: 100`, `risk_score: 100`,
 ```bash
 python3 -m unittest discover -s <skill-dir>/tests -v
 ```
+
+## Governance & Lifecycle
+
+- Version history and attached evaluation results: [CHANGELOG.md](./CHANGELOG.md).
+- Ownership, client distribution paths, PR release gate, and deprecation policy: [LIFECYCLE.md](./LIFECYCLE.md).
