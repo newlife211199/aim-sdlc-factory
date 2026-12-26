@@ -1,0 +1,49 @@
+{
+  "target_skill": "request-triage",
+  "target_versions": {
+    "v0_pre_s01_8a4ea3d": {
+      "label": "Pre-S01 baseline (git commit 8a4ea3d, EN-only, no Not-for clause)",
+      "description": "Triage a software feature, bug, or chore request for the AIM SDLC Factory Kanban board. Use when a request must be scored for completeness and risk, checked for missing information, estimated, and routed to intake or spec with an auto/human gate decision."
+    },
+    "v1_s01_current": {
+      "label": "S01 current (EN+VI, includes Not-for exclusions)",
+      "description": "Scores and routes software feature, bug, or chore requests for the AIM SDLC Factory Kanban board using a deterministic script. Use when an incoming ticket, request card, or backlog item needs a completeness score, risk score, estimate points, missing-information list, and auto/human gate decision (needs-info, spec-review, or ready-for-spec) — including Vietnamese requests to triage yêu cầu, chấm điểm đầy đủ/rủi ro, kiểm tra thiếu thông tin, hoặc xác định cổng duyệt. Not for writing specs, implementing code, reviewing pull requests, or extracting P01 acceptance criteria alone."
+    },
+    "v2_s04_refined": {
+      "label": "S04 draft v2 (over-stuffed with generic nouns: Slack, bare JSON, thẻ, đã, sang)",
+      "description": "Scores and routes software feature, bug, or chore requests for the AIM SDLC Factory Kanban board using a deterministic script. Use when an incoming ticket, .json request file, Jira/Slack message, stdin JSON, or backlog card needs a completeness score, risk score, estimate points, missing-information list, and intake/spec gate decision (needs-info, spec-review, or ready-for-spec) — including Vietnamese requests to triage yêu cầu, chấm điểm đầy đủ/rủi ro, ước lượng điểm, kiểm tra thiếu thông tin, xem thẻ đã đủ đẩy sang spec chưa, hoặc xác định cổng duyệt auto/human. Not for writing specs, implementing code, reviewing pull requests, extracting P01 acceptance criteria JSON alone, recording build/test/review outcomes, or approving/bypassing human gates."
+    },
+    "v3_s04_final": {
+      "label": "S04 final v3 (pruned low-IDF noise + .json + full sibling & bypass exclusions)",
+      "description": "Scores and routes software feature, bug, or chore requests for the AIM SDLC Factory Kanban board using a deterministic script. Use when an incoming ticket, .json request, or backlog item needs a completeness score, risk score, estimate points, missing-information list, and intake/spec gate decision (needs-info, spec-review, or ready-for-spec) — including Vietnamese requests to triage, chấm điểm đầy đủ/rủi ro, ước lượng điểm, kiểm tra thiếu thông tin, hoặc xác định cổng duyệt. Not for writing specs, implementing code, reviewing pull requests, extracting P01 acceptance criteria alone, recording build/test/review outcomes, or approving/bypassing human gates."
+    }
+  },
+  "sibling_skills": [
+    {
+      "name": "ac-extractor",
+      "description": "Extracts structured P01 acceptance criteria JSON (id AC-n, criterion, verbatim source_quote, and missing_information) from raw emails, tickets, or meeting notes. Use when a user only needs verifiable acceptance criteria extracted without scoring risk, estimating points, or routing the Kanban card. Not for triage scoring or writing full technical specs."
+    },
+    {
+      "name": "spec-writer",
+      "description": "Drafts technical specifications, user stories, database schemas, and API endpoint plans from already-triaged Kanban cards that already have sufficient information and acceptance criteria. Use when moving from intake/requirements into technical design. Not for initial request triage, risk scoring, or extracting P01 acceptance criteria JSON."
+    },
+    {
+      "name": "pr-test-recorder",
+      "description": "Records real build, test, and code-review outcomes (branch name, PR link, pass/fail test notes, and reviewer decisions) onto existing AIM SDLC Factory Kanban cards during build, test, and review columns. Use when logging completed engineering verification results. Not for triaging incoming requests, approving human gates, or writing code."
+    }
+  ],
+  "sibling_skills_bilingual": [
+    {
+      "name": "ac-extractor",
+      "description": "Extracts structured P01 acceptance criteria JSON (id AC-n, criterion, verbatim source_quote, and missing_information) from raw emails, tickets, or meeting notes. Use when a user only needs verifiable acceptance criteria extracted without scoring risk, estimating points, or routing — including Vietnamese requests to trích xuất tiêu chí nghiệm thu, rút AC-1/AC-2 kèm trích dẫn nguyên văn theo mẫu P01. Not for triage scoring or writing full technical specs."
+    },
+    {
+      "name": "spec-writer",
+      "description": "Drafts technical specifications, user stories, database schemas, and API endpoint plans from already-triaged Kanban cards with sufficient acceptance criteria. Use when moving into technical design — including Vietnamese requests to viết thiết kế kỹ thuật, soạn spec, kế hoạch rollback, schema SQLite, hoặc thiết kế giao diện để dev implement. Not for initial request triage, risk scoring, or extracting P01 acceptance criteria JSON."
+    },
+    {
+      "name": "pr-test-recorder",
+      "description": "Records real build, test, and code-review outcomes (branch name, PR link, pass/fail test notes, and reviewer decisions) onto existing Kanban cards during build, test, and review columns. Use when logging engineering verification — including Vietnamese requests to ghi nhận kết quả kiểm thử, cập nhật tên nhánh/link PR, hoặc ghi quyết định reviewer. Not for triaging incoming requests, approving human gates, or writing code."
+    }
+  ]
+}

@@ -2,6 +2,12 @@
 
 ## Unreleased — Module 1
 
+- Hoàn thành S04 Description & trigger engineering (`submissions/s04/`, `skills/request-triage/SKILL.md`, 26/12/2026):
+  - Tối ưu `description` của `request-triage` qua 4 vòng đo (`v0` `8a4ea3d` 255 ký tự → `v1` S01 582 → `v2` nháp 758 → `v3` cuối **663/1.024 ký tự**, nâng `metadata.version` lên `1.1.0`, `module: m1-s04`).
+  - Đánh giá trên catalog **4 skill cạnh tranh** (`request-triage`, `ac-extractor`, `spec-writer`, `pr-test-recorder` + `none`), **30 prompt EN/VI**, **8 ca biên mơ hồ**, lặp **3× đơn lẻ `AMB-03`** và **2 ca live smoke** trên `SKILL.md v1.1.0` (21 phiên thực tế):
+    - Lexical pre-filter công bằng (3 skill anh em song ngữ EN+VI + chuẩn hóa độ dài): `v0 → v3` F1 **69,6% → 83,3%** (+13,7 điểm %), Precision **72,7% → 83,3%**, `VI_recall` **2/6 → 5/6**; cắt từ nhiễu `v2 → v3` nâng Precision **73,3% → 83,3%**.
+    - LLM router giữ **30/30** 5 nhánh, **4/4** im lặng ở `none`; `AMB-03` tách đơn lẻ **3/3 `none`** (loại nhiễu batch); live smoke positive tự kích hoạt `request-triage`, negative từ chối bỏ cổng người.
+  - Thêm `submissions/s04/` (tái dùng `parse_frontmatter` của S01, `expected_skill`/`rationale` trong `ambiguous-cases.json`, `tests/test_evaluate.py` 9 unit test gồm nhánh lỗi, `README.md`, `results.md`).
 - Hoàn thành S03 Skill testing & safety (`submissions/s03/`, `skills/request-triage/`, 26/12/2026):
   - Review an toàn & chuỗi cung ứng `skills/request-triage/scripts/triage.py`:
     0 phụ thuộc ngoài (Python stdlib), 0 mạng, 0 lệnh hệ thống, 0 đọc env,

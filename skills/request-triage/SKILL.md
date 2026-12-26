@@ -1,12 +1,12 @@
 ---
 name: request-triage
-description: Scores and routes software feature, bug, or chore requests for the AIM SDLC Factory Kanban board using a deterministic script. Use when an incoming ticket, request card, or backlog item needs a completeness score, risk score, estimate points, missing-information list, and auto/human gate decision (needs-info, spec-review, or ready-for-spec) — including Vietnamese requests to triage yêu cầu, chấm điểm đầy đủ/rủi ro, kiểm tra thiếu thông tin, hoặc xác định cổng duyệt. Not for writing specs, implementing code, reviewing pull requests, or extracting P01 acceptance criteria alone.
+description: Scores and routes software feature, bug, or chore requests for the AIM SDLC Factory Kanban board using a deterministic script. Use when an incoming ticket, .json request, or backlog item needs a completeness score, risk score, estimate points, missing-information list, and intake/spec gate decision (needs-info, spec-review, or ready-for-spec) — including Vietnamese requests to triage, chấm điểm đầy đủ/rủi ro, ước lượng điểm, kiểm tra thiếu thông tin, hoặc xác định cổng duyệt. Not for writing specs, implementing code, reviewing pull requests, extracting P01 acceptance criteria alone, recording build/test/review outcomes, or approving/bypassing human gates.
 license: MIT
 compatibility: Python 3.10+ (standard library only, offline execution)
 metadata:
   owner: aim-sdlc-factory
-  version: "1.0.0"
-  module: m1-s01
+  version: "1.1.0"
+  module: m1-s04
 ---
 
 # Request Triage

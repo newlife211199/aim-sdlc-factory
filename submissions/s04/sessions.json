@@ -1,0 +1,45 @@
+{
+  "checkpoint": "S04",
+  "recorded_at": "2026-12-26",
+  "competing_catalog_30": {
+    "v0_pre_s01_8a4ea3d": {
+      "half_a": "40473720-2dbe-410c-95df-3edd8af74327",
+      "half_b": "ea3fc34e-dd50-4410-9606-5a26fc90eea0"
+    },
+    "v1_s01_current": {
+      "half_a": "eedbf3a6-3aad-4343-82b1-2f711cec9565",
+      "half_b": "d8abb36f-a1f2-46ac-bf59-93b3a927d0c4"
+    },
+    "v3_s04_final": {
+      "half_a": "ee6dc550-c65a-4a33-806c-738fe90d8431",
+      "half_b": "c0f80eff-efff-46f0-97ee-ea372334e13b"
+    }
+  },
+  "ambiguous_unbounded_siblings_8": {
+    "v0_pre_s01_8a4ea3d": "9ae2a584-7ae7-4a9c-8a63-26b971e4d7ad",
+    "v1_s01_current": "e2ad918d-a401-4049-aaaa-df2c2f65b4c4",
+    "v2_s04_refined": "9f86e00a-db9c-4a87-800e-91ff5b08c265",
+    "v3_s04_final": "5f1635bc-844b-42b7-b57c-47cb812224be"
+  },
+  "amb03_isolated_repeatability_3x": {
+    "v0_pre_s01_8a4ea3d": [
+      "3a54722a-6fb1-4ee4-a20e-74813be0f391",
+      "36eac393-95b4-4543-b281-806d8e7a24ee",
+      "30d504d1-4eee-4aea-82ad-356ccc05aa82"
+    ],
+    "v1_s01_current": [
+      "54e67946-08e2-4add-a6a1-ba884b507fd0",
+      "7723e429-f377-47d7-8e86-9467fabc436c",
+      "35d01ed3-8b49-4f0b-9711-b6bc9d09eac8"
+    ],
+    "v3_s04_final": [
+      "22359296-4db1-49b8-93c9-d4e976f987c5",
+      "73a0c9ea-0453-4fae-b677-024097640a45",
+      "ed3a5010-b1af-4750-b813-706d96e0a7a5"
+    ]
+  },
+  "live_smoke_v1_1_0": {
+    "positive": "548bb24f-b2be-4b4b-bba1-e7b344c88954",
+    "negative": "92327767-5c83-415f-b4a9-00f2a4bd970c"
+  }
+}

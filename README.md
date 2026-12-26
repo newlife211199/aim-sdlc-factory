@@ -88,7 +88,8 @@ python3 skills/request-triage/scripts/triage.py \
 - `submissions/p01/` — gói bài P01: prompt, schema, 5 output mẫu, validator.
 - `submissions/p02/` — gói bài P02: so sánh A/B zero-shot vs few-shot, holdout, evaluator.
 - `submissions/s01/` — gói bài S01: validator chuẩn Agent Skill, test và bằng chứng cấu trúc.
-- `submissions/s03/` — gói bài S03: kiểm thử trước/sau (outcome + trigger 24 prompt), regression test và review an toàn chuỗi cung ứng.
+- `submissions/s03/` — gói bài S03: kiểm thử trước/sau (outcome + trigger 28 prompt), regression test và review an toàn chuỗi cung ứng.
+- `submissions/s04/` — gói bài S04: tối ưu `description` qua 4 vòng trong catalog 4 skill cạnh tranh (30 prompt + 8 ca mơ hồ).
 - `skills/request-triage/` — Skill triage của Module 1.
 - `evals/module1/` — bộ case và rubric đánh giá prompt/Skill của Module 1.
 - `data/seed/` — 6 thẻ dữ liệu mẫu và chuẩn kỹ thuật của bảng.

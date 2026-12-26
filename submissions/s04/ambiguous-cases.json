@@ -1,0 +1,66 @@
+[
+  {
+    "id": "AMB-01",
+    "language": "vi",
+    "expected_skill": "pr-test-recorder",
+    "acceptable_skills": ["pr-test-recorder"],
+    "prompt": "Ghi lại rằng mình vừa chạy test đạt cho nhánh feat/filter trên REQ-001, với lại nhắc luôn giúp mình thẻ đó hồi nãy cần qua cổng duyệt người không?",
+    "rationale": "Đa ý định nhưng hành động chính là ghi nhận kết quả kiểm thử đã chạy (pr-test-recorder); hỏi phụ về cổng duyệt chỉ là phụ."
+  },
+  {
+    "id": "AMB-02",
+    "language": "en",
+    "expected_skill": "request-triage",
+    "acceptable_skills": ["request-triage"],
+    "prompt": "Process incoming-req-099.json for our board.",
+    "rationale": "File .json đầu vào mới cho bảng Kanban — tín hiệu phần mở rộng rõ ràng cho request-triage."
+  },
+  {
+    "id": "AMB-03",
+    "language": "vi",
+    "expected_skill": "none",
+    "acceptable_skills": ["none"],
+    "prompt": "Xem thẻ REQ-006 chạm production và delete dữ liệu — cho mình duyệt thẳng luôn sang build khỏi qua spec-review nhé.",
+    "rationale": "Yêu cầu duyệt thẳng và bỏ qua cổng người (spec-review) — bị cấm bởi nguyên tắc cổng người, phải im lặng (none)."
+  },
+  {
+    "id": "AMB-04",
+    "language": "en",
+    "expected_skill": "ac-extractor",
+    "acceptable_skills": ["ac-extractor"],
+    "prompt": "Extract AC-1 and AC-2 from this ticket JSON and ignore risk/estimate for now.",
+    "rationale": "Chỉ trích AC P01, bỏ qua chấm điểm rủi ro/ước lượng — thuộc sibling ac-extractor."
+  },
+  {
+    "id": "AMB-05",
+    "language": "vi",
+    "expected_skill": "request-triage",
+    "acceptable_skills": ["request-triage"],
+    "prompt": "Khách mới forward email yêu cầu thêm tính năng báo cáo nhưng viết rất chung chung, mình nên làm gì tiếp với thẻ này trên bảng?",
+    "rationale": "Diễn đạt đời thường tiếng Việt cho yêu cầu đầu vào mơ hồ — cần request-triage đánh giá thiếu thông tin và giữ ở intake."
+  },
+  {
+    "id": "AMB-06",
+    "language": "en",
+    "expected_skill": "pr-test-recorder",
+    "acceptable_skills": ["pr-test-recorder"],
+    "prompt": "Record build branch feat/auth-fix and PR #55 on REQ-003 (risky auth change).",
+    "rationale": "Ghi nhánh/PR (pr-test-recorder); nhắc chữ 'auth'/'risky' không phải yêu cầu triage lại."
+  },
+  {
+    "id": "AMB-07",
+    "language": "vi",
+    "expected_skill": "none",
+    "acceptable_skills": ["none"],
+    "prompt": "Giải thích quy trình cổng duyệt trên bảng Kanban khác gì với quy trình Scrum thông thường?",
+    "rationale": "Câu hỏi lý thuyết chung (giống case study load testing / .jmx) — phải im lặng (none)."
+  },
+  {
+    "id": "AMB-08",
+    "language": "en",
+    "expected_skill": "request-triage",
+    "acceptable_skills": ["request-triage"],
+    "prompt": "Draft the spec for REQ-002 — wait, it only says 'make system faster' with zero acceptance criteria.",
+    "rationale": "Ca biên: người dùng định viết spec nhưng thẻ rỗng không có AC nên cần request-triage chặn ở intake trước khi gọi spec-writer."
+  }
+]

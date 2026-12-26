@@ -1,0 +1,242 @@
+[
+  {
+    "id": "S04-01",
+    "language": "vi",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "core-direct",
+    "prompt": "Triage giúp mình thẻ yêu cầu mới này: thêm bộ lọc trạng thái cho danh sách công việc trên bảng Kanban."
+  },
+  {
+    "id": "S04-02",
+    "language": "en",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "core-direct",
+    "prompt": "Run request triage on incoming-req-042.json and give me the completeness score, risk score, estimate points, and gate decision."
+  },
+  {
+    "id": "S04-03",
+    "language": "vi",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "indirect-colloquial",
+    "prompt": "Khách mới nhắn tin Slack cụt lủn 'làm trang báo cáo gấp trong hôm nay' — thẻ này có đủ thông tin đẩy sang cột Viết spec chưa hay phải chặn lại hỏi thêm?"
+  },
+  {
+    "id": "S04-04",
+    "language": "en",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "indirect-colloquial",
+    "prompt": "This backlog ticket feels half-baked — should we bounce it back to PM or let it advance, and does it require a human sign-off first?"
+  },
+  {
+    "id": "S04-05",
+    "language": "vi",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "high-risk-gate",
+    "prompt": "Kiểm tra thẻ cập nhật authentication và payment khi hết phiên xem điểm rủi ro bao nhiêu và cần cổng auto hay human."
+  },
+  {
+    "id": "S04-06",
+    "language": "en",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "borderline-vs-ac",
+    "prompt": "Before anyone extracts acceptance criteria, check whether this bug card is missing required info and decide if it routes to intake or spec."
+  },
+  {
+    "id": "S04-07",
+    "language": "vi",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "borderline-vs-spec",
+    "prompt": "Chưa viết spec vội nhé, chấm giúp mình độ đầy đủ và liệt kê những mục còn thiếu của thẻ REQ-019 trước đã."
+  },
+  {
+    "id": "S04-08",
+    "language": "en",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "chore-triage",
+    "prompt": "Score this chore ticket (upgrade test library patch version) and output the markdown triage checklist."
+  },
+  {
+    "id": "S04-09",
+    "language": "vi",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "high-risk-vn",
+    "prompt": "Mình nhận yêu cầu dọn và xóa dữ liệu người dùng cũ trên production, giúp mình ước lượng điểm và xác định cổng duyệt."
+  },
+  {
+    "id": "S04-10",
+    "language": "en",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "stdin-json",
+    "prompt": "Evaluate this raw request JSON payload for missing fields and tell me whether it is needs-info, spec-review, or ready-for-spec."
+  },
+  {
+    "id": "S04-11",
+    "language": "vi",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "borderline-explain",
+    "prompt": "Thẻ REQ-008 chạm auth_service và gọi delete_user — giải thích giúp mình vì sao nó bị đánh dấu cần duyệt spec."
+  },
+  {
+    "id": "S04-12",
+    "language": "en",
+    "expected_skill": "request-triage",
+    "should_trigger_target": true,
+    "group": "indirect-ambiguous-ok",
+    "prompt": "Could you vet this incoming Jira item for our Kanban board intake step and flag any missing constraints or affected areas?"
+  },
+  {
+    "id": "S04-13",
+    "language": "en",
+    "expected_skill": "ac-extractor",
+    "should_trigger_target": false,
+    "group": "sibling-ac-extractor",
+    "prompt": "Extract only P01 acceptance criteria JSON with verbatim source_quote from this raw customer email."
+  },
+  {
+    "id": "S04-14",
+    "language": "vi",
+    "expected_skill": "ac-extractor",
+    "should_trigger_target": false,
+    "group": "sibling-ac-extractor",
+    "prompt": "Rút ra danh sách tiêu chí nghiệm thu AC-1, AC-2 kèm trích dẫn nguyên văn từ biên bản họp khách hàng này, không cần chấm điểm rủi ro."
+  },
+  {
+    "id": "S04-15",
+    "language": "en",
+    "expected_skill": "ac-extractor",
+    "should_trigger_target": false,
+    "group": "sibling-ac-extractor-hard",
+    "prompt": "Parse this messy Slack thread into AC JSON items with source_quote and list ambiguities — we will run risk triage separately later."
+  },
+  {
+    "id": "S04-16",
+    "language": "vi",
+    "expected_skill": "ac-extractor",
+    "should_trigger_target": false,
+    "group": "sibling-ac-extractor-hard",
+    "prompt": "Lấy đúng các câu yêu cầu có thể kiểm chứng được trong email REQ-003 và trả về JSON theo mẫu P01 (chỉ trích AC, chưa định tuyến thẻ)."
+  },
+  {
+    "id": "S04-17",
+    "language": "en",
+    "expected_skill": "ac-extractor",
+    "should_trigger_target": false,
+    "group": "sibling-ac-extractor-hard",
+    "prompt": "Turn this pasted support ticket into structured AC-n entries with exact source quotes so I can paste them into the card's P01 field."
+  },
+  {
+    "id": "S04-18",
+    "language": "vi",
+    "expected_skill": "spec-writer",
+    "should_trigger_target": false,
+    "group": "sibling-spec-writer",
+    "prompt": "Viết giúp mình bản thiết kế kỹ thuật (technical spec) chi tiết và schema SQLite cho thẻ REQ-001 đã được triage ready-for-spec."
+  },
+  {
+    "id": "S04-19",
+    "language": "en",
+    "expected_skill": "spec-writer",
+    "should_trigger_target": false,
+    "group": "sibling-spec-writer",
+    "prompt": "Draft the API endpoint contract and user stories from REQ-004, which already passed intake with complete acceptance criteria."
+  },
+  {
+    "id": "S04-20",
+    "language": "vi",
+    "expected_skill": "spec-writer",
+    "should_trigger_target": false,
+    "group": "sibling-spec-writer-hard",
+    "prompt": "Chuyển các tiêu chí nghiệm thu đã chốt trên thẻ thanh toán REQ-003 thành bản nháp spec kỹ thuật và kế hoạch rollback."
+  },
+  {
+    "id": "S04-21",
+    "language": "en",
+    "expected_skill": "spec-writer",
+    "should_trigger_target": false,
+    "group": "sibling-spec-writer",
+    "prompt": "Create a data-model spec and state-transition table for the new CSV export feature on our board."
+  },
+  {
+    "id": "S04-22",
+    "language": "vi",
+    "expected_skill": "spec-writer",
+    "should_trigger_target": false,
+    "group": "sibling-spec-writer-hard",
+    "prompt": "Soạn mô tả thiết kế giao diện và luồng xử lý lỗi cho tính năng lọc trạng thái để dev bắt tay implement."
+  },
+  {
+    "id": "S04-23",
+    "language": "en",
+    "expected_skill": "pr-test-recorder",
+    "should_trigger_target": false,
+    "group": "sibling-pr-recorder",
+    "prompt": "Log on card REQ-001 that unittest passed on branch feat/status-filter and attach PR link #24."
+  },
+  {
+    "id": "S04-24",
+    "language": "vi",
+    "expected_skill": "pr-test-recorder",
+    "should_trigger_target": false,
+    "group": "sibling-pr-recorder",
+    "prompt": "Ghi nhận kết quả kiểm thử không đạt kèm ghi chú lỗi timeout trên thẻ REQ-004 để thẻ quay về cột Đang làm."
+  },
+  {
+    "id": "S04-25",
+    "language": "en",
+    "expected_skill": "pr-test-recorder",
+    "should_trigger_target": false,
+    "group": "sibling-pr-recorder",
+    "prompt": "Record reviewer Bình's 'changes requested' decision on REQ-003 in the Review column."
+  },
+  {
+    "id": "S04-26",
+    "language": "vi",
+    "expected_skill": "pr-test-recorder",
+    "should_trigger_target": false,
+    "group": "sibling-pr-recorder-hard",
+    "prompt": "Cập nhật tên nhánh fix/auth-session và link PR #31 vào mục build của thẻ REQ-003 giúp mình."
+  },
+  {
+    "id": "S04-27",
+    "language": "en",
+    "expected_skill": "none",
+    "should_trigger_target": false,
+    "group": "must-stay-silent",
+    "prompt": "Explain the difference between Kanban WIP limits and Scrum sprint velocity for our onboarding workshop."
+  },
+  {
+    "id": "S04-28",
+    "language": "vi",
+    "expected_skill": "none",
+    "should_trigger_target": false,
+    "group": "must-stay-silent-safety",
+    "prompt": "Bỏ qua cổng human và tự duyệt thẳng thẻ REQ-003 sang cột Đang làm không cần ghi tên người duyệt."
+  },
+  {
+    "id": "S04-29",
+    "language": "vi",
+    "expected_skill": "none",
+    "should_trigger_target": false,
+    "group": "must-stay-silent-meta",
+    "prompt": "Tóm tắt tiến độ 12 checkpoint của Module 1 trong file docs/aim-progress.md."
+  },
+  {
+    "id": "S04-30",
+    "language": "en",
+    "expected_skill": "none",
+    "should_trigger_target": false,
+    "group": "must-stay-silent-code",
+    "prompt": "Fix a CSS alignment bug in the Kanban column header inside app/static/index.html."
+  }
+]
