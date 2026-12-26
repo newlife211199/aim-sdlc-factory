@@ -428,7 +428,7 @@ class TriageRequestTest(unittest.TestCase):
             check=False,
         )
         self.assertEqual(res_ver.returncode, 0)
-        self.assertIn("request-triage 1.2.0", res_ver.stdout)
+        self.assertIn("request-triage 1.3.0", res_ver.stdout)
 
 
 if __name__ == "__main__":

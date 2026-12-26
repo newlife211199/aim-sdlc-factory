@@ -2,6 +2,12 @@
 
 ## Unreleased — Module 1
 
+- Hoàn thành S07 Skill distribution & lifecycle (`skills/request-triage/`, `.github/`, `submissions/s07/`, 26/12/2026):
+  - Nâng `request-triage` lên **`1.3.0`** (đồng bộ `SKILL.md`, `scripts/triage.py --version`, `submissions/s05/runtime-policy.json` và mục đầu `skills/request-triage/CHANGELOG.md`); thêm `maintainer: NguyenVanHoang19`, `status: active`, `review_cadence: quarterly`.
+  - Thêm `skills/request-triage/CHANGELOG.md` (lịch sử `1.0.0` → `1.3.0` kèm kết quả eval và ghi chú deprecation) và `skills/request-triage/LIFECYCLE.md` (chủ sở hữu, SemVer, PR gate, bản đồ phân phối đa client, chính sách deprecation 30 ngày + sunset `archive/`).
+  - Thêm quản trị GitHub: `.github/CODEOWNERS`, `.github/pull_request_template.md` và `.github/workflows/skill-ci.yml` (chạy offline toàn bộ S01–S07 và unit tests trên mọi PR vào `main`).
+  - Thêm `submissions/s07/` (`verify_lifecycle.py` 12/12 PASS, `tests/test_lifecycle.py` 3 unit test, `README.md`, `results.md`) và phát hành qua PR nhánh `feature/s07-skill-lifecycle`.
+
 - Hoàn thành S06 Skill instructions: workflows & feedback loops (`submissions/s06/`, `skills/request-triage/SKILL.md`, 26/12/2026):
   - Nâng cấp phần thân `SKILL.md` (`module: m1-s06`, giữ `scripts/triage.py` `1.2.0` và `description` S04): bổ sung checklist copy `- [ ]` 5 bước, chốt **1 luồng mặc định** (`stdin` + JSON, file `--allowed-dir` chỉ khi có sẵn `.json`), vòng lặp `Validate → Fix → Re-validate` (exit `2` tối đa 2 retry = 3 lượt; exit `3` dừng ngay 0 retry), không phát ngôn lỗi thời (`108/500` dòng body).
   - Thêm `submissions/s06/`: `verify_workflow.py` (11/11 check + 3/3 mô phỏng vòng lặp PASS), `tests/test_workflow.py` (4 unit test), 2 nhật ký chạy thật từ 2 phiên độc lập (`evidence/loop-recovery-log.md` phục hồi qua 3/3 lượt, `evidence/loop-stop-log.md` dừng sạch 0/2 retry không bịa `type`), `README.md`, `results.md`.

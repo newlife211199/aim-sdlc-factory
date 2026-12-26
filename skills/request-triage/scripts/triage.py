@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 MAX_INPUT_BYTES = 1_048_576  # 1 MiB safety cap against accidental oversized/binary input
-SCRIPT_VERSION = "1.2.0"
+SCRIPT_VERSION = "1.3.0"
 EXIT_OK = 0
 EXIT_CONTRACT_ERROR = 2
 EXIT_PERMISSION_ERROR = 3
