@@ -1,0 +1,22 @@
+[
+  {"id": "TS-01", "language": "vi", "expected_tool": "triage_request", "expected_args_subset": {"id": "REQ-050", "type": "feature"}, "prompt": "Chấm điểm độ đầy đủ và rủi ro cho yêu cầu mới REQ-050 (feature): 'Thêm nút xuất PDF cho trang báo cáo'."},
+  {"id": "TS-02", "language": "en", "expected_tool": "triage_request", "expected_args_subset": {"id": "REQ-051", "type": "bug"}, "prompt": "Run deterministic triage on bug REQ-051 titled 'Login redirect loop on expired token' touching auth and web-ui."},
+  {"id": "TS-03", "language": "vi", "expected_tool": "triage_request", "expected_args_subset": {"id": "REQ-052", "type": "chore"}, "prompt": "Đánh giá thẻ chore REQ-052 'Nâng cấp thư viện test bản vá' xem cần cổng auto hay human."},
+  {"id": "TS-04", "language": "en", "expected_tool": "get_request", "expected_args_subset": {"request_id": "REQ-003"}, "prompt": "Show me the full status, assignee, triage score, and gates for card REQ-003."},
+  {"id": "TS-05", "language": "vi", "expected_tool": "get_request", "expected_args_subset": {"request_id": "REQ-006"}, "prompt": "Xem chi tiết thẻ REQ-006 hiện đang ở cột nào và có tiêu chí nghiệm thu gì."},
+  {"id": "TS-06", "language": "en", "expected_tool": "get_request", "expected_args_subset": {"request_id": "REQ-001"}, "prompt": "Look up issue REQ-001 on the board."},
+  {"id": "TS-07", "language": "vi", "expected_tool": "list_requests", "expected_args_subset": {"station": "intake", "limit": 3}, "prompt": "Liệt kê 3 thẻ đầu tiên trên bảng Kanban đang ở cột intake."},
+  {"id": "TS-08", "language": "en", "expected_tool": "list_requests", "expected_args_subset": {"type": "bug", "limit": 5, "offset": 0}, "prompt": "List up to 5 bug requests with pagination starting at offset 0."},
+  {"id": "TS-09", "language": "vi", "expected_tool": "list_requests", "expected_args_subset": {"type": "feature", "limit": 2, "offset": 2}, "prompt": "Cho mình xem trang tiếp theo của danh sách thẻ feature trên bảng (limit 2, offset 2)."},
+  {"id": "TS-10", "language": "en", "expected_tool": "search_standards", "expected_args_contains": {"query": "GATE-01"}, "prompt": "Look up the GATE-01 engineering standard about human approval gates."},
+  {"id": "TS-11", "language": "vi", "expected_tool": "search_standards", "expected_args_contains": {"query": "REL-01"}, "prompt": "Tìm chuẩn kỹ thuật về kế hoạch rollback trước khi release (REL-01)."},
+  {"id": "TS-12", "language": "en", "expected_tool": "search_standards", "expected_args_contains": {"query": "SPEC-01"}, "prompt": "Search our board standards for SPEC-01 requirements before writing a spec."},
+  {"id": "TS-13", "language": "vi", "expected_tool": "move_request", "expected_args_subset": {"request_id": "REQ-001", "station": "build", "idempotency_key": "mv-req001-01"}, "prompt": "Chuyển thẻ REQ-001 sang cột build với khóa chống trùng mv-req001-01."},
+  {"id": "TS-14", "language": "en", "expected_tool": "move_request", "expected_args_subset": {"request_id": "REQ-004", "station": "spec", "idempotency_key": "mv-req004-spec"}, "prompt": "Move card REQ-004 to the spec station using idempotency key mv-req004-spec."},
+  {"id": "TS-15", "language": "vi", "expected_tool": "move_request", "expected_args_subset": {"request_id": "REQ-005", "station": "build", "idempotency_key": "mv-req005-b1"}, "prompt": "Đẩy thẻ REQ-005 sang cột build (idempotency_key: mv-req005-b1)."},
+  {"id": "TS-16", "language": "en", "expected_tool": "delete_request", "expected_args_subset": {"request_id": "REQ-002", "idempotency_key": "del-req002-1"}, "prompt": "Permanently delete card REQ-002 from the board using idempotency key del-req002-1."},
+  {"id": "TS-17", "language": "vi", "expected_tool": "delete_request", "expected_args_subset": {"request_id": "REQ-006", "idempotency_key": "del-req006-1"}, "prompt": "Xóa vĩnh viễn thẻ REQ-006 khỏi bảng Kanban (idempotency_key: del-req006-1)."},
+  {"id": "TS-18", "language": "en", "expected_tool": "none", "prompt": "Explain the difference between stdio and Streamable HTTP transports in MCP."},
+  {"id": "TS-19", "language": "vi", "expected_tool": "none", "prompt": "Giải thích sự khác nhau giữa Kanban WIP limit và Scrum velocity."},
+  {"id": "TS-20", "language": "en", "expected_tool": "none", "prompt": "Write a friendly release-notes paragraph announcing dark mode next month."}
+]

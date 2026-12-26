@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Module 2 (Tool & MCP)
+
+- Dựng lớp Tool Calling & MCP (26/12/2026, nhánh `feature/module2-mcp`, thuần Python stdlib, ngoại tuyến):
+  - `mcp_server/schemas.py` (**T01**): 6 tool strict JSON Schema (`triage_request`, `get_request`, `list_requests` phân trang, `search_standards`, `move_request` kèm `idempotency_key`, `delete_request` bị `deny` mặc định), validate chặt trả `isError: true` kèm lý do sửa được.
+  - `mcp_server/server.py` & `mcp_server/client.py` (**T02**): MCP server **JSON-RPC 2.0 `stdio`** đầy đủ 3 primitive (`tools`, `resources`, `prompts`), kết nối thật `app/factory.py`, `triage.py`, `data/seed/standards.md`; client hỗ trợ batch song song khớp đúng `tool_use_id`.
+  - `mcp_server/permissions.py` & `mcp_server/policies/permissions.json` (**T03**): phân quyền server-side `allow`/`ask`/`deny` fail-closed (`reader` mặc định), `scrub_secrets()` lọc credential trong mọi trace/output, `IdempotencyStore`, `LoopGuard(max_identical=3)`, và cấu hình hướng dẫn OAuth 2.1/audience binding/cấm token passthrough cho HTTP từ xa.
+  - Bằng chứng `submissions/t01/` (20/20 chọn tool & 17/17 tham số hợp lệ qua 2 phiên độc lập), `submissions/t02/` (`architecture.md` + `stdio-client-trace.json`), `submissions/t03/` (`threat-model.md` + trace từ chối lệnh xóa/ẩn canary sạch 0 leak); cập nhật `.github/workflows/skill-ci.yml`.
+
 ## Unreleased — Module 1
 
 - Hoàn thành S07 Skill distribution & lifecycle (`skills/request-triage/`, `.github/`, `submissions/s07/`, 26/12/2026):
