@@ -1,0 +1,20 @@
+{
+  "id": "REQ-003",
+  "title": "Đổi luồng đăng nhập và thanh toán",
+  "type": "feature",
+  "description": "Cập nhật authentication và payment cho trang thanh toán của người dùng đã đăng nhập.",
+  "user_value": "Giảm lỗi thanh toán thất bại sau khi phiên đăng nhập hết hạn.",
+  "acceptance_criteria": [
+    "Phiên hết hạn thì người dùng được yêu cầu đăng nhập lại trước khi trả tiền",
+    "Không tạo hai giao dịch cho cùng một lần bấm thanh toán"
+  ],
+  "constraints": [
+    "Không đổi nhà cung cấp thanh toán",
+    "Có kế hoạch rollback"
+  ],
+  "affected_areas": [
+    "auth",
+    "billing",
+    "web-ui"
+  ]
+}

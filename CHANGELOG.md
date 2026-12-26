@@ -2,6 +2,27 @@
 
 ## Unreleased — Module 1
 
+- Hoàn thành cấu trúc & validator S01 Agent Skill anatomy (`skills/request-triage/`, `submissions/s01/`, 26/12/2026):
+  - Nâng cấp `skills/request-triage/SKILL.md` đúng chuẩn portable core
+    (`name: request-triage`, `description` 582/1.024 ký tự song ngữ EN+VI
+    nêu rõ làm gì + dùng khi nào + `"Not for ..."`, thêm `license`,
+    `compatibility`, `metadata`; thân 91 dòng/658 từ kèm checklist 5 bước,
+    đường dẫn `<skill-dir>`, loop cap 3 vòng và 13 liên kết tương đối hợp lệ).
+  - Bổ sung tài nguyên Tier 3 nạp theo nhu cầu: `references/scoring-rules.md`,
+    `references/decision-guide.md`, `assets/request-template.json`,
+    `assets/triage-report-template.md` (giữ đúng 1 nhánh `decision`), và
+    `examples/high-risk-auth-payment.json`.
+  - Thêm `.agents/skills.json` trỏ vào `skills` để tự phát hiện skill trong
+    Antigravity.
+  - Thêm `submissions/s01/validate_skill.py` (Python chuẩn, không cần
+    PyYAML; kiểm tên case-sensitive `SKILL.md`, trigger cue chặt, chống file
+    Tier 3 mồ côi, đo kích thước 3 tầng), 20 unit test
+    (`submissions/s01/tests/test_validate_skill.py`), `README.md` (kèm hướng
+    dẫn chụp ảnh agent gọi skill) và `results.md` (kèm vết nạp 3 tầng).
+  - Bổ sung bằng chứng chạy thật phiên agent độc lập kích hoạt organic
+    `request-triage` (`39ae0b5b-5f44-40a1-a9c1-92d8cc497b8d`, nạp
+    7.990/21.133 B): `submissions/s01/evidence/agent-invoke-trace.json` và
+    ảnh chụp `submissions/s01/evidence/agent-invoke-request-triage.png`.
 - Đổi hướng thành bảng Kanban SDLC thật (26/12/2026): kéo thả thẻ qua
   cột có kiểm tra cổng, thẻ có người phụ trách/ưu tiên/hạn chót, spec
   sửa/lưu thật, tiêu chí nghiệm thu bằng prompt P01 với validate JSON
