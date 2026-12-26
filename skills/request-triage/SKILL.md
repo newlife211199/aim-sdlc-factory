@@ -7,7 +7,7 @@ allowed-tools: Read Bash(python3 */scripts/triage.py:*) Bash(python3 scripts/tri
 metadata:
   owner: aim-sdlc-factory
   version: "1.2.0"
-  module: m1-s05
+  module: m1-s06
 ---
 
 # Request Triage
@@ -54,29 +54,35 @@ A JSON object matching [assets/request-template.json](./assets/request-template.
 - `constraints`: list of strings (scope limits, compatibility, deadlines, forbidden changes)
 - `affected_areas`: list of strings (code/system areas expected to change)
 
-## Workflow Checklist
+## Workflow Checklist (Copy & Tick Off)
 
-1. **Normalize input:** Map the user's request into the input contract (use [assets/request-template.json](./assets/request-template.json) if starting from raw text). Leave missing fields empty — never invent business facts. If `id`, `title`, or `type` cannot be determined from the input, ask the user before running the script.
-2. **Run deterministic triage:** Execute `scripts/triage.py` relative to this skill directory (`<skill-dir>`) against the JSON file or stdin (`-`):
-   ```bash
-   python3 <skill-dir>/scripts/triage.py <request.json> --allowed-dir <data-dir>
-   python3 <skill-dir>/scripts/triage.py <request.json> --format markdown
-   ```
-   Or via piped stdin without creating stray files (never pass `-` interactively on a TTY):
+Copy this checklist into your working notes and tick each step in order:
+
+```text
+- [ ] 1. Normalize input into request JSON (leave missing fields empty; confirm id/title/type)
+- [ ] 2. Execute scripts/triage.py using the default command (piped stdin, JSON output)
+- [ ] 3. Validate exit code; if exit 2, run bounded fix loop (at most 2 retries); if exit 3, stop
+- [ ] 4. Branch on script `decision` verbatim and render report template
+- [ ] 5. Explain score rules only if the user asks
+```
+
+1. **Normalize input:** Map the user's request into the input contract (copy [assets/request-template.json](./assets/request-template.json) when starting from raw text). Leave missing fields empty — never invent business facts. If `id`, `title`, or `type` cannot be determined explicitly from the input, **stop and ask the user** before running the script.
+2. **Run deterministic triage (recommended default):** Pipe JSON on `stdin` (`-`) with default JSON output so no temporary files are created and never pass `-` interactively on a TTY:
    ```bash
    python3 <skill-dir>/scripts/triage.py - <<'EOF'
    { ... }
    EOF
    ```
-   *(When running from the `aim-sdlc-factory` repo root, `<skill-dir>` is `skills/request-triage`.)*
-3. **Handle script errors by exit code (max 2 retries = 3 total attempts):**
-   - Exit `2` (`TriageError` / JSON / CLI / TTY): read [references/decision-guide.md](./references/decision-guide.md), fix only JSON syntax/type errors (never invent missing content), and re-run — **at most 2 retries** with changed input (3 total attempts). Stop after 2 failed retries and report the exact stderr message to the user.
-   - Exit `3` (`PermissionBoundaryError` outside `--allowed-dir`): stop **immediately** — do not retry, copy files, or bypass the directory boundary; report the stderr message to the user.
-4. **Route & report verbatim:** Follow the exact decision returned by the script (format using [assets/triage-report-template.md](./assets/triage-report-template.md) when a checklist report is helpful):
-   - `needs-info` → keep at `intake` (`gate: human`); ask only for the listed `missing_information`.
+   Use a file path **only** when the user provides an existing `.json` file: `python3 <skill-dir>/scripts/triage.py <request.json> --allowed-dir <data-dir>`. *(From the `aim-sdlc-factory` repo root, `<skill-dir>` is `skills/request-triage`.)*
+3. **Validate → Fix → Re-validate (bounded feedback loop):**
+   - **Exit `0`:** JSON contract passed. Continue to step 4 with the exact returned object.
+   - **Exit `2` (`TriageError` / JSON / CLI / TTY):** Read [references/decision-guide.md](./references/decision-guide.md), inspect the exact `error:` line on `stderr`, fix **only** syntax/type errors (for example, trailing comma or string instead of `list[str]`) — never fabricate missing business content — and re-run. **Hard cap: at most 2 retries with changed input (3 total attempts).** After 2 failed retries, **stop** and report every attempt's error verbatim to the user.
+   - **Exit `3` (`PermissionBoundaryError` outside `--allowed-dir`):** **Stop immediately (0 retries).** Do not copy files or remove `--allowed-dir`; report the exact `permission error:` line to the user.
+4. **Decision point — route & report verbatim:** Copy [assets/triage-report-template.md](./assets/triage-report-template.md), keep **exactly one** matching action line, and preserve every score/gate from `stdout`:
+   - `needs-info` → keep at `intake` (`gate: human`); ask **only** for the items in `missing_information`.
    - `spec-review` → write the spec, then stop at `spec_gate` (`gate: human`) for named human approval; list all `risk_reasons`.
    - `ready-for-spec` → proceed to `spec` (`gate: auto`).
-5. **Explain scores only if asked:** If the user asks how a score was derived, read [references/scoring-rules.md](./references/scoring-rules.md) and cite the exact matching rules.
+5. **Explain scores only if asked:** When the user asks how a score was calculated, read [references/scoring-rules.md](./references/scoring-rules.md) and cite the exact matching rules.
 
 ## Runtime, Permissions & Exit Codes
 
@@ -84,8 +90,8 @@ A JSON object matching [assets/request-template.json](./assets/request-template.
 - **Non-interactive & side-effect free:** `scripts/triage.py` never prompts on a TTY, never mutates inputs, uses no network or environment variables, writes payload strictly to `stdout`, and errors strictly to `stderr`.
 - **Exit codes:**
   - `0` — success (`json` or `markdown` on `stdout`).
-  - `2` — invalid CLI/JSON/UTF-8/size/TTY input contract (may fix formatting up to 3 rounds).
-  - `3` — path or symlink escaped `--allowed-dir` (stop immediately; never bypass).
+  - `2` — invalid CLI/JSON/UTF-8/size/TTY input contract (at most 2 retries with changed input = 3 total attempts).
+  - `3` — path or symlink escaped `--allowed-dir` (stop immediately; 0 retries; never bypass).
 
 ## Non-Negotiable Rules
 

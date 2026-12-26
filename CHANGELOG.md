@@ -2,6 +2,10 @@
 
 ## Unreleased — Module 1
 
+- Hoàn thành S06 Skill instructions: workflows & feedback loops (`submissions/s06/`, `skills/request-triage/SKILL.md`, 26/12/2026):
+  - Nâng cấp phần thân `SKILL.md` (`module: m1-s06`, giữ `scripts/triage.py` `1.2.0` và `description` S04): bổ sung checklist copy `- [ ]` 5 bước, chốt **1 luồng mặc định** (`stdin` + JSON, file `--allowed-dir` chỉ khi có sẵn `.json`), vòng lặp `Validate → Fix → Re-validate` (exit `2` tối đa 2 retry = 3 lượt; exit `3` dừng ngay 0 retry), không phát ngôn lỗi thời (`108/500` dòng body).
+  - Thêm `submissions/s06/`: `verify_workflow.py` (11/11 check + 3/3 mô phỏng vòng lặp PASS), `tests/test_workflow.py` (4 unit test), 2 nhật ký chạy thật từ 2 phiên độc lập (`evidence/loop-recovery-log.md` phục hồi qua 3/3 lượt, `evidence/loop-stop-log.md` dừng sạch 0/2 retry không bịa `type`), `README.md`, `results.md`.
+
 - Hoàn thành S05 Skill runtime: tools, scripts & permissions (`submissions/s05/`, `skills/request-triage/`, 26/12/2026):
   - Khai báo `allowed-tools` tối thiểu trong `skills/request-triage/SKILL.md` (`Read Bash(python3 */scripts/triage.py:*) Bash(python3 scripts/triage.py:*)`, nâng `metadata.version` lên `1.2.0`, `module: m1-s05`, giữ nguyên `description` cuối của S04) kèm mục **Runtime, Permissions & Exit Codes** nêu rõ `allowed-tools` chỉ mang tính *advisory*.
   - Gia cố `skills/request-triage/scripts/triage.py` (0 phụ thuộc mới, 0 phát hiện AST S03): thêm `--allowed-dir DIR` (lặp lại được, `resolve(strict=True)` + `is_relative_to`, chặn đường dẫn ngoài thư mục/prefix sibling/traversal/symlink escape với exit code `3`), chặn `stdin` là TTY (exit code `2`), thêm `--version` và mô tả mã thoát trong `--help`; đồng bộ `references/decision-guide.md`.

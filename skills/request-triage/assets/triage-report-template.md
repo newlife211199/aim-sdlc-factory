@@ -9,10 +9,10 @@
 - Lý do: {{rationale}}
 
 ## Thông tin còn thiếu
-- {{missing_information_item_or_none}}
+- {{missing_information_item_or_none}} <!-- Nếu rỗng: Không thiếu thông tin bắt buộc. -->
 
 ## Yếu tố rủi ro
-- {{risk_reason_item_or_none}}
+- {{risk_reason_item_or_none}} <!-- Nếu rỗng: Không phát hiện yếu tố rủi ro cộng thêm. -->
 
 ## Hành động tiếp theo
 <!-- Chỉ giữ lại đúng 1 dòng khớp với `decision` từ scripts/triage.py; xóa các nhánh còn lại:
