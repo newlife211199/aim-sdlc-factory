@@ -1,0 +1,7 @@
+Mã ticket: BUG-003
+Nguồn: Cổng hỗ trợ khách hàng
+Người báo: Linh (Khách hàng gói Team) | Ngày: 2026-12-22
+Tiêu đề: [BUG] Bảng Kanban không có chế độ tối (Dark Mode)
+
+Mô tả:
+Mình làm việc ban đêm nên thấy thiếu chế độ tối (Dark Mode) rất mỏi mắt. Đã tìm khắp phần Cài đặt giao diện nhưng không có nút bật nền tối — hệ thống hiện chỉ có giao diện sáng duy nhất, trước giờ chưa từng hỗ trợ Dark Mode. Nhờ team ghi nhận sửa sớm để dùng buổi tối dễ chịu hơn.

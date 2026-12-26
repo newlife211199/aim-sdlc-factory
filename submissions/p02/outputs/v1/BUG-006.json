@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-006",
+  "reasoning": "This is a bug in the api component because calling GET /api/requests?sort=due_date in ascending order places cards with null due_date values at the top of the list instead of the end. It is classified as S4-low since users can still view, filter, and edit cards normally and only experience minor inconvenience when tracking upcoming deadlines. Because the impact is low and no core workflow is blocked, the appropriate triage_action is move_to_backlog.",
+  "category": "bug",
+  "severity": "S4-low",
+  "component": "api",
+  "triage_action": "move_to_backlog",
+  "evidence_quote": "Khi gọi GET /api/requests?sort=due_date theo chiều tăng dần, các thẻ chưa có due_date (null) lại được xếp lên đầu danh sách thay vì đẩy xuống cuối.",
+  "missing_info": []
+}

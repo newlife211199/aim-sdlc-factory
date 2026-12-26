@@ -1,0 +1,7 @@
+Mã ticket: BUG-007
+Nguồn: Ghi nhận từ kỹ sư Platform
+Người báo: Khoa (Platform) | Ngày: 2026-12-23
+Tiêu đề: Job migration lưu trữ đêm qua xóa nhầm bản ghi đang hoạt động có updated_at NULL
+
+Mô tả:
+Qua đối chiếu log sáng nay, script migration lưu trữ chạy định kỳ lúc 02:00 đã xóa vĩnh viễn các bản ghi tài khoản đang hoạt động nếu trường updated_at bị NULL trên production. Hiện job chưa có công tắc rollback tự động cho các bản ghi đã bị xóa và chưa có cách tạm tránh nếu job chạy tiếp đêm nay.

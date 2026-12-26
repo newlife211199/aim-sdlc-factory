@@ -1,0 +1,14 @@
+{
+  "ticket_id": "BUG-010",
+  "reasoning": "The report describes intermittent unresponsive buttons at some branches, but explicitly states that the affected module, specific buttons, and any console errors are unknown. Without reproduction steps, error details, or clear impact scope, it is classified as needs_info with severity unknown, component unknown, and triage_action request_info until concrete details are provided.",
+  "category": "needs_info",
+  "severity": "unknown",
+  "component": "unknown",
+  "triage_action": "request_info",
+  "evidence_quote": "Một số nhân viên chi nhánh bảo sáng nay bấm vài nút trên phần mềm lúc ăn lúc không, chưa rõ phân hệ nào hay có báo lỗi gì trên console.",
+  "missing_info": [
+    "Which specific module, screen, and buttons are intermittently unresponsive?",
+    "What error messages appear in the browser console or failed network requests when the clicks do not register?",
+    "Which branches, how many users, and which devices/browsers are affected, and what steps reproduce the issue?"
+  ]
+}

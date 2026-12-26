@@ -1,0 +1,7 @@
+Mã ticket: BUG-009
+Nguồn: Báo lỗi QA
+Người báo: Minh (QA) | Ngày: 2026-12-24
+Tiêu đề: Đăng nhập Google Workspace SSO trả lỗi 502 trên trình duyệt Firefox
+
+Mô tả:
+Khi nhân viên dùng trình duyệt Firefox bản mới để đăng nhập bằng Google Workspace SSO, hệ thống trả HTTP 502 sau bước callback xác thực và không vào được ứng dụng. Tuy nhiên đăng nhập bằng email/mật khẩu thông thường hoặc chuyển sang Chrome vẫn hoạt động bình thường để làm việc tạm.

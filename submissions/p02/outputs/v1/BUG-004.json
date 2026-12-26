@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-004",
+  "reasoning": "This is a bug because the bulk PDF invoice export consistently times out when processing more than 50 payment orders at once, preventing download of the combined file. It belongs to the billing component and is rated S2-high due to the significant impact on month-end accounting close and the risk of missing orders despite the manual workaround of splitting into batches of 20. Because a temporary workaround exists but the defect disrupts a critical recurring financial workflow, triage_action is assign_sprint.",
+  "category": "bug",
+  "severity": "S2-high",
+  "component": "billing",
+  "triage_action": "assign_sprint",
+  "evidence_quote": "xuất hóa đơn PDF hàng loạt cho hơn 50 đơn thanh toán cùng lúc nhưng tác vụ luôn bị timeout và không tải được file tổng.",
+  "missing_info": []
+}

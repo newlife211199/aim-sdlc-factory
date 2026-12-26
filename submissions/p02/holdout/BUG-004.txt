@@ -1,0 +1,7 @@
+Mã ticket: BUG-004
+Nguồn: Email bộ phận Tài chính
+Người báo: Hương (Finance) | Ngày: 2026-12-22
+Tiêu đề: Xuất hóa đơn PDF hàng loạt trên 50 đơn bị timeout cuối tháng
+
+Mô tả:
+Cuối tháng bên kế toán cần xuất hóa đơn PDF hàng loạt cho hơn 50 đơn thanh toán cùng lúc nhưng tác vụ luôn bị timeout và không tải được file tổng. Hiện tại kế toán đang tạm chia nhỏ thành từng lô 20 đơn thì vẫn xuất thành công, nhưng mất rất nhiều thời gian và dễ sót đơn khi chốt sổ.

@@ -1,0 +1,7 @@
+Mã ticket: BUG-010
+Nguồn: Escalation CSKH
+Người báo: Thảo (CS) | Ngày: 2026-12-24
+Tiêu đề: Một số chi nhánh phản ánh bấm nút lúc ăn lúc không
+
+Mô tả:
+Một số nhân viên chi nhánh bảo sáng nay bấm vài nút trên phần mềm lúc ăn lúc không, chưa rõ phân hệ nào hay có báo lỗi gì trên console. Nhờ team kỹ thuật kiểm tra xem có vấn đề gì không nhé.

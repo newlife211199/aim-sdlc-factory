@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-001",
+  "reasoning": "This is a bug because a logged-out JWT continues to bypass session revocation and tenant isolation to export another tenant's records via /api/admin/export. It is S1-critical and requires escalate_now since it is reliably reproducible in production, exposes cross-tenant data, and has no user-side workaround. The component is auth because the defect centers on JWT session revocation and access control enforcement.",
+  "category": "bug",
+  "severity": "S1-critical",
+  "component": "auth",
+  "triage_action": "escalate_now",
+  "evidence_quote": "token JWT sau khi người dùng đã bấm Đăng xuất vẫn gọi thành công endpoint /api/admin/export và trả về dữ liệu bản ghi của tenant khác.",
+  "missing_info": []
+}

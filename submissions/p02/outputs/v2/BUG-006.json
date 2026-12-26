@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-006",
+  "reasoning": "This is a confirmed sorting bug where GET /api/requests?sort=due_date returns cards with null due_date at the top instead of the bottom. Because viewing, filtering, and editing still work normally and the issue only causes minor inconvenience when scanning upcoming deadlines, severity is S3-medium and triage_action is move_to_backlog. The primary affected area is api.",
+  "category": "bug",
+  "severity": "S3-medium",
+  "component": "api",
+  "triage_action": "move_to_backlog",
+  "evidence_quote": "các thẻ chưa có due_date (null) lại được xếp lên đầu danh sách thay vì đẩy xuống cuối.",
+  "missing_info": []
+}

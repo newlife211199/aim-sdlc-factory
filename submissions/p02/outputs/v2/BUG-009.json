@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-009",
+  "reasoning": "This is a confirmed bug where Google Workspace SSO login returns HTTP 502 after the authentication callback on the latest Firefox browser, blocking SSO sign-in for affected employees. Because functional workarounds exist (using standard email/password login or switching to Chrome), severity is S2-high rather than S1-critical and triage_action is assign_sprint. The primary affected area is auth.",
+  "category": "bug",
+  "severity": "S2-high",
+  "component": "auth",
+  "triage_action": "assign_sprint",
+  "evidence_quote": "hệ thống trả HTTP 502 sau bước callback xác thực và không vào được ứng dụng. Tuy nhiên đăng nhập bằng email/mật khẩu thông thường hoặc chuyển sang Chrome vẫn hoạt động bình thường để làm việc tạm.",
+  "missing_info": []
+}

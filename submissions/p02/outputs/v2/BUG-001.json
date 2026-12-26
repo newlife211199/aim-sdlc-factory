@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-001",
+  "reasoning": "Despite the reporter's calm tone, this is a confirmed security bug where a logged-out JWT continues to access another tenant's data through /api/admin/export on production with no user workaround. Because it involves broken session revocation and cross-tenant data exposure requiring immediate containment, severity is S1-critical and triage_action is escalate_now. The primary affected area is auth.",
+  "category": "bug",
+  "severity": "S1-critical",
+  "component": "auth",
+  "triage_action": "escalate_now",
+  "evidence_quote": "token JWT sau khi người dùng đã bấm Đăng xuất vẫn gọi thành công endpoint /api/admin/export và trả về dữ liệu bản ghi của tenant khác",
+  "missing_info": []
+}

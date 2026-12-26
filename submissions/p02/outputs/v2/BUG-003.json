@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-003",
+  "reasoning": "Although filed with a [BUG] prefix, the ticket requests Dark Mode support that has never existed in the product, making it a feature_request rather than a defect. Non-bug items use severity unknown and are routed to move_to_backlog for product prioritization. The requested theme toggle and Kanban board styling belong to web-ui.",
+  "category": "feature_request",
+  "severity": "unknown",
+  "component": "web-ui",
+  "triage_action": "move_to_backlog",
+  "evidence_quote": "hệ thống hiện chỉ có giao diện sáng duy nhất, trước giờ chưa từng hỗ trợ Dark Mode.",
+  "missing_info": []
+}

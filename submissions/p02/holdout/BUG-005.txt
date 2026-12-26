@@ -1,0 +1,7 @@
+Mã ticket: BUG-005
+Nguồn: Chat chuyển tiếp CSKH
+Người báo: Nga (CS) | Ngày: 2026-12-22
+Tiêu đề: Khách báo không lưu được
+
+Mô tả:
+Khách nói sáng nay dùng báo lỗi không lưu được, nhờ dev xem liền giúp bên mình với. Mình chưa kịp hỏi khách đang thao tác ở màn hình nào hay có ảnh chụp màn hình báo lỗi không.

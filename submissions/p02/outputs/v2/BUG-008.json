@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-008",
+  "reasoning": "This ticket requests routine maintenance to upgrade the Docker Python base image and prune old CI caches, with CI and the application currently working normally and no product defect reported, so it is classified as a chore. Non-bug items use severity unknown and are routed to move_to_backlog for planned scheduling. The affected area is infra.",
+  "category": "chore",
+  "severity": "unknown",
+  "component": "infra",
+  "triage_action": "move_to_backlog",
+  "evidence_quote": "Hiện CI và ứng dụng vẫn hoạt động bình thường, không có lỗi sản phẩm phát sinh. Ticket này tạo để lên kế hoạch bảo trì định kỳ: nâng cấp Docker base image từ Python 3.11.4 lên bản vá 3.11.9 và dọn các lớp cache CI quá 30 ngày nhằm gọn dung lượng runner.",
+  "missing_info": []
+}

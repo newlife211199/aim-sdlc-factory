@@ -1,0 +1,16 @@
+{
+  "ticket_id": "BUG-010",
+  "reasoning": "This ticket is classified as needs_info because it reports only vague, intermittent button behavior without identifying the affected workflow, specific buttons, or reproduction steps. Both severity and component are unknown since the reporter explicitly notes that the affected module and any console errors are unclear, and the report omits the scope and business impact across branches. The triage_action is therefore request_info so support can collect actionable technical details before prioritization or engineering assignment.",
+  "category": "needs_info",
+  "severity": "unknown",
+  "component": "unknown",
+  "triage_action": "request_info",
+  "evidence_quote": "bấm vài nút trên phần mềm lúc ăn lúc không, chưa rõ phân hệ nào hay có báo lỗi gì trên console.",
+  "missing_info": [
+    "Which specific module(s), pages, and buttons are experiencing the intermittent click issue?",
+    "Which branches and how many users are affected, and what were the exact timestamps of the incidents on 2026-12-24?",
+    "What browser, version, operating system, and device are the affected staff using?",
+    "Are there any browser console errors, failed network requests (HTTP status codes or timeouts), or screenshots/screen recordings capturing the behavior?",
+    "Are there reproducible steps, and what is the operational impact (e.g., whether critical tasks are blocked or retrying/refreshing succeeds)?"
+  ]
+}

@@ -1,0 +1,7 @@
+Mã ticket: BUG-002
+Nguồn: Slack #sales-alerts
+Người báo: Tùng (Sales) | Ngày: 2026-12-21
+Tiêu đề: [CỰC GẤP!!!] Nút Hủy trong popup Cài đặt bị lệch trên Safari
+
+Mô tả:
+GẤP LẮM MỌI NGƯỜI ƠI, khách chuẩn bị họp mà mở trên Safari thấy nút "Hủy" ở modal Cài đặt bị lệch sang phải khoảng 4px so với nút "Lưu"! Bấm vào vẫn đóng modal bình thường, không mất dữ liệu gì nhưng nhìn rất mất thẩm mỹ. Mong team cho lên ưu tiên cao nhất xử lý ngay chiều nay!

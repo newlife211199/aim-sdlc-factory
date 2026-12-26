@@ -1,0 +1,16 @@
+{
+  "ticket_id": "BUG-005",
+  "reasoning": "Although the ticket reports a save error, it lacks the affected screen, exact error details, reproduction steps, and impact scope, so it is classified as needs_info. Severity and component are both unknown because there is no evidence identifying which subsystem failed or how broadly users are affected despite the urgent tone from support. The appropriate triage_action is request_info to collect the missing diagnostic details before routing to engineering.",
+  "category": "needs_info",
+  "severity": "unknown",
+  "component": "unknown",
+  "triage_action": "request_info",
+  "evidence_quote": "Mình chưa kịp hỏi khách đang thao tác ở màn hình nào hay có ảnh chụp màn hình báo lỗi không.",
+  "missing_info": [
+    "Which screen, page, or feature was the customer using when the save failed?",
+    "What exact error message appeared, and can the customer provide a screenshot of the error?",
+    "What steps and input data reproduce the issue, and does it happen consistently?",
+    "Which customer account, environment, and approximate time did the error occur, and are other users also affected?",
+    "Is there a workaround available, or is critical work completely blocked or causing data loss?"
+  ]
+}

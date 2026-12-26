@@ -1,0 +1,7 @@
+Mã ticket: BUG-001
+Nguồn: Báo cáo QA bảo mật (staging/production)
+Người báo: An (Security QA) | Ngày: 2026-12-21
+Tiêu đề: JWT đã đăng xuất vẫn truy cập được dữ liệu tổ chức khác qua /api/admin/export
+
+Mô tả:
+Khi kiểm tra luồng thu hồi phiên đăng nhập, mình thấy token JWT sau khi người dùng đã bấm Đăng xuất vẫn gọi thành công endpoint /api/admin/export và trả về dữ liệu bản ghi của tenant khác. Vấn đề tái hiện ổn định trên production và hiện chưa có biện pháp tạm tránh phía người dùng. Mình ghi lại bình tĩnh để team bảo mật và auth xử lý sớm nhất có thể.

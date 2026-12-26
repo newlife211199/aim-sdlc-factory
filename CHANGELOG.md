@@ -8,6 +8,17 @@
   theo schema, cổng duyệt ghi tên người duyệt + ghi chú, build/kiểm
   thử/review ghi kết quả thật do người nhập, dữ liệu mẫu gắn nhãn và
   xóa được. DB bản cũ tự migration và gỡ kết quả tự sinh của bản cũ.
+- Hoàn thành P02 Few-shot examples (`submissions/p02/`, 26/12/2026):
+  - So sánh có kiểm soát `prompt-v1-zero-shot.md` vs
+    `prompt-v2-few-shot.md` (thêm khối `<examples>` tách riêng gồm 5 thẻ
+    `<example>` đa dạng khớp `schema.json`, không trùng holdout).
+  - Tập holdout cố định 10 ticket (`holdout/BUG-001.txt`..`BUG-010.txt`)
+    kèm 20 raw JSON chạy thật từ 20 phiên model độc lập.
+  - Viết `evaluate.py` và 12 unit test (`tests/test_evaluate.py`) kiểm
+    5 ví dụ đạt schema, chống rò rỉ dữ liệu và chấm A/B: `v2` đúng schema
+    10/10 (100%), `evidence_quote` nguyên văn 10/10 (100%), `severity`
+    tăng 7/10 → 10/10 (+30 điểm %), `exact match` tăng 7/10 → 9/10
+    (+20 điểm %).
 - Nâng cấp trọn gói P01 Instruction & context design (26/12/2026):
   - Prompt tách rõ `<system_prompt>`, `<instructions>`, `<output_schema>`
     và `<request_data>` bằng thẻ XML, gồm 10 ràng buộc kèm lý do.

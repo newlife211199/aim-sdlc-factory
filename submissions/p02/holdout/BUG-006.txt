@@ -1,0 +1,7 @@
+Mã ticket: BUG-006
+Nguồn: Jira QA
+Người báo: Vy (QA) | Ngày: 2026-12-23
+Tiêu đề: API sắp xếp theo due_date đẩy thẻ trống hạn chót lên đầu danh sách
+
+Mô tả:
+Khi gọi GET /api/requests?sort=due_date theo chiều tăng dần, các thẻ chưa có due_date (null) lại được xếp lên đầu danh sách thay vì đẩy xuống cuối. Người dùng vẫn xem, lọc và chỉnh sửa thẻ bình thường, chỉ bất tiện khi cần theo dõi nhanh các thẻ sắp tới hạn.

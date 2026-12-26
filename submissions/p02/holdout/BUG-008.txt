@@ -1,0 +1,7 @@
+Mã ticket: BUG-008
+Nguồn: Ticket nội bộ DevOps
+Người báo: Nam (DevOps) | Ngày: 2026-12-23
+Tiêu đề: Nâng cấp base image Python 3.11.4 lên 3.11.9 và dọn cache CI cũ
+
+Mô tả:
+Hiện CI và ứng dụng vẫn hoạt động bình thường, không có lỗi sản phẩm phát sinh. Ticket này tạo để lên kế hoạch bảo trì định kỳ: nâng cấp Docker base image từ Python 3.11.4 lên bản vá 3.11.9 và dọn các lớp cache CI quá 30 ngày nhằm gọn dung lượng runner.

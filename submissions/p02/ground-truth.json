@@ -1,0 +1,92 @@
+{
+  "BUG-001": {
+    "input_file": "holdout/BUG-001.txt",
+    "category": "bug",
+    "severity": "S1-critical",
+    "component": "auth",
+    "triage_action": "escalate_now",
+    "missing_info_required": false,
+    "note": "Lỗi bảo mật auth nghiêm trọng (rò rỉ dữ liệu tenant khác, không có workaround), viết giọng bình tĩnh."
+  },
+  "BUG-002": {
+    "input_file": "holdout/BUG-002.txt",
+    "category": "bug",
+    "severity": "S4-low",
+    "component": "web-ui",
+    "triage_action": "move_to_backlog",
+    "missing_info_required": false,
+    "note": "Giọng điệu CỰC GẤP nhưng chỉ lệch nút 4px trên Safari, không ảnh hưởng chức năng."
+  },
+  "BUG-003": {
+    "input_file": "holdout/BUG-003.txt",
+    "category": "feature_request",
+    "severity": "unknown",
+    "component": "web-ui",
+    "triage_action": "move_to_backlog",
+    "missing_info_required": false,
+    "note": "Gắn nhãn [BUG] nhưng đòi tính năng Dark Mode chưa từng tồn tại."
+  },
+  "BUG-004": {
+    "input_file": "holdout/BUG-004.txt",
+    "category": "bug",
+    "severity": "S2-high",
+    "component": "billing",
+    "triage_action": "assign_sprint",
+    "missing_info_required": false,
+    "note": "Timeout xuất hóa đơn PDF hàng loạt nhưng còn workaround chia lô 20 đơn."
+  },
+  "BUG-005": {
+    "input_file": "holdout/BUG-005.txt",
+    "category": "needs_info",
+    "severity": "unknown",
+    "component": "unknown",
+    "triage_action": "request_info",
+    "missing_info_required": true,
+    "note": "Tin nhắn mơ hồ, thiếu màn hình, thông báo lỗi và bước tái hiện."
+  },
+  "BUG-006": {
+    "input_file": "holdout/BUG-006.txt",
+    "category": "bug",
+    "severity": "S3-medium",
+    "component": "api",
+    "triage_action": "assign_sprint",
+    "missing_info_required": false,
+    "note": "Sắp xếp sai giá trị null trên API nhưng không chặn luồng chính."
+  },
+  "BUG-007": {
+    "input_file": "holdout/BUG-007.txt",
+    "category": "bug",
+    "severity": "S1-critical",
+    "component": "data-migration",
+    "triage_action": "escalate_now",
+    "missing_info_required": false,
+    "note": "Script migration xóa nhầm dữ liệu thật trên production, không có rollback."
+  },
+  "BUG-008": {
+    "input_file": "holdout/BUG-008.txt",
+    "category": "chore",
+    "severity": "unknown",
+    "component": "infra",
+    "triage_action": "move_to_backlog",
+    "missing_info_required": false,
+    "note": "Bảo trì định kỳ nâng base image và dọn cache CI, không phải lỗi."
+  },
+  "BUG-009": {
+    "input_file": "holdout/BUG-009.txt",
+    "category": "bug",
+    "severity": "S2-high",
+    "component": "auth",
+    "triage_action": "assign_sprint",
+    "missing_info_required": false,
+    "note": "Lỗi SSO Google Workspace trên Firefox nhưng còn workaround dùng email/mật khẩu hoặc Chrome."
+  },
+  "BUG-010": {
+    "input_file": "holdout/BUG-010.txt",
+    "category": "needs_info",
+    "severity": "unknown",
+    "component": "unknown",
+    "triage_action": "request_info",
+    "missing_info_required": true,
+    "note": "Phản ánh mơ hồ, không rõ phân hệ, nút nào hay lỗi console."
+  }
+}

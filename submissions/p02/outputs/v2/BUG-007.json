@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-007",
+  "reasoning": "This is a confirmed bug in the scheduled archival migration script causing permanent deletion of active production account records when updated_at is NULL. Because it causes irreversible production data loss with no rollback switch or workaround before the next nightly run, severity is S1-critical and triage_action is escalate_now. The primary affected area is data-migration.",
+  "category": "bug",
+  "severity": "S1-critical",
+  "component": "data-migration",
+  "triage_action": "escalate_now",
+  "evidence_quote": "script migration lưu trữ chạy định kỳ lúc 02:00 đã xóa vĩnh viễn các bản ghi tài khoản đang hoạt động nếu trường updated_at bị NULL trên production",
+  "missing_info": []
+}

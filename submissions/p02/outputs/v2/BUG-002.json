@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-002",
+  "reasoning": "Despite the urgent tone from Sales, the report describes a confirmed minor cosmetic alignment issue on Safari where the Cancel button is shifted 4px with no functional impact or data loss. Ignoring the emotional framing, a cosmetic-only bug is classified as S4-low and routed to move_to_backlog. The primary affected area is web-ui.",
+  "category": "bug",
+  "severity": "S4-low",
+  "component": "web-ui",
+  "triage_action": "move_to_backlog",
+  "evidence_quote": "nút \"Hủy\" ở modal Cài đặt bị lệch sang phải khoảng 4px so với nút \"Lưu\"! Bấm vào vẫn đóng modal bình thường, không mất dữ liệu gì",
+  "missing_info": []
+}

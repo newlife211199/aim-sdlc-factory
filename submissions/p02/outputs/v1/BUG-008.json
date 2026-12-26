@@ -1,0 +1,10 @@
+{
+  "ticket_id": "BUG-008",
+  "reasoning": "This ticket is a chore because it requests routine scheduled maintenance rather than reporting a defect or new feature, and both CI and the application are operating normally. It belongs to the infra component since it covers upgrading the Python Docker base image (3.11.4 to 3.11.9) and cleaning CI cache layers older than 30 days on runners. Because there is no outage, bug, or urgency, severity is S4-low and triage_action is move_to_backlog.",
+  "category": "chore",
+  "severity": "S4-low",
+  "component": "infra",
+  "triage_action": "move_to_backlog",
+  "evidence_quote": "Ticket này tạo để lên kế hoạch bảo trì định kỳ: nâng cấp Docker base image từ Python 3.11.4 lên bản vá 3.11.9 và dọn các lớp cache CI quá 30 ngày nhằm gọn dung lượng runner.",
+  "missing_info": []
+}
