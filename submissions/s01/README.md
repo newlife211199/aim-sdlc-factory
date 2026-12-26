@@ -54,10 +54,11 @@ chế thư mục riêng.
   và các ca lỗi cấu trúc/bảo mật.
 - `results.md` — kết quả chạy validator, vết nạp 3 tầng, ví dụ, test suite
   và bảng tự kiểm S01 / G2 DoD.
-- `evidence/agent-invoke-request-triage.png` — ảnh chụp bằng chứng một phiên
-  agent độc lập tự kích hoạt `request-triage` và chạy `scripts/triage.py`.
+- `evidence/agent-invoke-request-triage.png` — ảnh chụp màn hình trực tiếp
+  giao diện Antigravity thật của phiên `S01 Demo — Triage REQ-099` tự kích
+  hoạt `request-triage` và chạy `scripts/triage.py`.
 - `evidence/agent-invoke-trace.json` — bản ghi JSON đã làm sạch của phiên
-  `39ae0b5b-5f44-40a1-a9c1-92d8cc497b8d` (4 tool call, 7.990/21.133 B).
+  `3caf94ab-9848-43cf-a898-463a267a882c` (4 tool call, 7.990/21.133 B).
 
 ## Kiểm chứng
 

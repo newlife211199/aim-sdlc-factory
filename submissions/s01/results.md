@@ -28,8 +28,9 @@ Kết quả: **`PASS`** (exit code `0`, **0 lỗi**, **0 cảnh báo**)
 
 Bằng chứng chạy thật một phiên agent độc lập (không nhắc tên `request-triage` hay `SKILL.md` trong prompt):
 
-- **Phiên:** `39ae0b5b-5f44-40a1-a9c1-92d8cc497b8d` (`2026-12-26 11:25:59 → 11:26:23 +07:00`)
+- **Phiên:** `3caf94ab-9848-43cf-a898-463a267a882c` — tiêu đề **`S01 Demo — Triage REQ-099`** (`2026-12-26 11:50:57 → 11:51:13 +07:00`)
 - **Cơ chế phát hiện:** `.agents/skills.json` (tự động nạp Tier 1 vào catalog)
+- **Nguồn ảnh:** Ảnh chụp màn hình trực tiếp từ giao diện Antigravity thật
 - **File trace gốc (đã làm sạch):** [`evidence/agent-invoke-trace.json`](./evidence/agent-invoke-trace.json)
 
 ![Bằng chứng phiên agent thực tế kích hoạt request-triage](./evidence/agent-invoke-request-triage.png)
@@ -39,10 +40,10 @@ Bằng chứng chạy thật một phiên agent độc lập (không nhắc tên
 | Tầng | File / Thành phần | Kích thước trên đĩa | Trạng thái trong phiên `REQ-099` |
 |---|---|---:|---|
 | Tier 1 (Metadata) | Frontmatter `SKILL.md` (`name`, `description`, `license`, `compatibility`, `metadata`) | **813 B** (~203 token) | **Nạp sẵn** trong catalog để định tuyến |
-| Tier 2 (Body) | Phần thân `SKILL.md` (91 dòng, 658 từ) | **5.454 B** (~1.364 token) | **Đã nạp** ở Step 1 (`11:25:59`) khi khớp trigger |
-| Tier 3 (Asset) | `assets/request-template.json` | **173 B** | **Đã nạp** ở Step 3 (`11:26:03`) để chuẩn hóa input |
-| Tier 3 (Asset) | `assets/triage-report-template.md` | **935 B** | **Đã nạp** ở Step 3 (`11:26:03`) để xuất báo cáo đúng 1 nhánh |
-| Tier 3 (Script) | `scripts/triage.py` | 6.722 B (trên đĩa) | **Thực thi** ở Step 6 (`11:26:08`, exit `0`); chỉ stdout JSON (**615 B**) vào ngữ cảnh |
+| Tier 2 (Body) | Phần thân `SKILL.md` (91 dòng, 658 từ) | **5.454 B** (~1.364 token) | **Đã nạp** ở Step 1 (`11:50:57`) khi khớp trigger |
+| Tier 3 (Asset) | `assets/request-template.json` | **173 B** | **Đã nạp** ở Step 3 (`11:51:00`) để chuẩn hóa input |
+| Tier 3 (Asset) | `assets/triage-report-template.md` | **935 B** | **Đã nạp** ở Step 3 (`11:51:00`) để xuất báo cáo đúng 1 nhánh |
+| Tier 3 (Script) | `scripts/triage.py` | 6.722 B (trên đĩa) | **Thực thi** ở Step 3 (`11:51:00`, exit `0`); chỉ stdout JSON (**615 B**) vào ngữ cảnh |
 | Tier 3 (Reference) | `references/scoring-rules.md` | 4.015 B | **Không nạp** (người dùng không hỏi công thức tính điểm) |
 | Tier 3 (Reference) | `references/decision-guide.md` | 3.021 B | **Không nạp** (không lỗi `TriageError`, không ca gấp mơ hồ, không injection) |
 
