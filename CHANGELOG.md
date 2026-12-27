@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Mini Video Factory (Open-Source Pivot)
+
+- Chuyển sản phẩm lõi sang **Mini Video Factory** (27/12/2026, nhánh `feature/mini-video-factory`, ADR `docs/decisions/0002-video-factory-pivot.md`, giữ nguyên snapshot AIM `submissions/`, `skills/request-triage/`, `data/seed/`, `evals/`):
+  - **Nền tảng & Chẩn đoán (Task 1)**: `app/db.py` (SQLite WAL `batches`, `projects`, `events`, `mcp_idempotency`), `app/secrets.py` (lọc API key/Bearer token), `app/doctor.py` (`run_doctor()` tự dò `ffmpeg`, `ffprobe`, `edge-tts`, font tiếng Việt, `cairosvg`, AI providers mà không lộ secret), `app/tests/test_foundation.py`.
+  - **AI Provider đa kênh (Task 2)**: `app/ai_provider.py` hỗ trợ `auto`, `claude`, `agy`, `gemini`, `openai-compat`, `mock` với timeout, retry schema có giới hạn và `scrub_secrets`, `app/tests/test_ai_provider.py`.
+  - **Pipeline nội dung Steps 0–2 (Task 3)**: `app/pipeline/decompose.py` (tách 1..5 dự án con `VID-xxx`), `app/pipeline/script.py` (validate kịch bản 5–6 cảnh & số từ), `app/pipeline/scenes.py` (`render_mode` `card` theo bảng màu `cream`/`chalkboard`/`studio` hoặc `svg` kèm XML sanitizer chặn XXE/XSS/URL ngoài, chỉ cho phép `#id`), `app/tests/test_pipeline_content.py`.
+  - **Pipeline media Steps 3–5 (Task 4)**: `app/pipeline/voice.py` (`edge-tts` hoặc `silent`, fallback `anullsrc` kèm `silent_sample`), `app/pipeline/render.py` (`ffmpeg` dựng `1080×1920` H.264/AAC 30fps + `frames/*.png`), `app/pipeline/qc.py` (`ffprobe` đo thật + kiểm tra frame giữa cảnh), `app/tests/test_pipeline_media.py`.
+  - **State Machine & Worker (Task 5)**: `app/video_factory.py` (`VideoFactory`, `threading.Lock` theo `project_id`, background job runner, invalidation khi sửa/rework, cổng duyệt người `approve`/`rework` bắt buộc `qc.passed == true` + `reviewer` + `note`), `app/tests/test_video_factory.py`.
+  - **HTTP Server & Web UI (Task 6)**: `app/server.py` (`ThreadingHTTPServer`, REST API, phục vụ file `/files/` chống path traversal, hỗ trợ HTTP `Range` `206`), `app/static/index.html` (1 file UI tối giản tiếng Việt), `app/tests/test_server.py`.
+  - **Nâng cấp MCP Server (Task 7)**: `mcp_server/schemas.py`, `mcp_server/server.py` (`VideoFactoryMCPServer` với 6 tools, 4 resource URI patterns, 2 prompts), `mcp_server/policies/permissions.json`, `mcp_server/tests/test_mcp.py`; gỡ `app/factory.py` và `app/tests/test_factory.py`.
+  - **Đóng gói Open-Source, Docker, ADR, Docs & CI (Task 8)**: `run.sh` (`./run.sh [port]` | `./run.sh doctor`, nạp `.env`), `.env.example`, `requirements-optional.txt`, `Dockerfile`, `docker-compose.yml`, `LICENSE` (MIT), `.gitignore`, `docs/decisions/0002-video-factory-pivot.md`, `.github/workflows/skill-ci.yml` (cài `ffmpeg` + `fonts-noto-core`, chạy `app/tests`, `mcp_server/tests` và Module 1 `S01`–`S07`, `P01`–`P03`), cập nhật `README.md`, `CLAUDE.md`, `CHANGELOG.md`, `docs/aim-progress.md`.
+
 ## Unreleased — Module 2 (Tool & MCP)
 
 - Dựng lớp Tool Calling & MCP (26/12/2026, nhánh `feature/module2-mcp`, thuần Python stdlib, ngoại tuyến):

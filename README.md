@@ -1,100 +1,159 @@
-# AIM SDLC Factory — Bảng Kanban SDLC thật
+# Mini Video Factory (`aim-sdlc-factory`)
 
-Một **bảng Kanban quản lý yêu cầu phần mềm dùng thật**, đồng thời là repo
-duy nhất đi xuyên suốt lộ trình AIM: mỗi module bổ sung một lớp năng lực
-lên cùng bảng này, không đổi domain, không viết lại từ đầu.
+**Mini Video Factory** là ứng dụng **open-source self-hosted** gọn nhẹ chạy trên macOS, Linux hoặc Docker: nhận **1 yêu cầu tạo video**, tách thành **`1..5` dự án con** (`data/projects/VID-xxx/`) và đưa qua **pipeline 7 bước** từ phân rã ý tưởng đến `video.mp4` (`1080×1920`, H.264 + AAC, 30fps), `qc.json` đo thật bằng `ffprobe`, và **cổng duyệt người thật**.
+
+- **Lõi thuần Python stdlib** (không kéo framework nặng); `cairosvg` và `edge-tts` là phụ thuộc tùy chọn.
+- **Code xác định giữ mọi cổng**: validate JSON schema kịch bản, sanitize SVG chống XXE/XSS/URL ngoài, đo QC thật bằng `ffprobe`, khóa `approved` nếu `qc.passed != true` hoặc thiếu `reviewer`/`note`.
+- **Hỗ trợ nhiều AI provider**: CLI cục bộ (`claude`, `agy`), REST API (`gemini`, `openai-compat` / Ollama / OpenRouter), hoặc `mock` để kiểm thử ngoại tuyến.
+
+---
+
+## Quick Start (3 bước)
+
+### 1. Clone repo và cấu hình `.env` (tùy chọn)
+
+```bash
+git clone https://github.com/newlife211199/aim-sdlc-factory.git
+cd aim-sdlc-factory
+cp .env.example .env
+# Mở .env để chọn provider (mặc định VIDEO_FACTORY_AI_PROVIDER=auto)
+```
+
+### 2. Tự kiểm tra môi trường (`doctor`)
+
+```bash
+./run.sh doctor
+```
+
+Lệnh in JSON trạng thái `python`, `ffmpeg`, `ffprobe`, `edge_tts`, `font`, `cairosvg` và các `ai_providers` mà **không bao giờ in giá trị bí mật** (`API key`).
+
+### 3. Khởi chạy server
+
+**Cách A — Chạy trực tiếp trên máy:**
+
+```bash
+./run.sh          # mặc định http://127.0.0.1:8765 (đổi cổng: ./run.sh 9000)
+```
+
+**Cách B — Chạy bằng Docker Compose:**
+
+```bash
+docker compose up --build
+# mở http://127.0.0.1:8765 (dữ liệu lưu bền vững tại ./data)
+```
+
+> Tuỳ chọn cho chế độ `render_mode: svg` hoặc cài `edge-tts` qua pip:
+> `pip install -r requirements-optional.txt`
+
+---
+
+## Sơ đồ Workflow 7 bước (`Step 0..6`)
+
+Chi tiết kiến trúc, máy trạng thái (`queued → scripting → scenes → voicing → rendering → qc → in_review → approved | rework | failed`) và quy tắc invalidation nằm tại [`docs/superpowers/specs/2026-12-27-mini-video-factory-design.md`](docs/superpowers/specs/2026-12-27-mini-video-factory-design.md).
 
 ```text
-Mới / Thiếu thông tin → Viết spec → Chờ duyệt spec → Đang làm
-  → Kiểm thử → Review → Chờ release → Đã release
+Yêu cầu người dùng (Web UI / MCP Client)
+  │
+  ▼
+[Step 0] Decompose ──► Tách thành 1..5 dự án con data/projects/VID-xxx/ (brief.json, queued)
+  │
+  ▼
+[Step 1] Script    ──► AI sinh 5–6 cảnh JSON ──► Validate schema & số từ (retry tối đa 2 lần → failed)
+  │
+  ▼
+[Step 2] Scenes    ──► card (cream/chalkboard/studio) hoặc svg (cần CairoSVG + XML sanitizer)
+  │
+  ▼
+[Step 3] Voice     ──► silent (silent_chosen) hoặc edge-tts (lỗi mạng → fallback silent_sample + cảnh báo)
+  │
+  ▼
+[Step 4] Render    ──► ffmpeg dựng video.mp4 (1080×1920, 30fps, H.264/AAC) + frames/*.png
+  │
+  ▼
+[Step 5] QC        ──► ffprobe đo codec/kích thước/duration/audio + kiểm tra frame → qc.json
+  │                    (qc.passed != true → failed; không tự làm giả kết quả)
+  ▼
+[Step 6] Human Review Gate (in_review)
+  ├── decision: approve (kèm reviewer + note) ──► approved
+  └── decision: rework  (kèm reviewer + note) ──► rework (xóa kết quả bước sau, chạy lại từ script/scenes)
 ```
 
-Repo dựng mới hoàn toàn, không dùng code/dữ liệu/cấu hình của project
-nào đã làm trước đây. Không gọi API trả phí, chạy ngoại tuyến: chấm điểm
-triage và kiểm tra cổng là code xác định, trạng thái lưu trong SQLite.
+---
 
-## Bảng làm được gì
+## Bảng biến môi trường (`.env.example`)
 
-- **Kéo thả thẻ** giữa các cột; backend kiểm tra điều kiện cổng, kéo sai
-  thì báo lỗi rõ lý do và thẻ ở nguyên cột cũ. Không nhảy cóc qua cổng.
-- **Thẻ yêu cầu thật**: tạo/sửa/xóa, người phụ trách, ưu tiên, hạn chót,
-  tìm kiếm và lọc theo loại/người phụ trách/ưu tiên, lịch sử thay đổi
-  từng thẻ ghi thật.
-- **Triage thật** bằng Skill `request-triage`: độ đầy đủ, rủi ro, ước
-  lượng, định tuyến và quyết định cổng người/tự động.
-- **Spec thật**: trường spec sửa và lưu được; nút tạo bản nháp ghép từ
-  dữ liệu thẻ để người phụ trách sửa, hệ thống không bịa nội dung ngoài thẻ.
-- **Tiêu chí nghiệm thu bằng prompt P01**: sao chép prompt đã điền dữ
-  liệu thẻ, đưa cho model, dán JSON output vào; backend validate theo
-  schema P01 (đủ trường, không thừa trường, mã `AC-n`, `source_quote`
-  có nguyên văn trong dữ liệu thẻ) rồi mới lưu. JSON sai báo lỗi từng
-  mục và không lưu.
-- **Cổng duyệt thật**: duyệt/trả lại kèm tên người duyệt và ghi chú, lưu
-  vào lịch sử. Yêu cầu rủi ro cao bắt buộc qua cổng duyệt spec.
-- **Build/Kiểm thử/Review ghi kết quả thật do người nhập**: build ghi
-  nhánh/link PR; kiểm thử ghi đạt/không đạt kèm ghi chú/link bằng chứng;
-  review ghi quyết định và người review. Hệ thống không tự sinh kết quả
-  thành công. Kiểm thử không đạt hoặc review yêu cầu sửa thì thẻ quay
-  về cột Đang làm. Chỉ release được khi kiểm thử đạt, review duyệt và
-  (nếu rủi ro cao) đã qua cổng duyệt spec, kèm người duyệt release.
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `VIDEO_FACTORY_AI_PROVIDER` | `auto` | Chọn provider AI: `auto`, `claude`, `agy`, `gemini`, `openai-compat` |
+| `CLAUDE_BIN` | *(trống)* | Đường dẫn tùy chỉnh tới CLI `claude` |
+| `CLAUDE_MODEL` | `sonnet` | Model dùng khi gọi `claude` CLI |
+| `AGY_BIN` | *(trống)* | Đường dẫn tùy chỉnh tới CLI `agy` |
+| `AGY_MODEL` | *(trống)* | Model dùng khi gọi `agy` CLI |
+| `GEMINI_API_KEY` | *(trống)* | API key cho Gemini REST API (không commit vào Git) |
+| `GEMINI_MODEL` | `gemini-2.0-flash` | Tên model Gemini |
+| `AI_API_BASE_URL` | *(trống)* | Base URL tương thích OpenAI (OpenAI, OpenRouter, Ollama cục bộ) |
+| `AI_API_KEY` | *(trống)* | Bearer token cho `AI_API_BASE_URL` (không commit vào Git) |
+| `AI_MODEL` | *(trống)* | Tên model cho `openai-compat` |
+| `EDGE_VOICE` | `vi-VN-NamMinhNeural` | Giọng đọc mặc định của `edge-tts` |
+| `FONT_PATH` | *(trống)* | Đường dẫn file font `.ttf`/`.ttc` hỗ trợ tiếng Việt |
+| `FFMPEG_BIN` | *(trống)* | Đường dẫn tùy chỉnh tới binary `ffmpeg` |
+| `FFPROBE_BIN` | *(trống)* | Đường dẫn tùy chỉnh tới binary `ffprobe` |
+| `EDGE_TTS_BIN` | *(trống)* | Đường dẫn tùy chỉnh tới binary `edge-tts` |
+| `VIDEO_FACTORY_HOST` | `127.0.0.1` | Host lắng nghe của HTTP server (`0.0.0.0` trong Docker) |
+| `VIDEO_FACTORY_PORT` | `8765` | Cổng HTTP server |
+| `VIDEO_FACTORY_DATA_DIR` | `data` | Thư mục chứa `video_factory.db` và `projects/` |
 
-Lần chạy đầu bảng có 6 thẻ **dữ liệu mẫu** (gắn nhãn rõ trên thẻ) để mở
-lên xem. Bấm **Xóa dữ liệu mẫu** để bắt đầu bảng trống dùng thật; thẻ tự
-tạo không bị ảnh hưởng. **Nạp lại dữ liệu mẫu** đưa 6 thẻ mẫu trở lại mà
-vẫn giữ thẻ thật.
+---
 
-## Chạy ứng dụng
+## Kiểm thử & MCP Server
+
+### Chạy bộ kiểm thử tự động
 
 ```bash
-./run.sh
-# rồi mở http://127.0.0.1:8765
-```
-
-Đổi cổng nếu cần: `./run.sh 9000`. Yêu cầu: Python 3.10+, không cần cài
-thêm thư viện, không cần mạng. Dữ liệu lưu tại `data/factory.db` (tự tạo
-khi chạy lần đầu, không đưa vào Git). DB của bản cũ mở được: ứng dụng tự
-thêm cột mới và gỡ kết quả build/kiểm thử/review tự sinh của bản cũ để
-bảng chỉ còn ghi kết quả thật.
-
-## Cách dùng một thẻ từ đầu đến release
-
-1. Tạo yêu cầu; triage tự chấm và đặt thẻ ở cột Mới / Thiếu thông tin
-   hoặc Viết spec.
-2. Bổ sung tiêu chí nghiệm thu bằng tay hoặc bằng prompt P01 trong chi
-   tiết thẻ.
-3. Tạo bản nháp spec, sửa, lưu. Rủi ro thấp kéo thẳng sang Đang làm;
-   rủi ro cao qua cột Chờ duyệt spec và cần người duyệt ghi tên + ghi chú.
-4. Làm xong ghi nhánh/link PR thật, kéo sang Kiểm thử, ghi kết quả thật.
-5. Kiểm thử đạt thì sang Review, ghi quyết định của người review.
-6. Review duyệt thì sang Chờ release; người duyệt release ghi tên + ghi
-   chú để thẻ vào Đã release.
-
-## Chạy kiểm thử và Skill riêng lẻ
-
-```bash
+# Kiểm thử lõi Mini Video Factory & HTTP server
 python3 -m unittest discover -s app/tests -v
-python3 -m unittest discover -s skills/request-triage/tests -v
 
-python3 skills/request-triage/scripts/triage.py \
-  skills/request-triage/examples/ready-feature.json
+# Kiểm thử MCP server (JSON-RPC 2.0 stdio, schema, permissions, scrubbing)
+python3 -m unittest discover -s mcp_server/tests -v
+
+# Kiểm thử Skill & validator Module 1 (snapshot lịch sử)
+python3 -m unittest discover -s skills/request-triage/tests -v
+python3 submissions/s01/validate_skill.py skills/request-triage
+python3 submissions/s03/evaluate.py --all
+python3 submissions/s04/evaluate.py
+python3 submissions/s05/verify_runtime.py
+python3 submissions/s06/verify_workflow.py
+python3 submissions/s07/verify_lifecycle.py
 ```
 
-## Bản đồ tài liệu
+### Chạy MCP Server (`stdio`, JSON-RPC 2.0)
 
-- `docs/aim-roadmap.md` — bảng này tiến hóa thế nào qua từng module AIM.
-- `docs/aim-progress.md` — checkpoint → artifact → bằng chứng hoàn thành.
-- `docs/architecture.md` — cột, cổng duyệt và nguyên tắc thiết kế.
-- `docs/decisions/` — quyết định phạm vi và lý do.
-- `submissions/p01/` — gói bài P01: prompt, schema, 5 output mẫu, validator.
-- `submissions/p02/` — gói bài P02: so sánh A/B zero-shot vs few-shot, holdout, evaluator.
-- `submissions/s01/` — gói bài S01: validator chuẩn Agent Skill, test và bằng chứng cấu trúc.
-- `submissions/s03/` — gói bài S03: kiểm thử trước/sau (outcome + trigger 28 prompt), regression test và review an toàn chuỗi cung ứng.
-- `submissions/s04/` — gói bài S04: tối ưu `description` qua 4 vòng trong catalog 4 skill cạnh tranh (30 prompt + 8 ca mơ hồ).
-- `submissions/s05/` — gói bài S05: runtime, `allowed-tools` tối thiểu, `--allowed-dir`, mã thoát `0`/`2`/`3` và 12 probe xác minh.
-- `submissions/s06/` — gói bài S06: quy trình checklist, vòng lặp `Validate → Fix → Re-validate` giới hạn và log chạy thật có sửa lỗi.
-- `submissions/s07/` — gói bài S07: sở hữu, SemVer `1.3.0`, changelog, chính sách deprecation/sunset, `CODEOWNERS`, PR template và CI.
-- `mcp_server/` — MCP server JSON-RPC 2.0 `stdio` (Module 2): 6 tool strict schema, `resources`, `prompts`, phân quyền `allow`/`ask`/`deny`, secret scrubbing, idempotency và loop guard.
-- `submissions/t01/`, `t02/`, `t03/` — bằng chứng Module 2 (đánh giá chọn tool 20 prompt, kiến trúc & stdio trace, threat model & log từ chối quyền).
-- `skills/request-triage/` — Skill triage của Module 1.
-- `evals/module1/` — bộ case và rubric đánh giá prompt/Skill của Module 1.
-- `data/seed/` — 6 thẻ dữ liệu mẫu và chuẩn kỹ thuật của bảng.
+```bash
+# Mặc định role=reader (chỉ đọc)
+python3 mcp_server/server.py
+
+# Cấp quyền operator + xác nhận human_approved cho các tool ghi có idempotency_key
+python3 mcp_server/server.py --role operator --human-approved --data-dir data
+```
+
+MCP server cung cấp:
+- **6 tools**: `list_video_projects`, `get_video_project`, `create_video_batch`, `run_video_pipeline`, `review_video_project`, `delete_video_project` (mặc định bị `deny` trong `mcp_server/policies/permissions.json`).
+- **Resources**: `vf://factory/state`, `vf://factory/health`, `vf://projects/{id}`, `vf://projects/{id}/qc`.
+- **Prompts**: `video-brief-decompose`, `video-qc-summary`.
+
+---
+
+## Snapshot lịch sử AIM (Giữ nguyên không chỉnh sửa)
+
+Theo [`docs/decisions/0002-video-factory-pivot.md`](docs/decisions/0002-video-factory-pivot.md), các thư mục bằng chứng AIM đã nộp trước khi chuyển sang Mini Video Factory được **giữ nguyên làm snapshot lịch sử**:
+
+- `submissions/` (`p01`–`p03`, `s01`–`s07`, `t01`–`t03`)
+- `skills/request-triage/`
+- `data/seed/`
+- `evals/`
+
+---
+
+## Giấy phép
+
+Phát hành theo giấy phép [MIT](LICENSE).

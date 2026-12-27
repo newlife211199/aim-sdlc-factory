@@ -1,4 +1,4 @@
-name: Skill & Board CI
+name: Video Factory & Skill CI
 
 on:
   pull_request:
@@ -21,7 +21,12 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run skill validators & evaluations (S01–S07, T01)
+      - name: Install ffmpeg and Vietnamese fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core
+
+      - name: Run Module 1 skill validators & evaluations (S01–S07)
         run: |
           python3 submissions/s01/validate_skill.py skills/request-triage
           python3 submissions/s03/evaluate.py --all
@@ -29,13 +34,12 @@ jobs:
           python3 submissions/s05/verify_runtime.py
           python3 submissions/s06/verify_workflow.py
           python3 submissions/s07/verify_lifecycle.py
-          python3 submissions/t01/evaluate_selection.py
 
-      - name: Run all unit test suites
+      - name: Run Video Factory, MCP, and Module 1 unit test suites
         run: |
           python3 -m unittest discover -s app/tests -v
-          python3 -m unittest discover -s skills/request-triage/tests -v
           python3 -m unittest discover -s mcp_server/tests -v
+          python3 -m unittest discover -s skills/request-triage/tests -v
           python3 -m unittest discover -s submissions/p01/tests -v
           python3 -m unittest discover -s submissions/p02/tests -v
           python3 -m unittest discover -s submissions/p03/tests -v
@@ -45,4 +49,3 @@ jobs:
           python3 -m unittest discover -s submissions/s05/tests -v
           python3 -m unittest discover -s submissions/s06/tests -v
           python3 -m unittest discover -s submissions/s07/tests -v
-          python3 -m unittest discover -s submissions/t01/tests -v

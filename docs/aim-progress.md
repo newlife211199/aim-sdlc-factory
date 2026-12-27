@@ -40,8 +40,5 @@ checkpoint. Kế hoạch từng lớp nằm ở `docs/aim-roadmap.md`.
 
 ## Sản phẩm lõi
 
-Từ 26/12/2026 repo là **bảng Kanban SDLC thật**: kéo thả thẻ qua cột có
-kiểm tra cổng, cổng duyệt ghi tên người duyệt + ghi chú, build/kiểm
-thử/review ghi kết quả thật do người nhập, dữ liệu mẫu gắn nhãn và xóa
-được. P01 giữ nguyên bằng chứng; chỉ cách giới thiệu project đổi sang
-bảng thật.
+- **2026-12-27 (Nhánh `feature/mini-video-factory`):** Chuyển sản phẩm lõi sang **Mini Video Factory** (open-source self-hosted, pipeline 7 bước từ yêu cầu đến `video.mp4`, `qc.json` đo thật bằng `ffprobe`, cổng duyệt người thật và `mcp_server/` nâng cấp). Xem quyết định kiến trúc tại [`docs/decisions/0002-video-factory-pivot.md`](decisions/0002-video-factory-pivot.md). Toàn bộ bằng chứng AIM ở trên (`submissions/`, `skills/request-triage/`, `data/seed/`, `evals/`) được giữ nguyên làm snapshot lịch sử.
+- **2026-12-26 (Mốc trước pivot):** Repo chạy bảng Kanban SDLC thật (P01 giữ nguyên bằng chứng; các module 1–2 đã ghi nhận ở các bảng trên).

@@ -1,35 +1,23 @@
-# AIM SDLC Factory — hướng dẫn làm việc
+# Mini Video Factory (`aim-sdlc-factory`) — hướng dẫn làm việc
 
 ## Mục đích
 
-Bảng Kanban SDLC thật dùng xuyên suốt lộ trình AIM. Mỗi module bổ sung
-một lớp năng lực lên cùng bảng này; không đổi domain, không viết lại từ
-đầu. Sản phẩm là bảng thật dùng được: không tự sinh kết quả
-build/kiểm thử/review, không nút chết, mọi thao tác ghi dữ liệu thật.
+**Mini Video Factory** là ứng dụng open-source self-hosted nhận 1 yêu cầu tạo video, tách thành `1..5` dự án con (`data/projects/VID-xxx/`) và chạy qua pipeline 7 bước (`decompose → script → scenes → voice → render → qc → human review`), kèm giao diện web tối giản (`app/static/index.html`), HTTP server (`app/server.py`) và MCP server (`mcp_server/server.py`).
 
 ## Nguyên tắc không đổi
 
-1. **Mới hoàn toàn**: không sao chép code/dữ liệu/cấu hình từ project local
-   đã làm. Dữ liệu mẫu chỉ nằm trong `data/seed/`, gắn nhãn rõ và xóa được.
-2. **Code xác định giữ quyết định**: chấm điểm, định tuyến, validate và
-   kiểm tra cổng do code xử lý. Model chỉ làm rõ, soạn thảo và giải thích.
-3. **Cổng người là thật**: quyết định `human` không được tự động bỏ qua,
-   không được hạ điểm rủi ro bằng cách diễn đạt lại yêu cầu. Duyệt/trả lại
-   phải ghi tên người duyệt và ghi chú vào lịch sử thẻ.
-4. **Kết quả thật do người ghi**: build/kiểm thử/review chỉ ghi nhận điều
-   người dùng nhập (nhánh, link PR, đạt/không đạt, quyết định review).
-   Hệ thống không tự sinh kết quả thành công.
-5. **Không khóa vào API trả phí**: test và eval chạy ngoại tuyến, không
-   cần khóa API; prompt đưa cho model bằng sao chép/dán hoặc provider
-   interface ở module sau.
-6. **Mỗi module một mốc**: hoàn thành module thì cập nhật
-   `docs/aim-progress.md`, `CHANGELOG.md` và gắn tag `module-<n>-v1`.
+1. **Viết mới 100% — không sao chép code từ project khác**: ý tưởng luồng video và CLI provider chỉ mang tính tham khảo; toàn bộ mã nguồn, template, dữ liệu và cấu hình phải tự viết mới.
+2. **Code xác định giữ quyết định & mọi cổng**: validate JSON schema, sanitize SVG, đo QC bằng `ffprobe`, khóa trạng thái và kiểm tra chuyển bước do code Python xác định xử lý; model AI chỉ soạn thảo kịch bản/SVG và không tự vượt cổng.
+3. **Cổng người thật là thật**: trạng thái `approved` chỉ mở khi `qc.passed == true` và người duyệt ghi đầy đủ `reviewer` + `note`. Lỗi hay thiếu công cụ phải hiện rõ (`failed`, lỗi cụ thể), không im lặng bịa kết quả.
+4. **Lọc bí mật trước khi lưu/trả ra**: mọi log, trace MCP, thông báo lỗi hoặc output của `doctor` đều phải đi qua lớp lọc bí mật (`app/secrets.py`, `scrub_secrets()` trong `mcp_server/permissions.py`), không bao giờ làm rò rỉ API key hay token.
+5. **Python 3.9+ stdlib core, không khóa API trả phí**: lõi ứng dụng và bộ test chạy bằng thư viện chuẩn Python (test/eval chạy ngoại tuyến với provider `mock`); `cairosvg` và `edge-tts` là phụ thuộc tùy chọn trong `requirements-optional.txt`.
+6. **Giữ nguyên snapshot lịch sử AIM**: không sửa `submissions/`, `skills/request-triage/`, `data/seed/`, `evals/` khi phát triển Mini Video Factory.
 
 ## Quy ước
 
-- Python 3.10+ thư viện chuẩn; thêm phụ thuộc phải ghi lý do vào
-  `docs/decisions/`.
-- Test chạy bằng `python3 -m unittest discover -s app/tests -v` và
-  `python3 -m unittest discover -s skills/request-triage/tests -v`.
-- Tài liệu và giao diện bằng tiếng Việt; mã cột/quyết định giữ tiếng Anh
-  (`intake`, `spec`, `build`, `needs-info`, `spec-review`, `ready-for-spec`).
+- Test chạy bằng:
+  - `python3 -m unittest discover -s app/tests -v`
+  - `python3 -m unittest discover -s mcp_server/tests -v`
+  - `python3 -m unittest discover -s skills/request-triage/tests -v`
+- Tài liệu và giao diện bằng tiếng Việt; tên file, biến môi trường, enum trạng thái/bước/mode (`queued`, `scripting`, `scenes`, `voicing`, `rendering`, `qc`, `in_review`, `approved`, `rework`, `failed`, `card`, `svg`) giữ tiếng Anh.
+- Thay đổi kiến trúc/phạm vi phải ghi vào `docs/decisions/` và cập nhật `CHANGELOG.md`, `docs/aim-progress.md`.
