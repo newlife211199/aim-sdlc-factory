@@ -64,7 +64,7 @@ Yêu cầu người dùng (Web UI / MCP Client)
 [Step 2] Scenes    ──► card (cream/chalkboard/studio) hoặc svg (cần CairoSVG + XML sanitizer)
   │
   ▼
-[Step 3] Voice     ──► silent (silent_chosen) hoặc edge-tts (lỗi mạng → fallback silent_sample + cảnh báo)
+[Step 3] Voice     ──► silent (silent_chosen) hoặc edge-tts (thiếu binary edge-tts hoặc lỗi mạng → fallback silent_sample + cảnh báo)
   │
   ▼
 [Step 4] Render    ──► ffmpeg dựng video.mp4 (1080×1920, 30fps, H.264/AAC) + frames/*.png
@@ -118,6 +118,15 @@ python3 -m unittest discover -s mcp_server/tests -v
 
 # Kiểm thử Skill & validator Module 1 (snapshot lịch sử)
 python3 -m unittest discover -s skills/request-triage/tests -v
+python3 -m unittest discover -s submissions/p01/tests -v
+python3 -m unittest discover -s submissions/p02/tests -v
+python3 -m unittest discover -s submissions/p03/tests -v
+python3 -m unittest discover -s submissions/s01/tests -v
+python3 -m unittest discover -s submissions/s03/tests -v
+python3 -m unittest discover -s submissions/s04/tests -v
+python3 -m unittest discover -s submissions/s05/tests -v
+python3 -m unittest discover -s submissions/s06/tests -v
+python3 -m unittest discover -s submissions/s07/tests -v
 python3 submissions/s01/validate_skill.py skills/request-triage
 python3 submissions/s03/evaluate.py --all
 python3 submissions/s04/evaluate.py

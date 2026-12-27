@@ -166,6 +166,16 @@ class TestAIProvider(unittest.TestCase):
         self.assertIn("CLI plain text failure", str(ctx.exception))
         self.assertEqual(run_mock.call_count, 1)
 
+    def test_whitespace_stderr_falls_back_to_stdout(self) -> None:
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=2, stdout="real stdout error", stderr="   \n\t  "
+        )
+        provider = AgyCLIProvider(binary="/usr/local/bin/agy")
+        with mock.patch("app.ai_provider.subprocess.run", return_value=completed):
+            with self.assertRaises(AIProviderError) as ctx:
+                provider.generate_json("sys", "prompt", {"type": "object"})
+        self.assertIn("real stdout error", str(ctx.exception))
+
     def test_resolve_provider_explicit_and_missing(self) -> None:
         p = resolve_provider("mock", env={})
         self.assertEqual(p.name, "mock")

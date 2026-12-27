@@ -34,6 +34,7 @@ def probe_duration_s(media_path: Path, ffprobe_bin: str) -> float:
             capture_output=True,
             text=True,
             encoding="utf-8",
+            errors="replace",
             timeout=30,
             shell=False,
         )
@@ -42,7 +43,12 @@ def probe_duration_s(media_path: Path, ffprobe_bin: str) -> float:
     if proc.returncode != 0:
         detail = scrub_text((proc.stderr or "").strip())
         raise RuntimeError(f"ffprobe không đọc được thời lượng: {detail}")
-    return round(float(proc.stdout.strip()), 2)
+    try:
+        return round(float(proc.stdout.strip()), 2)
+    except (json.JSONDecodeError, ValueError, TypeError) as exc:
+        raise RuntimeError(
+            f"ffprobe trả về thời lượng không hợp lệ: {scrub_text((proc.stdout or '').strip())}"
+        ) from exc
 
 
 def _create_silent_mp3(out_path: Path, duration_s: float, ffmpeg_bin: str) -> None:
@@ -68,6 +74,7 @@ def _create_silent_mp3(out_path: Path, duration_s: float, ffmpeg_bin: str) -> No
             capture_output=True,
             text=True,
             encoding="utf-8",
+            errors="replace",
             timeout=60,
             shell=False,
         )
@@ -81,10 +88,11 @@ def _create_silent_mp3(out_path: Path, duration_s: float, ffmpeg_bin: str) -> No
 def _run_edge_tts(text: str, voice: str, out_path: Path, edge_tts_bin: str) -> bool:
     try:
         proc = subprocess.run(
-            [edge_tts_bin, "--voice", voice, "--text", text, "--write-media", str(out_path)],
+            [edge_tts_bin, f"--voice={voice}", f"--text={text}", "--write-media", str(out_path)],
             capture_output=True,
             text=True,
             encoding="utf-8",
+            errors="replace",
             timeout=60,
             shell=False,
         )

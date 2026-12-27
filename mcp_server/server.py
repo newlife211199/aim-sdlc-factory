@@ -220,9 +220,25 @@ class VideoFactoryMCPServer:
         return {"description": name, "messages": [{"role": "user", "content": {"type": "text", "text": scrub_secrets(msg)}}]}
 
     def handle_message(self, msg: dict[str, Any]) -> dict[str, Any] | None:
+        if not isinstance(msg, dict):
+            return {
+                "jsonrpc": "2.0",
+                "id": None,
+                "error": {"code": -32600, "message": "Invalid Request: expected JSON object"},
+            }
         method = msg.get("method")
         req_id = msg.get("id")
-        params = msg.get("params") or {}
+        raw_params = msg.get("params")
+        if raw_params is None:
+            params: dict[str, Any] = {}
+        elif isinstance(raw_params, dict):
+            params = raw_params
+        else:
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32600, "message": "Invalid params: expected JSON object"},
+            }
         if method == "notifications/initialized":
             self.initialized = True
             return None
@@ -241,7 +257,25 @@ class VideoFactoryMCPServer:
             if method == "tools/list":
                 return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
             if method == "tools/call":
-                res = self._call_tool(str(params.get("name") or ""), params.get("arguments") or {})
+                raw_args = params.get("arguments")
+                if raw_args is None:
+                    tool_args: dict[str, Any] = {}
+                elif isinstance(raw_args, dict):
+                    tool_args = raw_args
+                else:
+                    return {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": _text_result(
+                            {
+                                "code": "validation_error",
+                                "retryable": True,
+                                "errors": ["arguments must be a JSON object"],
+                            },
+                            is_error=True,
+                        ),
+                    }
+                res = self._call_tool(str(params.get("name") or ""), tool_args)
                 return {"jsonrpc": "2.0", "id": req_id, "result": res}
             if method == "resources/list":
                 return {"jsonrpc": "2.0", "id": req_id, "result": {"resources": self._list_resources()}}
@@ -250,10 +284,21 @@ class VideoFactoryMCPServer:
             if method == "prompts/list":
                 return {"jsonrpc": "2.0", "id": req_id, "result": {"prompts": PROMPTS}}
             if method == "prompts/get":
+                raw_args = params.get("arguments")
+                if raw_args is None:
+                    prompt_args: dict[str, Any] = {}
+                elif isinstance(raw_args, dict):
+                    prompt_args = raw_args
+                else:
+                    return {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "error": {"code": -32600, "message": "Invalid arguments: expected JSON object"},
+                    }
                 return {
                     "jsonrpc": "2.0",
                     "id": req_id,
-                    "result": self._get_prompt(str(params.get("name") or ""), params.get("arguments") or {}),
+                    "result": self._get_prompt(str(params.get("name") or ""), prompt_args),
                 }
             return {
                 "jsonrpc": "2.0",

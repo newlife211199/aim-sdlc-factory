@@ -78,8 +78,9 @@ class TestFoundation(unittest.TestCase):
             self.assertEqual(find_vietnamese_font(env=env), str(fake_font))
 
     def test_find_binary_falls_back_to_which(self) -> None:
-        with mock.patch("app.doctor.shutil.which", return_value="/usr/local/bin/ffmpeg"):
+        with mock.patch("app.doctor.shutil.which", return_value="/usr/local/bin/ffmpeg") as which_mock:
             self.assertEqual(find_binary("ffmpeg", "FFMPEG_BIN", env={}), "/usr/local/bin/ffmpeg")
+            self.assertEqual(which_mock.call_args.kwargs.get("path"), "")
 
 
 if __name__ == "__main__":

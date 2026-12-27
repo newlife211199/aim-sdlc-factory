@@ -235,6 +235,10 @@
     }
 
     function showTab(name) {
+      if (name !== "pipeline") {
+        clearTimeout(pollTimer);
+        pollTimer = null;
+      }
       ["create", "pipeline", "review"].forEach(t => {
         document.getElementById("view" + t[0].toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== name);
         document.getElementById("tab" + t[0].toUpperCase() + t.slice(1)).classList.toggle("active", t === name);
@@ -294,7 +298,10 @@
         if (step === "qc" && project.qc_passed === false) return "failed";
         return "done";
       }
-      if (job && job.status === "failed" && job.current_step === step) return "failed";
+      if (job && job.status === "failed") {
+        const failedStep = job.current_step || STEPS[Math.min((job.completed_steps || []).length, STEPS.length - 1)];
+        if (failedStep === step) return "failed";
+      }
       return "";
     }
 
@@ -345,7 +352,7 @@
       if (anyRunning) pollTimer = setTimeout(loadBatches, 1500);
     }
 
-    async function runProject(id, fromStep) {
+    async function runProject(id, fromStep, skipReload = false) {
       const r = await fetch(`/api/projects/${encodeURIComponent(id)}/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -354,7 +361,7 @@
       const data = await r.json();
       if (!r.ok) return flash(data.error || "Không chạy được pipeline.", "err");
       flash(`Đã kích hoạt job ${data.id} cho ${id} từ bước ${fromStep}.`, "ok");
-      loadBatches();
+      if (!skipReload) loadBatches();
     }
 
     async function deleteProject(id) {
@@ -457,7 +464,7 @@
       });
       const data = await r.json();
       if (!r.ok) return flash(data.error || "Không lưu được kịch bản.", "err");
-      await runProject(id, "scenes");
+      await runProject(id, "scenes", true);
       showTab("pipeline");
     }
 

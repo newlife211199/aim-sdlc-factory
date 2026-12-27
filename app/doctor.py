@@ -44,7 +44,8 @@ def find_binary(
         override = str(source_env.get(env_var) or "").strip()
         if override and _safe_is_file(Path(override)) and os.access(override, os.X_OK):
             return override
-    found = shutil.which(name, path=source_env.get("PATH"))
+    which_path = source_env.get("PATH") if env is None else source_env.get("PATH", "")
+    found = shutil.which(name, path=which_path)
     if found:
         return found
     for directory in FALLBACK_BIN_DIRS:

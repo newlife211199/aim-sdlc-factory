@@ -339,6 +339,45 @@ class TestVideoFactoryMCP(unittest.TestCase):
             trace_text = (Path(tmp) / "trace.jsonl").read_text(encoding="utf-8")
             self.assertNotIn(canary, trace_text)
 
+    def test_handle_message_guards_malformed_msg_params_and_arguments(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            server = self._make_server(tmp, role="reader", human_approved=False)
+            for bad_msg in ([], "hello", 123, None):
+                with self.subTest(msg=bad_msg):
+                    resp = server.handle_message(bad_msg)  # type: ignore[arg-type]
+                    self.assertEqual(resp["error"]["code"], -32600)
+
+            for bad_params in ([], 0, False, "", "str"):
+                with self.subTest(params=bad_params):
+                    resp = server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": bad_params})
+                    self.assertEqual(resp["error"]["code"], -32600)
+
+            for bad_args in ([], 0, False, "", "str"):
+                with self.subTest(method="tools/call", arguments=bad_args):
+                    resp = server.handle_message(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": 2,
+                            "method": "tools/call",
+                            "params": {"name": "list_video_projects", "arguments": bad_args},
+                        }
+                    )
+                    self.assertTrue(resp["result"]["isError"])
+                    self.assertEqual(
+                        json.loads(resp["result"]["content"][0]["text"])["code"],
+                        "validation_error",
+                    )
+                with self.subTest(method="prompts/get", arguments=bad_args):
+                    resp = server.handle_message(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": 3,
+                            "method": "prompts/get",
+                            "params": {"name": "video-brief-decompose", "arguments": bad_args},
+                        }
+                    )
+                    self.assertEqual(resp["error"]["code"], -32600)
+
 
 if __name__ == "__main__":
     unittest.main()

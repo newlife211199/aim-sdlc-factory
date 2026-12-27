@@ -11,18 +11,19 @@ import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import parse_qs, unquote, urlparse
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app.secrets import scrub_secrets  # noqa: E402
+from app.secrets import scrub_secrets, scrub_text  # noqa: E402
 from app.video_factory import FactoryError, VideoFactory  # noqa: E402
 
 STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
 _RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
+_ASCII_DIGITS_RE = re.compile(r"\d+", re.ASCII)
 MAX_BODY_BYTES = 10 * 1024 * 1024
 
 
@@ -30,12 +31,10 @@ def _read_json_body(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
     raw_length = handler.headers.get("Content-Length")
     if raw_length is None or raw_length.strip() == "":
         return {}
-    try:
-        length = int(raw_length.strip())
-    except ValueError as exc:
-        raise FactoryError("Header Content-Length không hợp lệ.", status_code=400) from exc
-    if length < 0:
+    length_str = raw_length.strip()
+    if not _ASCII_DIGITS_RE.fullmatch(length_str):
         raise FactoryError("Header Content-Length không hợp lệ.", status_code=400)
+    length = int(length_str)
     if length == 0:
         return {}
     if length > MAX_BODY_BYTES:
@@ -52,10 +51,9 @@ def _read_json_body(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
 
 def _parse_int_query(query: dict[str, list[str]], key: str, default: int, *, minimum: int) -> int:
     raw = query.get(key, [str(default)])[0]
-    try:
-        value = int(raw)
-    except ValueError as exc:
-        raise FactoryError(f"Tham số '{key}' phải là số nguyên.", status_code=400) from exc
+    if not _ASCII_DIGITS_RE.fullmatch(raw):
+        raise FactoryError(f"Tham số '{key}' phải là số nguyên.", status_code=400)
+    value = int(raw)
     if value < minimum:
         raise FactoryError(f"Tham số '{key}' phải >= {minimum}.", status_code=400)
     return value
@@ -68,8 +66,11 @@ def _send_json(handler: BaseHTTPRequestHandler, status: int, payload: Any) -> No
     handler.send_header("Content-Length", str(len(body)))
     handler.send_header("Cache-Control", "no-store")
     handler.send_header("X-Content-Type-Options", "nosniff")
-    handler.end_headers()
-    handler.wfile.write(body)
+    try:
+        handler.end_headers()
+        handler.wfile.write(body)
+    except (BrokenPipeError, ConnectionResetError):
+        return
 
 
 def _send_416(handler: BaseHTTPRequestHandler, size: int) -> None:
@@ -77,7 +78,10 @@ def _send_416(handler: BaseHTTPRequestHandler, size: int) -> None:
     handler.send_header("Content-Range", f"bytes */{size}")
     handler.send_header("Content-Length", "0")
     handler.send_header("X-Content-Type-Options", "nosniff")
-    handler.end_headers()
+    try:
+        handler.end_headers()
+    except (BrokenPipeError, ConnectionResetError):
+        return
 
 
 def _send_file_with_range(handler: BaseHTTPRequestHandler, path: Path) -> None:
@@ -159,11 +163,21 @@ def create_server(host: str, port: int, factory: VideoFactory) -> ThreadingHTTPS
         def _handle_error(self, exc: FactoryError) -> None:
             _send_json(self, exc.status_code, {"error": str(exc)})
 
-        def do_GET(self) -> None:  # noqa: N802
-            parsed = urlparse(self.path)
-            path = parsed.path
-            query = parse_qs(parsed.query)
+        def _dispatch(self, fn: Callable[[], None]) -> None:
             try:
+                fn()
+            except FactoryError as exc:
+                self._handle_error(exc)
+            except (BrokenPipeError, ConnectionResetError):
+                return
+            except Exception as exc:
+                _send_json(self, 500, {"error": scrub_text(f"Lỗi máy chủ nội bộ: {exc}")})
+
+        def do_GET(self) -> None:  # noqa: N802
+            def _handle() -> None:
+                parsed = urlparse(self.path)
+                path = parsed.path
+                query = parse_qs(parsed.query)
                 if path in ("/", "/index.html"):
                     html = STATIC_INDEX.read_bytes()
                     self.send_response(200)
@@ -207,18 +221,22 @@ def create_server(host: str, port: int, factory: VideoFactory) -> ThreadingHTTPS
                     _send_file_with_range(self, target)
                     return
                 _send_json(self, 404, {"error": "Không tìm thấy endpoint."})
-            except FactoryError as exc:
-                self._handle_error(exc)
+
+            self._dispatch(_handle)
 
         def do_POST(self) -> None:  # noqa: N802
-            path = urlparse(self.path).path
-            try:
+            def _handle() -> None:
+                path = urlparse(self.path).path
                 body = _read_json_body(self)
                 if path == "/api/batches":
-                    res = factory.create_batch(
-                        body,
-                        auto_run=bool(body.get("auto_run", False)),
-                    )
+                    raw_auto_run = body.get("auto_run")
+                    if raw_auto_run is None:
+                        auto_run = False
+                    elif isinstance(raw_auto_run, bool):
+                        auto_run = raw_auto_run
+                    else:
+                        raise FactoryError("auto_run phải là boolean.", status_code=400)
+                    res = factory.create_batch(body, auto_run=auto_run)
                     _send_json(self, 201, res)
                     return
                 m_run = re.fullmatch(r"/api/projects/([^/]+)/run", path)
@@ -240,12 +258,12 @@ def create_server(host: str, port: int, factory: VideoFactory) -> ThreadingHTTPS
                     _send_json(self, 200, updated)
                     return
                 _send_json(self, 404, {"error": "Không tìm thấy endpoint."})
-            except FactoryError as exc:
-                self._handle_error(exc)
+
+            self._dispatch(_handle)
 
         def do_PUT(self) -> None:  # noqa: N802
-            path = urlparse(self.path).path
-            try:
+            def _handle() -> None:
+                path = urlparse(self.path).path
                 body = _read_json_body(self)
                 m_script = re.fullmatch(r"/api/projects/([^/]+)/script", path)
                 if m_script:
@@ -253,19 +271,19 @@ def create_server(host: str, port: int, factory: VideoFactory) -> ThreadingHTTPS
                     _send_json(self, 200, updated)
                     return
                 _send_json(self, 404, {"error": "Không tìm thấy endpoint."})
-            except FactoryError as exc:
-                self._handle_error(exc)
+
+            self._dispatch(_handle)
 
         def do_DELETE(self) -> None:  # noqa: N802
-            path = urlparse(self.path).path
-            try:
+            def _handle() -> None:
+                path = urlparse(self.path).path
                 m_proj = re.fullmatch(r"/api/projects/([^/]+)", path)
                 if m_proj:
                     _send_json(self, 200, factory.delete_project(unquote(m_proj.group(1))))
                     return
                 _send_json(self, 404, {"error": "Không tìm thấy endpoint."})
-            except FactoryError as exc:
-                self._handle_error(exc)
+
+            self._dispatch(_handle)
 
     return ThreadingHTTPServer((host, port), Handler)
 

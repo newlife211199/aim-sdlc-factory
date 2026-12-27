@@ -49,7 +49,11 @@ SVG_ALLOWED_TAGS = frozenset(
 )
 
 _FORBIDDEN_ENTITY_RE = re.compile(r"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
-_FORBIDDEN_URL_RE = re.compile(
+_FORBIDDEN_EXTERNAL_URL_RE = re.compile(
+    r"(?:https?://|file://|javascript:|vbscript:|url\(\s*['\"]?\s*//)",
+    re.IGNORECASE,
+)
+_FORBIDDEN_ATTR_URL_RE = re.compile(
     r"(?:https?://|file://|javascript:|vbscript:|data:|url\(\s*['\"]?\s*//)",
     re.IGNORECASE,
 )
@@ -90,8 +94,8 @@ def sanitize_svg(svg_text: str) -> str:
     if _FORBIDDEN_ENTITY_RE.search(raw):
         raise SVGSecurityError("Từ chối SVG chứa <!DOCTYPE hoặc <!ENTITY.")
     raw_without_safe_ns = _SAFE_XMLNS_RE.sub("", raw)
-    if _FORBIDDEN_URL_RE.search(raw_without_safe_ns):
-        raise SVGSecurityError("Từ chối SVG chứa tham chiếu ngoài (http/https/file/javascript/data).")
+    if _FORBIDDEN_EXTERNAL_URL_RE.search(raw_without_safe_ns):
+        raise SVGSecurityError("Từ chối SVG chứa tham chiếu ngoài (http/https/file/javascript/vbscript).")
     try:
         root = ET.fromstring(raw)
     except ET.ParseError as exc:
@@ -110,7 +114,7 @@ def sanitize_svg(svg_text: str) -> str:
                 raise SVGSecurityError(f"Thuộc tính sự kiện bị cấm: {clean_attr}.")
             val_str = str(attr_val)
             compact_val = re.sub(r"[\s\x00-\x1f]+", "", val_str)
-            if _FORBIDDEN_URL_RE.search(val_str) or _FORBIDDEN_URL_RE.search(compact_val):
+            if _FORBIDDEN_ATTR_URL_RE.search(val_str) or _FORBIDDEN_ATTR_URL_RE.search(compact_val):
                 raise SVGSecurityError(f"Giá trị thuộc tính '{clean_attr}' chứa URL/scheme bị cấm.")
             for candidate in (val_str, compact_val):
                 if _URL_CSS_ESCAPE_RE.search(candidate):

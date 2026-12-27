@@ -13,7 +13,7 @@ from typing import Any, Callable, Mapping
 
 from app.ai_provider import AIProvider, AIProviderError, resolve_provider
 from app.db import Database
-from app.doctor import find_vietnamese_font, is_cairosvg_available, run_doctor
+from app.doctor import find_binary, find_vietnamese_font, is_cairosvg_available, run_doctor
 from app.pipeline.decompose import MAX_VIDEOS_PER_BATCH, PALETTE_NAMES, RENDER_MODES, decompose_request
 from app.pipeline.qc import run_qc
 from app.pipeline.render import render_video
@@ -23,6 +23,7 @@ from app.pipeline.voice import synthesize_voice
 from app.secrets import scrub_secrets, scrub_text
 
 PROJECT_ID_RE = re.compile(r"\AVID-\d{3,}\Z")
+_ASCII_DIGITS_RE = re.compile(r"\d+", re.ASCII)
 PIPELINE_STEPS = ("script", "scenes", "voice", "render", "qc")
 PROJECT_STATES = (
     "queued",
@@ -183,10 +184,16 @@ class VideoFactory:
         voice = str(payload.get("voice") or self._env.get("EDGE_VOICE") or "vi-VN-NamMinhNeural").strip()
         ai_provider = str(payload.get("ai_provider") or self._env.get("VIDEO_FACTORY_AI_PROVIDER") or "auto").strip().lower()
         raw_max_videos = payload.get("max_videos")
-        try:
-            max_videos = 3 if raw_max_videos is None or raw_max_videos == "" else int(raw_max_videos)
-        except (TypeError, ValueError) as exc:
-            raise FactoryError("max_videos phải là số nguyên 1..5.", status_code=400) from exc
+        if raw_max_videos is None or raw_max_videos == "":
+            max_videos = 3
+        elif isinstance(raw_max_videos, bool):
+            raise FactoryError("max_videos phải là số nguyên 1..5.", status_code=400)
+        elif isinstance(raw_max_videos, int):
+            max_videos = raw_max_videos
+        elif isinstance(raw_max_videos, str) and _ASCII_DIGITS_RE.fullmatch(raw_max_videos):
+            max_videos = int(raw_max_videos)
+        else:
+            raise FactoryError("max_videos phải là số nguyên 1..5.", status_code=400)
 
         if render_mode not in RENDER_MODES:
             raise FactoryError(f"render_mode phải là: {', '.join(RENDER_MODES)}.", status_code=400)
@@ -523,6 +530,9 @@ class VideoFactory:
                         script,
                         pdir / "audio",
                         str(brief.get("voice") or "silent"),
+                        ffmpeg_bin=find_binary("ffmpeg", "FFMPEG_BIN", self._env),
+                        ffprobe_bin=find_binary("ffprobe", "FFPROBE_BIN", self._env),
+                        edge_tts_bin=find_binary("edge-tts", "EDGE_TTS_BIN", self._env),
                         progress_cb=_voice_cb,
                     )
                     self.db.execute(
@@ -545,6 +555,7 @@ class VideoFactory:
                         voice_meta,
                         pdir,
                         font_path=find_vietnamese_font(self._env),
+                        ffmpeg_bin=find_binary("ffmpeg", "FFMPEG_BIN", self._env),
                         progress_cb=_render_cb,
                     )
                     self.db.execute(
@@ -564,7 +575,12 @@ class VideoFactory:
                         or not qc_row["rendered_at"]
                     ):
                         raise RuntimeError("Thiếu script/scenes/voice_meta/render hợp lệ trước bước QC.")
-                    raw_qc = run_qc(pdir, script, voice_meta)
+                    raw_qc = run_qc(
+                        pdir,
+                        script,
+                        voice_meta,
+                        ffprobe_bin=find_binary("ffprobe", "FFPROBE_BIN", self._env),
+                    )
                     qc = scrub_secrets(raw_qc)
                     if qc != raw_qc:
                         (pdir / "qc.json").write_text(
@@ -723,9 +739,9 @@ class VideoFactory:
             row = self.db.fetchone("SELECT * FROM projects WHERE id = ?", (project_id,))
             if row is None:
                 raise FactoryError(f"Không tìm thấy dự án {project_id}.", status_code=404)
-            if clean_decision == "approve" and row["qc_passed"] != 1:
+            if clean_decision == "approve" and (row["status"] != "in_review" or row["qc_passed"] != 1):
                 raise FactoryError(
-                    "Chỉ duyệt được khi QC kỹ thuật đạt (qc.passed = true).",
+                    "Chỉ duyệt được khi dự án đang ở trạng thái in_review và QC đạt.",
                     status_code=409,
                 )
             new_status = "approved" if clean_decision == "approve" else "rework"

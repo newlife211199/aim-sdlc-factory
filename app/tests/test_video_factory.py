@@ -463,6 +463,84 @@ class TestVideoFactory(unittest.TestCase):
                         retry = factory.enqueue_run(vid, from_step="script", sync=True)
             self.assertEqual(retry["status"], "completed")
 
+    def test_max_videos_strict_integer_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            factory = self._build_factory(tmp)
+            for bad_val in (True, False, 2.9, "2.9", "+2", "1_0", "-1", "0", "6", "٢"):
+                with self.subTest(max_videos=bad_val):
+                    with self.assertRaises(FactoryError) as err:
+                        factory.create_batch(
+                            {
+                                "prompt": "1 video",
+                                "ai_provider": "mock",
+                                "max_videos": bad_val,
+                            }
+                        )
+                    self.assertEqual(err.exception.status_code, 400)
+
+            for good_val in (1, "1", None, ""):
+                with self.subTest(max_videos=good_val):
+                    res = factory.create_batch(
+                        {
+                            "prompt": "1 video",
+                            "ai_provider": "mock",
+                            "max_videos": good_val,
+                        }
+                    )
+                    self.assertGreaterEqual(len(res["project_ids"]), 1)
+
+    def test_approve_rejected_after_rework_even_with_stale_qc_passed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            factory = self._build_factory(tmp)
+            vid = self._create_single(factory)
+            with mock.patch("app.video_factory.synthesize_voice", side_effect=_fake_voice):
+                with mock.patch("app.video_factory.render_video", side_effect=_fake_render):
+                    with mock.patch("app.video_factory.run_qc", side_effect=_fake_qc):
+                        job = factory.enqueue_run(vid, from_step="script", sync=True)
+            self.assertEqual(job["status"], "completed")
+
+            reworked = factory.review_project(vid, "rework", "Hoang", "Cần sửa nội dung")
+            self.assertEqual(reworked["status"], "rework")
+            self.assertTrue(reworked["qc_passed"])
+
+            with self.assertRaises(FactoryError) as err:
+                factory.review_project(vid, "approve", "Hoang", "Cố duyệt lại")
+            self.assertEqual(err.exception.status_code, 409)
+
+    def test_factory_forwards_env_binary_overrides_to_pipeline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bins = {}
+            for name in ("ffmpeg", "ffprobe", "edge-tts"):
+                path = root / f"fake_{name}"
+                path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+                path.chmod(0o755)
+                bins[name] = str(path)
+
+            factory = VideoFactory(
+                db_path=root / "video_factory.db",
+                projects_dir=root / "projects",
+                provider_factory=_make_provider,
+                cairo_checker=lambda: False,
+                env={
+                    "FFMPEG_BIN": bins["ffmpeg"],
+                    "FFPROBE_BIN": bins["ffprobe"],
+                    "EDGE_TTS_BIN": bins["edge-tts"],
+                },
+            )
+            vid = self._create_single(factory)
+            with mock.patch("app.video_factory.synthesize_voice", side_effect=_fake_voice) as voice_mock:
+                with mock.patch("app.video_factory.render_video", side_effect=_fake_render) as render_mock:
+                    with mock.patch("app.video_factory.run_qc", side_effect=_fake_qc) as qc_mock:
+                        job = factory.enqueue_run(vid, from_step="script", sync=True)
+
+            self.assertEqual(job["status"], "completed")
+            self.assertEqual(voice_mock.call_args.kwargs["ffmpeg_bin"], bins["ffmpeg"])
+            self.assertEqual(voice_mock.call_args.kwargs["ffprobe_bin"], bins["ffprobe"])
+            self.assertEqual(voice_mock.call_args.kwargs["edge_tts_bin"], bins["edge-tts"])
+            self.assertEqual(render_mock.call_args.kwargs["ffmpeg_bin"], bins["ffmpeg"])
+            self.assertEqual(qc_mock.call_args.kwargs["ffprobe_bin"], bins["ffprobe"])
+
 
 if __name__ == "__main__":
     unittest.main()

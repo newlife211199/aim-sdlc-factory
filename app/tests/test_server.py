@@ -167,13 +167,13 @@ class TestServer(unittest.TestCase):
                     self.assertNotIn(secret, resp.read().decode("utf-8"))
 
                 # Invalid limit / offset return 400
-                for qs in ("limit=abc", "offset=xyz", "limit=0", "offset=-1"):
+                for qs in ("limit=abc", "offset=xyz", "limit=0", "offset=-1", "limit=+5", "limit=1_0", "offset=+1", "offset=1_0"):
                     with self.assertRaises(urllib.error.HTTPError, msg=qs) as ctx:
                         urllib.request.urlopen(f"{base}/api/projects?{qs}")
                     self.assertEqual(ctx.exception.code, 400, qs)
 
                 # Invalid Content-Length headers return 400
-                for bad_cl in ("abc", "-5"):
+                for bad_cl in ("abc", "-5", "+5", "1_0"):
                     raw = (
                         "POST /api/batches HTTP/1.1\r\n"
                         "Host: 127.0.0.1\r\n"
@@ -183,6 +183,25 @@ class TestServer(unittest.TestCase):
                     ).encode("ascii")
                     code, _ = _send_raw_http(port, raw)
                     self.assertEqual(code, 400, bad_cl)
+
+                # Invalid auto_run values return 400
+                for bad_auto_run in ("true", "false", 1, 0, [], {}):
+                    req = urllib.request.Request(
+                        f"{base}/api/batches",
+                        data=json.dumps(
+                            {
+                                "prompt": "1 video demo",
+                                "ai_provider": "mock",
+                                "max_videos": 1,
+                                "auto_run": bad_auto_run,
+                            }
+                        ).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with self.assertRaises(urllib.error.HTTPError, msg=repr(bad_auto_run)) as ctx:
+                        urllib.request.urlopen(req)
+                    self.assertEqual(ctx.exception.code, 400)
 
                 # Invalid JSON and non-object JSON return 400
                 for bad_body in (b"{not-json", b"[]"):
@@ -350,6 +369,26 @@ class TestServer(unittest.TestCase):
                 self.assertNotIn("onclick=\"submitReview(", html)
                 self.assertNotIn("poster=\"${poster}\"", html)
                 self.assertIn("data-action=", html)
+                self.assertIn("STEPS[Math.min((job.completed_steps || []).length, STEPS.length - 1)]", html)
+                self.assertIn("clearTimeout(pollTimer);", html)
+
+                # Unexpected exception returns scrubbed JSON 500
+                orig_health = factory.health
+
+                def _boom() -> dict[str, object]:
+                    raise RuntimeError("kaboom sk-1234567890abcdef")
+
+                factory.health = _boom  # type: ignore[method-assign]
+                try:
+                    with self.assertRaises(urllib.error.HTTPError) as ctx:
+                        urllib.request.urlopen(f"{base}/api/health")
+                    self.assertEqual(ctx.exception.code, 500)
+                    err_body = ctx.exception.read().decode("utf-8")
+                    self.assertNotIn("sk-1234567890abcdef", err_body)
+                    self.assertIn("[REDACTED]", err_body)
+                    self.assertIn("Lỗi máy chủ nội bộ:", json.loads(err_body)["error"])
+                finally:
+                    factory.health = orig_health  # type: ignore[method-assign]
             finally:
                 server.shutdown()
                 server.server_close()

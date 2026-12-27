@@ -98,6 +98,14 @@ class TestPipelineContent(unittest.TestCase):
         self.assertIn('fill="url(#g)"', cleaned_defs)
         self.assertIn('href="#g"', cleaned_defs)
 
+        safe_data_text = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40">'
+            '<text x="10" y="25">Data: 42%</text>'
+            "</svg>"
+        )
+        cleaned_data_text = sanitize_svg(safe_data_text)
+        self.assertIn("Data: 42%", cleaned_data_text)
+
         attacks = [
             '<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><svg>&xxe;</svg>',
             '<svg viewBox="0 0 10 10"><script>alert(1)</script></svg>',

@@ -137,6 +137,7 @@ def _run_cli_envelope(
             capture_output=True,
             text=True,
             encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             cwd=tempfile.gettempdir(),
             shell=False,
@@ -157,7 +158,7 @@ def _run_cli_envelope(
             ):
                 err_msg = scrub_text(str(envelope.get("error") or envelope.get("result") or ""))[:300]
                 raise AIProviderError(f"{label} báo lỗi: {err_msg}", code="cli_error")
-        detail = scrub_text((proc.stderr or proc.stdout or "").strip())[-300:]
+        detail = scrub_text((proc.stderr or "").strip() or (proc.stdout or "").strip())[-300:]
         raise AIProviderError(
             f"{label} lỗi (mã {proc.returncode}): {detail}",
             code="cli_error",

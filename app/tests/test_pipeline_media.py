@@ -193,6 +193,59 @@ class TestPipelineMedia(unittest.TestCase):
             self.assertFalse(qc["passed"])
             self.assertTrue(any("30s" in err for err in qc["errors"]))
 
+    def test_malformed_ffprobe_output_and_edge_tts_flag_format(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project_dir = Path(tmp)
+            with mock.patch(
+                "app.pipeline.voice.subprocess.run",
+                return_value=subprocess.CompletedProcess(["ffprobe"], 0, "not-a-number\n", ""),
+            ):
+                with self.assertRaises(RuntimeError):
+                    probe_duration_s(project_dir / "a.mp3", "/usr/bin/ffprobe")
+
+            (project_dir / "video.mp4").write_bytes(b"fake")
+            (project_dir / "frames").mkdir()
+            with mock.patch(
+                "app.pipeline.qc.subprocess.run",
+                return_value=subprocess.CompletedProcess(["ffprobe"], 0, "{bad json", ""),
+            ):
+                qc = run_qc(
+                    project_dir,
+                    _short_script(),
+                    {"voice_status": "silent"},
+                    ffprobe_bin="/usr/bin/ffprobe",
+                )
+            self.assertFalse(qc["passed"])
+            self.assertTrue(any("không hợp lệ" in err for err in qc["errors"]))
+
+            captured_cmds: list[list[str]] = []
+
+            def fake_run(cmd, **kwargs):
+                captured_cmds.append(list(cmd))
+                self.assertEqual(kwargs.get("errors"), "replace")
+                if cmd[0].endswith("edge-tts"):
+                    Path(cmd[-1]).write_bytes(b"A" * 2048)
+                    return subprocess.CompletedProcess(cmd, 0, "", "")
+                return subprocess.CompletedProcess(cmd, 0, "2.5\n", "")
+
+            dash_script = {
+                "hook": "Test",
+                "scenes": [{"index": 1, "title": "T", "text": "- Leading dash text", "caption": "C"}],
+            }
+            with mock.patch("app.pipeline.voice.subprocess.run", side_effect=fake_run):
+                meta = synthesize_voice(
+                    dash_script,
+                    project_dir / "audio",
+                    "vi-VN-NamMinhNeural",
+                    ffmpeg_bin="/usr/bin/ffmpeg",
+                    ffprobe_bin="/usr/bin/ffprobe",
+                    edge_tts_bin="/usr/bin/edge-tts",
+                )
+            self.assertEqual(meta["voice_status"], "edge_tts")
+            edge_cmd = captured_cmds[0]
+            self.assertIn("--voice=vi-VN-NamMinhNeural", edge_cmd)
+            self.assertIn("--text=- Leading dash text", edge_cmd)
+
 
 if __name__ == "__main__":
     unittest.main()

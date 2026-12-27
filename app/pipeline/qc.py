@@ -71,6 +71,7 @@ def run_qc(
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 timeout=30,
                 shell=False,
             )
@@ -81,28 +82,31 @@ def run_qc(
         if proc is not None and proc.returncode != 0:
             errors.append(f"ffprobe lỗi: {scrub_text((proc.stderr or '').strip())}")
         elif proc is not None:
-            probe = json.loads(proc.stdout)
-            duration_s = round(float(probe.get("format", {}).get("duration") or 0.0), 2)
-            for stream in probe.get("streams", []):
-                stype = stream.get("codec_type")
-                if stype == "video" and not video_codec:
-                    video_codec = str(stream.get("codec_name") or "")
-                    width = int(stream.get("width") or 0)
-                    height = int(stream.get("height") or 0)
-                    fps = _parse_fps(str(stream.get("r_frame_rate") or ""))
-                elif stype == "audio" and not audio_codec:
-                    audio_codec = str(stream.get("codec_name") or "")
-
-            if video_codec != "h264":
-                errors.append(f"Codec video phải là h264 (thực tế: {video_codec or 'none'}).")
-            if audio_codec != "aac":
-                errors.append(f"Codec audio phải là aac (thực tế: {audio_codec or 'none'}).")
-            if (width, height) != (1080, 1920):
-                errors.append(f"Kích thước phải là 1080x1920 (thực tế: {width}x{height}).")
-            if fps < 29.0 or fps > 31.0:
-                errors.append(f"FPS phải ~30 (thực tế: {fps}).")
-            if duration_s <= 0:
-                errors.append("Thời lượng video phải > 0 giây.")
+            try:
+                probe = json.loads(proc.stdout)
+                duration_s = round(float(probe.get("format", {}).get("duration") or 0.0), 2)
+                for stream in probe.get("streams", []):
+                    stype = stream.get("codec_type")
+                    if stype == "video" and not video_codec:
+                        video_codec = str(stream.get("codec_name") or "")
+                        width = int(stream.get("width") or 0)
+                        height = int(stream.get("height") or 0)
+                        fps = _parse_fps(str(stream.get("r_frame_rate") or ""))
+                    elif stype == "audio" and not audio_codec:
+                        audio_codec = str(stream.get("codec_name") or "")
+            except (json.JSONDecodeError, ValueError, TypeError) as exc:
+                errors.append(f"ffprobe trả về dữ liệu không hợp lệ: {scrub_text(str(exc))}")
+            else:
+                if video_codec != "h264":
+                    errors.append(f"Codec video phải là h264 (thực tế: {video_codec or 'none'}).")
+                if audio_codec != "aac":
+                    errors.append(f"Codec audio phải là aac (thực tế: {audio_codec or 'none'}).")
+                if (width, height) != (1080, 1920):
+                    errors.append(f"Kích thước phải là 1080x1920 (thực tế: {width}x{height}).")
+                if fps < 29.0 or fps > 31.0:
+                    errors.append(f"FPS phải ~30 (thực tế: {fps}).")
+                if duration_s <= 0:
+                    errors.append("Thời lượng video phải > 0 giây.")
 
     frames = sorted(
         f"frames/{p.name}"
