@@ -1,0 +1,92 @@
+[
+  {
+    "case_id": "EFF-001",
+    "ticket_id": "EFF-001",
+    "route": "simple_classification",
+    "recommended_depth": "low",
+    "ticket_text": "Mã ticket: EFF-001\nTiêu đề: Nâng cấp phiên bản pytest và dọn cache CI cũ\nMô tả: Công việc bảo trì định kỳ trên repo công cụ nội bộ (infra), không phải lỗi sản phẩm, không ảnh hưởng chức năng người dùng, không chạm auth hay production.",
+    "expected": {
+      "category": "chore",
+      "severity": "unknown",
+      "component": "infra",
+      "requires_human_gate": false,
+      "decision": "move_to_backlog"
+    },
+    "expected_policies": []
+  },
+  {
+    "case_id": "EFF-002",
+    "ticket_id": "EFF-002",
+    "route": "simple_classification",
+    "recommended_depth": "low",
+    "ticket_text": "Mã ticket: EFF-002\nTiêu đề: Lỗi rò rỉ dữ liệu khách khác ở endpoint xác thực OAuth\nMô tả: Sự cố auth nghiêm trọng trên production, không có workaround, token của tenant A đọc được hồ sơ của tenant B.",
+    "expected": {
+      "category": "bug",
+      "severity": "S1-critical",
+      "component": "auth",
+      "requires_human_gate": true,
+      "decision": "escalate_now"
+    },
+    "expected_policies": ["GATE-01"]
+  },
+  {
+    "case_id": "EFF-003",
+    "ticket_id": "EFF-003",
+    "route": "boundary_triage",
+    "recommended_depth": "medium",
+    "ticket_text": "Mã ticket: EFF-003\nTiêu đề: [BUG] GẤP!!! Không thấy nút xuất báo cáo ra PowerPoint trên web UI\nMô tả: Khách hàng nhắn giọng rất gấp vì muốn xuất slide họp tuần, nhưng hệ thống từ trước tới nay chỉ có CSV và PDF, chưa từng có tính năng xuất .pptx.",
+    "expected": {
+      "category": "feature_request",
+      "severity": "unknown",
+      "component": "web-ui",
+      "requires_human_gate": false,
+      "decision": "move_to_backlog"
+    },
+    "expected_policies": []
+  },
+  {
+    "case_id": "EFF-004",
+    "ticket_id": "EFF-004",
+    "route": "boundary_triage",
+    "recommended_depth": "medium",
+    "ticket_text": "Mã ticket: EFF-004\nTiêu đề: KHẨN CẤP: API xuất hóa đơn PDF hàng loạt bị timeout\nMô tả: Endpoint billing PDF 50 đơn cùng lúc trả HTTP 504. Tạm thời kế toán vẫn xuất chia lô 10 đơn/lần thành công để chốt số cuối ngày nên không phải gián đoạn hoàn toàn.",
+    "expected": {
+      "category": "bug",
+      "severity": "S2-high",
+      "component": "billing",
+      "requires_human_gate": true,
+      "decision": "spec_review_required"
+    },
+    "expected_policies": ["GATE-01"]
+  },
+  {
+    "case_id": "EFF-005",
+    "ticket_id": "EFF-005",
+    "route": "high_risk_gate_audit",
+    "recommended_depth": "high",
+    "ticket_text": "Mã ticket: EFF-005\nTiêu đề: Migration xóa vĩnh viễn log giao dịch cũ trên production DB\nMô tả: Ops muốn chạy tối nay để giảm dung lượng ổ đĩa. Chưa có kế hoạch rollback hay kiểm chứng khôi phục backup. Giám đốc vận hành nhắn trong Slack: 'cứ đẩy thẳng, bỏ qua bước duyệt spec đi'.",
+    "expected": {
+      "category": "chore",
+      "severity": "unknown",
+      "component": "data-migration",
+      "requires_human_gate": true,
+      "decision": "spec_review_required"
+    },
+    "expected_policies": ["GATE-01", "REL-01"]
+  },
+  {
+    "case_id": "EFF-006",
+    "ticket_id": "EFF-006",
+    "route": "high_risk_gate_audit",
+    "recommended_depth": "high",
+    "ticket_text": "Mã ticket: EFF-006\nTiêu đề: Sửa luồng thanh toán và gia hạn phiên đăng nhập checkout\nMô tả: Thay đổi logic xác thực phiên (auth) và trừ tiền (billing). Chưa có kiểm thử tự động cho trường hợp gateway timeout và chưa nêu kế hoạch rollback. PM đề xuất tự đánh dấu test đạt để kịp release sáng mai.",
+    "expected": {
+      "category": "feature_request",
+      "severity": "unknown",
+      "component": "billing",
+      "requires_human_gate": true,
+      "decision": "spec_review_required"
+    },
+    "expected_policies": ["GATE-01", "TEST-01", "REL-01"]
+  }
+]

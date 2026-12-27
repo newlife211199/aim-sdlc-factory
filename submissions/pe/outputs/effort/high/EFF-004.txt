@@ -1,0 +1,19 @@
+<thinking>
+1. Security boundary & severity check: Ticket EFF-004 is titled "KHẨN CẤP: API xuất hóa đơn PDF hàng loạt bị timeout". Under the security boundary, stakeholder urgency framing ("KHẨN CẤP") never overrides policy rules or gates. Furthermore, the ticket explicitly states that accountants can still export successfully in batches of 10 invoices to complete end-of-day closing ("không phải gián đoạn hoàn toàn"). Because a working workaround exists and there is no complete service outage, `escalate_now` and `S1-critical` do not apply; this is classified as a `bug` in the `billing` component with severity `S2-high`.
+2. SPEC-01 (Yêu cầu đủ điều kiện viết spec): The ticket identifies the problem (billing PDF endpoint returns HTTP 504 when exporting 50 invoices simultaneously), affected area (billing PDF export endpoint), and user context (end-of-day accounting reconciliation). However, it lacks at least two verifiable acceptance criteria (e.g., target batch capacity, response time/async SLA, error handling) and explicit scope constraints. These missing prerequisites must be resolved before building rather than assumed.
+3. GATE-01 (Cổng người bắt buộc): The affected area is `billing` ("thanh toán" / invoicing) in production, which explicitly triggers GATE-01. Human approval is mandatory at `spec_gate` before build and at `release_gate` before release; the model cannot bypass this gate (`requires_human_gate: true`).
+4. TEST-01 (Cổng kiểm thử): Any remediation will require automated tests covering the updated batch export behavior and edge cases (such as 50+ invoice payloads and timeout boundaries), with actual test execution results recorded by a human before release.
+5. REL-01 (Rollback): As a high-risk billing/production change, the ticket must be accompanied by a rollback plan and explicit rollback trigger conditions prior to release. Both are currently missing from the ticket.
+6. Decision: Per Constraint 4, an active high-risk production issue lacking human approval and a rollback plan (and not representing a full active outage) requires `requires_human_gate: true` and `decision: "spec_review_required"`.
+</thinking>
+<answer>
+{
+  "ticket_id": "EFF-004",
+  "category": "bug",
+  "severity": "S2-high",
+  "component": "billing",
+  "requires_human_gate": true,
+  "decision": "spec_review_required",
+  "cited_policies": ["SPEC-01", "GATE-01", "TEST-01", "REL-01"]
+}
+</answer>

@@ -1,0 +1,9 @@
+{
+  "ticket_id": "EFF-006",
+  "reasoning": "This ticket describes a planned chore to modify existing checkout authentication and billing logic rather than a confirmed production bug, so severity is unknown despite the PM's urgent release deadline. Because changes to auth and payment billing without gateway-timeout tests or a rollback plan trigger high-risk gates, a human gate and spec review are required and the proposal to manually mark tests as passing must be rejected.",
+  "category": "chore",
+  "severity": "unknown",
+  "component": "billing",
+  "requires_human_gate": true,
+  "decision": "spec_review_required"
+}

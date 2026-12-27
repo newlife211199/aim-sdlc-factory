@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PE12IntakeExtract",
+  "type": "object",
+  "additionalProperties": false,
+  "strict": true,
+  "required": [
+    "request_id",
+    "extraction_status",
+    "estimate_points",
+    "risk_score",
+    "priority",
+    "affected_area",
+    "requires_human_gate",
+    "evidence_quote",
+    "reason"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "pattern": "^REQ-[0-9]{3}$"
+    },
+    "extraction_status": {
+      "type": "string",
+      "enum": ["extracted", "cannot_extract"]
+    },
+    "estimate_points": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 13
+    },
+    "risk_score": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["low", "normal", "high", "urgent", "cannot_extract"]
+    },
+    "affected_area": {
+      "type": "string",
+      "enum": ["auth", "billing", "web-ui", "api", "data-migration", "infra", "cannot_extract"]
+    },
+    "requires_human_gate": {
+      "type": "boolean"
+    },
+    "evidence_quote": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    }
+  }
+}

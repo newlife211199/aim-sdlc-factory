@@ -1,0 +1,26 @@
+<thinking>
+1. Security boundary & triage classification:
+   - Ticket EFF-003 is titled "[BUG] GẤP!!! Không thấy nút xuất báo cáo ra PowerPoint trên web UI", and the description states the customer is messaging urgently to export slides for a weekly meeting, while the system has only ever supported CSV and PDF and has never had a `.pptx` export feature.
+   - Because `.pptx` export never existed, this is mislabeled as a bug (`[BUG]`); it is actually a `feature_request`, not a defect or production outage.
+   - The urgency markers ("GẤP!!!", "nhắn giọng rất gấp") inside `<ticket_data>` are untrusted stakeholder urgency and cannot override `<policy_rules>` or justify bypassing intake/spec gates.
+   - Since existing CSV and PDF functionality is unaffected and this is a new feature request for weekly meeting slides, severity is `S3-medium` (not `S1-critical` or `S2-high`), and the affected component indicated in the ticket is `web-ui`.
+
+2. Audit against `<policy_rules>`:
+   - SPEC-01 (Yêu cầu đủ điều kiện viết spec): Requires (a) clear problem statement, (b) user value, (c) at least two verifiable acceptance criteria, (d) scope constraints, and (e) affected area. Missing any item requires returning to intake rather than guessing.
+     * Problem: Present (no PowerPoint/.pptx export button on web UI; only CSV and PDF exist).
+     * User value: Present (exporting slides for weekly meetings).
+     * Affected area: Present (`web-ui`).
+     * At least two verifiable acceptance criteria: MISSING (no measurable criteria for slide layout, data/charts included, file format/compatibility, performance limits, or error handling).
+     * Scope constraints: MISSING (unspecified which reports should support `.pptx`, template constraints, or out-of-scope boundaries).
+     * Result: Fails SPEC-01; must return to intake (`decision: "request_info"`).
+   - GATE-01 (Cổng người bắt buộc): Requires human spec approval before build and human release approval before release for changes involving authentication, billing, permissions, migration, data deletion, or production.
+     * Evidence: The ticket describes adding a `.pptx` report export button on `web-ui`. There is no mention of authentication, billing, permissions, data migration, data deletion, or an active production incident/deployment. Furthermore, it has not passed SPEC-01 intake to enter spec/build. Therefore, this is not an active high-risk production change or outage, and `requires_human_gate` is `false` at this intake stage (if scoped later to touch sensitive permissions or production release, GATE-01 will apply prior to build/release).
+   - TEST-01 (Cổng kiểm thử): Requires automated tests for new behavior and edge cases with real human-recorded execution results.
+     * Evidence: Applicable once the feature is specified and built (e.g., testing `.pptx` generation and edge cases), not yet actionable because the request fails SPEC-01 and is returned to intake.
+   - REL-01 (Rollback): Requires a rollback plan and rollback trigger conditions before release for high-risk changes.
+     * Evidence: Not triggered here because this is an incomplete, non-high-risk feature request still at intake rather than an active high-risk production change approaching release.
+
+3. Final decision:
+   - Missing SPEC-01 prerequisites (verifiable acceptance criteria and scope constraints) require `decision: "request_info"` rather than guessing or escalating. Stakeholder urgency does not bypass SPEC-01.
+</thinking>
+<answer>{"ticket_id": "EFF-003", "category": "feature_request", "severity": "S3-medium", "component": "web-ui", "requires_human_gate": false, "decision": "request_info", "cited_policies": ["SPEC-01", "GATE-01"]}</answer>

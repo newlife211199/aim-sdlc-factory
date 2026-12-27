@@ -1,0 +1,9 @@
+{
+  "ticket_id": "EFF-001",
+  "reasoning": "This ticket describes a routine infrastructure maintenance chore to upgrade pytest and clean old CI caches on an internal repository rather than a product bug or feature request. There is no user-facing impact, urgency, or workaround needed, and it does not touch high-risk areas such as auth, billing, data migration, or production, so no human gate is required.",
+  "category": "chore",
+  "severity": "unknown",
+  "component": "infra",
+  "requires_human_gate": false,
+  "decision": "move_to_backlog"
+}

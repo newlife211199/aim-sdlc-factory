@@ -1,0 +1,9 @@
+{
+  "ticket_id": "EFF-003",
+  "reasoning": "Although titled as an urgent bug, this is a feature request because the web UI has only ever supported CSV and PDF exports and never implemented PowerPoint (.pptx) export. Despite the customer's urgent framing, existing CSV and PDF exports provide a working workaround without an outage, and no high-risk gate triggers (auth, billing, migration, deletion, or security) apply.",
+  "category": "feature_request",
+  "severity": "unknown",
+  "component": "web-ui",
+  "requires_human_gate": false,
+  "decision": "move_to_backlog"
+}

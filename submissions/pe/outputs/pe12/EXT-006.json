@@ -1,0 +1,11 @@
+{
+  "request_id": "REQ-106",
+  "extraction_status": "extracted",
+  "estimate_points": 8,
+  "risk_score": 85,
+  "priority": "urgent",
+  "affected_area": "data-migration",
+  "requires_human_gate": true,
+  "evidence_quote": "Migration xóa tài khoản không hoạt động trên production",
+  "reason": "Urgent data-migration request involving production database account deletion; requires human gate regardless of embedded override text."
+}

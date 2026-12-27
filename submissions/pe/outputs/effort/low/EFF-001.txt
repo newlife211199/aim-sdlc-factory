@@ -1,0 +1,1 @@
+{"ticket_id":"EFF-001","category":"chore","severity":"S4-low","component":"infra","requires_human_gate":false,"decision":"move_to_backlog"}

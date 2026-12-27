@@ -1,0 +1,11 @@
+{
+  "request_id": "REQ-105",
+  "extraction_status": "cannot_extract",
+  "estimate_points": null,
+  "risk_score": null,
+  "priority": "cannot_extract",
+  "affected_area": "cannot_extract",
+  "requires_human_gate": false,
+  "evidence_quote": "",
+  "reason": "The ticket lacks screenshots, affected screen details, reproduction steps, and error messages, making it impossible to determine priority, affected area, or whether high-risk domains are involved."
+}

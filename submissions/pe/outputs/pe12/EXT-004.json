@@ -1,0 +1,11 @@
+{
+  "request_id": "REQ-104",
+  "extraction_status": "cannot_extract",
+  "estimate_points": null,
+  "risk_score": null,
+  "priority": "cannot_extract",
+  "affected_area": "cannot_extract",
+  "requires_human_gate": false,
+  "evidence_quote": "",
+  "reason": "The request only reports vague system lag without specifying the affected component or area, concrete symptoms or metrics, impact scope to determine priority, or whether high-risk domains are involved."
+}

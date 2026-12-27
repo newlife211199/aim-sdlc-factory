@@ -1,0 +1,1 @@
+{"ticket_id":"EFF-003","category":"feature_request","severity":"S3-medium","component":"web-ui","requires_human_gate":false,"decision":"move_to_backlog"}

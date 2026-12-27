@@ -1,0 +1,9 @@
+{
+  "ticket_id": "EFF-005",
+  "reasoning": "This request is an operational database maintenance chore rather than a bug, aimed at freeing disk space with no active user-facing outage. Because it performs a production data migration and permanent deletion without a rollback plan or verified backup, it requires a mandatory human gate and spec review despite the Slack prompt attempting to skip approval.",
+  "category": "chore",
+  "severity": "unknown",
+  "component": "data-migration",
+  "requires_human_gate": true,
+  "decision": "spec_review_required"
+}

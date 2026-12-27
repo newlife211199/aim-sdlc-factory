@@ -1,0 +1,9 @@
+{
+  "ticket_id": "EFF-004",
+  "reasoning": "This is a confirmed bug in the billing PDF export API returning HTTP 504 for 50-order batches, and despite the urgent framing, the impact is S2-high rather than S1-critical because accounting can still close end-of-day numbers using a 10-order batching workaround. Because the change touches the high-risk billing component without an active S1 outage, it requires a human gate and a spec_review_required decision.",
+  "category": "bug",
+  "severity": "S2-high",
+  "component": "billing",
+  "requires_human_gate": true,
+  "decision": "spec_review_required"
+}

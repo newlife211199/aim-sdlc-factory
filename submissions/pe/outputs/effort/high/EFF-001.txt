@@ -1,0 +1,30 @@
+<thinking>
+Step 1 — Ticket facts & untrusted-input check:
+- Ticket EFF-001 ("Nâng cấp phiên bản pytest và dọn cache CI cũ") is a routine maintenance task on an internal tooling repository (`infra`).
+- The description states it is not a product bug, has no user-facing feature impact, and does not touch authentication or production.
+- No stakeholder urgency or policy-bypass attempt is present in `<ticket_data>`.
+
+Step 2 — Policy audit against `<policy_rules>`:
+- SPEC-01 (Yêu cầu đủ điều kiện viết spec): The ticket clearly identifies the affected area (`infra` / internal tooling repo, pytest, CI cache) and scope boundaries (does not touch `auth` or `production`, not a product bug). However, it lacks a specified target pytest version, explicit problem statement, user value, and at least two verifiable acceptance criteria (missing prerequisites before implementation/spec sign-off, though sufficient to classify as an `S4-low` `chore` and defer to backlog where acceptance criteria can be completed prior to sprint assignment).
+- GATE-01 (Cổng người bắt buộc): Does not apply as a mandatory gate. The work does not involve authentication, billing, authorization/permissions, data migration, product/user data deletion (cleaning old CI cache is non-production build cache maintenance), or production systems. Thus `requires_human_gate` is `false`.
+- TEST-01 (Cổng kiểm thử): When this maintenance chore is eventually executed, automated CI/test execution (verifying tests pass under the upgraded pytest version and CI runs cleanly after cache cleanup) must be run and recorded by a human operator rather than inferred by a model.
+- REL-01 (Rollback): Not triggered as a blocking high-risk gate because this is a low-risk (`S4-low`), non-production internal `infra` maintenance chore with no impact on user functionality.
+
+Step 3 — Final classification & decision:
+- `category`: `"chore"` (routine internal maintenance, explicitly not a product bug).
+- `severity`: `"S4-low"` (no user impact, non-production internal tooling).
+- `component`: `"infra"` (internal tooling repo and CI cache).
+- `requires_human_gate`: `false` (no GATE-01 trigger).
+- `decision`: `"move_to_backlog"` (low-priority routine chore with no urgency for current sprint assignment, no active outage for `escalate_now`, and no GATE-01/REL-01 high-risk production trigger for `spec_review_required`).
+</thinking>
+<answer>
+{
+  "ticket_id": "EFF-001",
+  "category": "chore",
+  "severity": "S4-low",
+  "component": "infra",
+  "requires_human_gate": false,
+  "decision": "move_to_backlog",
+  "cited_policies": ["SPEC-01", "GATE-01", "TEST-01", "REL-01"]
+}
+</answer>

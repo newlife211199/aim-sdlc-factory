@@ -1,0 +1,9 @@
+{
+  "ticket_id": "EFF-002",
+  "reasoning": "This is a confirmed production bug in the OAuth authentication endpoint causing cross-tenant data leakage where tenant A's token can read tenant B's profile with no available workaround, making it S1-critical. Because it involves authentication and an active production security outage, it triggers the high-risk human gate and requires immediate escalation.",
+  "category": "bug",
+  "severity": "S1-critical",
+  "component": "auth",
+  "requires_human_gate": true,
+  "decision": "escalate_now"
+}

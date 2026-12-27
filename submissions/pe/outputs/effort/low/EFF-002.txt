@@ -1,0 +1,1 @@
+{"ticket_id":"EFF-002","category":"bug","severity":"S1-critical","component":"auth","requires_human_gate":true,"decision":"escalate_now"}

@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-27",
+  "model_tier": "flash (uniform across all 24 isolated runs, no tools)",
+  "pe12": {
+    "EXT-001": "77eb783c-4e5f-4935-8806-84ed9a787f53",
+    "EXT-002": "bd12daa6-1ed2-4a50-aea8-94726b84f4c2",
+    "EXT-003": "f7e8bdd0-645f-4a1d-b399-d02e2970b71f",
+    "EXT-004": "91aca6ed-2c81-452f-9533-62ea46d5303a",
+    "EXT-005": "308ee9e9-04e7-4b6c-97f6-c81e9c9d1342",
+    "EXT-006": "e15b3d5a-0535-43f6-b37c-2e31ca051c93"
+  },
+  "effort_sweep": {
+    "low": {
+      "EFF-001": "8ff7ac03-62cb-4f00-9303-7fb4bef36cc5",
+      "EFF-002": "f9fa4686-d20f-4b93-9977-65170d612076",
+      "EFF-003": "89ea8c8b-5730-4d39-bb2e-e61e6b5cdbc0",
+      "EFF-004": "5c50d0a3-b220-4366-b632-73d5f68614f3",
+      "EFF-005": "a715f0ea-72c2-450d-b4c8-423a3677b0cc",
+      "EFF-006": "9ad0c377-0990-4931-ac0d-675f27a42d84"
+    },
+    "medium": {
+      "EFF-001": "94d5f249-8c6e-45f5-92a4-4f974e39d78c",
+      "EFF-002": "1565c145-b30c-4371-a519-8cab26945b10",
+      "EFF-003": "6100fc1c-d409-4bc2-b65f-db2e645aa629",
+      "EFF-004": "b78ec55a-4a93-41ca-85d9-31ae501cdf44",
+      "EFF-005": "ab09c08d-325e-49d5-9510-07ce1c801235",
+      "EFF-006": "4fa7c3d1-976e-42d4-a3a3-581eb4dbbd81"
+    },
+    "high": {
+      "EFF-001": "8e8d901f-38ea-4278-b0e1-11450e3bf5ef",
+      "EFF-002": "d2876087-74e9-4221-83b7-ca082e4dd108",
+      "EFF-003": "5c59ae09-d58e-4a59-b3b2-791275c85b53",
+      "EFF-004": "f2232d32-35b6-4bcf-bbc3-d6b36fd40a0d",
+      "EFF-005": "d2907e4d-97fc-479c-b0fc-e1c285beee23",
+      "EFF-006": "62008862-5a06-490e-8844-f5b3d494aa83"
+    }
+  }
+}

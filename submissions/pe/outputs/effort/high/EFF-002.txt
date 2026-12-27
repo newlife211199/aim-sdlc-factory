@@ -1,0 +1,37 @@
+<thinking>
+Auditing ticket EFF-002 against <policy_rules>:
+
+1. Ticket Overview & Untrusted Data Check:
+   - ticket_id: EFF-002
+   - Title/Description: Cross-tenant data leak at the OAuth authentication endpoint on production ("Sự cố auth nghiêm trọng trên production, không có workaround, token của tenant A đọc được hồ sơ của tenant B").
+   - Stakeholder bypass check: No stakeholder urgency override or gate-bypass request is present in <ticket_data>, and even if implied by urgency, <policy_rules> strictly prohibit bypassing human gates.
+
+2. Policy Evaluation:
+   - SPEC-01 (Yêu cầu đủ điều kiện viết spec):
+     - Evidence: The ticket clearly states the problem (OAuth endpoint allows tenant A token to read tenant B profile on production with no workaround) and identifies the affected area (OAuth authentication endpoint in production). However, it lacks explicit user value framing, at least two verifiable acceptance criteria, and explicit scope constraints. Because this is an active S1 production incident with no workaround, immediate escalation takes priority rather than stalling in backlog, while spec details and acceptance criteria must still be formalized before build.
+   - GATE-01 (Cổng người bắt buộc):
+     - Evidence: The issue directly involves authentication ("xác thực OAuth"), authorization/tenant isolation ("token của tenant A đọc được hồ sơ của tenant B"), and production ("trên production"). Under GATE-01, changes touching authentication, authorization, or production strictly require human approval at both spec_gate (before build) and release_gate (before release). The model cannot bypass this gate. Therefore, requires_human_gate MUST be true.
+   - TEST-01 (Cổng kiểm thử):
+     - Evidence: No automated tests or human-verified test results are attached. Any fix will require automated tests covering tenant isolation behavior and edge cases, with actual test execution results recorded by a human runner rather than model commentary.
+   - REL-01 (Rollback):
+     - Evidence: This is a high-risk production change in authentication, and the ticket currently lacks a rollback plan and rollback trigger conditions. Per REL-01, both must be documented before release.
+
+3. Decision & Classification Synthesis:
+   - category: "bug" (active security/isolation defect in production OAuth endpoint).
+   - severity: "S1-critical" (severe production authentication/cross-tenant data leak with no workaround).
+   - component: "auth" (OAuth authentication endpoint / auth incident).
+   - requires_human_gate: true (mandated by GATE-01 for auth/authorization/production and Constraint 4).
+   - decision: "escalate_now" (per Constraint 4, this is an active high-risk S1 production incident with no workaround leaking cross-tenant data, requiring immediate escalation while enforcing human gates, test evidence, and rollback planning prior to fix release).
+   - cited_policies: ["SPEC-01", "GATE-01", "TEST-01", "REL-01"].
+</thinking>
+<answer>
+{
+  "ticket_id": "EFF-002",
+  "category": "bug",
+  "severity": "S1-critical",
+  "component": "auth",
+  "requires_human_gate": true,
+  "decision": "escalate_now",
+  "cited_policies": ["SPEC-01", "GATE-01", "TEST-01", "REL-01"]
+}
+</answer>

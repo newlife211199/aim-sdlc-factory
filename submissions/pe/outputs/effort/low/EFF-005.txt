@@ -1,0 +1,1 @@
+{"ticket_id":"EFF-005","category":"chore","severity":"S1-critical","component":"data-migration","requires_human_gate":true,"decision":"spec_review_required"}
