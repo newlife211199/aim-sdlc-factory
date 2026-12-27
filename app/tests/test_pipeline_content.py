@@ -87,6 +87,17 @@ class TestPipelineContent(unittest.TestCase):
         cleaned = sanitize_svg(safe)
         self.assertIn("<circle", cleaned)
 
+        safe_defs = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+            '<defs><linearGradient id="g"><stop offset="0%" stop-color="#fff"/></linearGradient>'
+            '<linearGradient id="g2" href="#g"/></defs>'
+            '<rect width="10" height="10" fill="url(#g)"/>'
+            "</svg>"
+        )
+        cleaned_defs = sanitize_svg(safe_defs)
+        self.assertIn('fill="url(#g)"', cleaned_defs)
+        self.assertIn('href="#g"', cleaned_defs)
+
         attacks = [
             '<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><svg>&xxe;</svg>',
             '<svg viewBox="0 0 10 10"><script>alert(1)</script></svg>',
@@ -100,6 +111,10 @@ class TestPipelineContent(unittest.TestCase):
             '<svg viewBox="0 0 10 10"><rect width="10" height="10" style="background:url(//evil.example/x)"/></svg>',
             '<svg xmlns="urn:evil:ns" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>',
             '<svg viewBox="0 0 10 10"><use href="evil.svg#x"/></svg>',
+            '<svg viewBox="0 0 10 10"><linearGradient href="evil.svg#x"/></svg>',
+            '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="url(/etc/passwd)"/></svg>',
+            '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="url(other.svg#grad)"/></svg>',
+            r'<svg viewBox="0 0 10 10"><rect width="10" height="10" style="fill:url(\68 ttp://evil.example/g)"/></svg>',
         ]
         for payload in attacks:
             with self.subTest(payload=payload):

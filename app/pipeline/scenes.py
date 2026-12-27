@@ -53,6 +53,9 @@ _FORBIDDEN_URL_RE = re.compile(
     r"(?:https?://|file://|javascript:|vbscript:|data:|url\(\s*['\"]?\s*//)",
     re.IGNORECASE,
 )
+_URL_FUNC_RE = re.compile(r"url\s*\(([^)]*)\)", re.IGNORECASE)
+_URL_CSS_ESCAPE_RE = re.compile(r"url\s*\([^)]*\\", re.IGNORECASE)
+_FRAGMENT_REF_RE = re.compile(r"^#[A-Za-z_][A-Za-z0-9_.:-]*$")
 _SAFE_XMLNS_RE = re.compile(
     r"""\bxmlns(?::xlink)?\s*=\s*(?:"http://www\.w3\.org/(?:2000/svg|1999/xlink)"|'http://www\.w3\.org/(?:2000/svg|1999/xlink)')"""
 )
@@ -109,7 +112,21 @@ def sanitize_svg(svg_text: str) -> str:
             compact_val = re.sub(r"[\s\x00-\x1f]+", "", val_str)
             if _FORBIDDEN_URL_RE.search(val_str) or _FORBIDDEN_URL_RE.search(compact_val):
                 raise SVGSecurityError(f"Giá trị thuộc tính '{clean_attr}' chứa URL/scheme bị cấm.")
-            if clean_attr == "href" and val_str.strip() and not val_str.strip().startswith("#"):
+            for candidate in (val_str, compact_val):
+                if _URL_CSS_ESCAPE_RE.search(candidate):
+                    raise SVGSecurityError(f"Giá trị thuộc tính '{clean_attr}' chứa ký tự thoát CSS bị cấm trong url(...).")
+                for url_match in _URL_FUNC_RE.finditer(candidate):
+                    raw_target = url_match.group(1)
+                    if "\\" in raw_target:
+                        raise SVGSecurityError(f"Giá trị thuộc tính '{clean_attr}' chứa ký tự thoát CSS bị cấm trong url(...).")
+                    target = raw_target.strip()
+                    if len(target) >= 2 and target[0] == target[-1] and target[0] in ("'", '"'):
+                        target = target[1:-1].strip()
+                    if not _FRAGMENT_REF_RE.match(target):
+                        raise SVGSecurityError(
+                            f"Giá trị url(...) trong '{clean_attr}' chỉ được phép tham chiếu nội bộ (#id)."
+                        )
+            if clean_attr == "href" and val_str.strip() and not _FRAGMENT_REF_RE.match(val_str.strip()):
                 raise SVGSecurityError("Thuộc tính href chỉ được phép tham chiếu nội bộ (#id).")
     return ET.tostring(root, encoding="unicode")
 
