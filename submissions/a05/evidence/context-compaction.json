@@ -1,0 +1,19 @@
+{
+  "compaction": {
+    "tokens_before": 2411,
+    "tokens_after": 885,
+    "tokens_saved": 1526,
+    "reduction_pct": 63.3,
+    "cleared_tool_results": 4,
+    "compacted_messages": 9,
+    "prefix_cache_key": "bfda841269497734",
+    "goal_restated": true
+  },
+  "memory_checks": {
+    "records_after_upsert": 1,
+    "first_value": "reader",
+    "updated_value": "reader-verified",
+    "credential_write_blocked": true,
+    "other_tenant_isolated": true
+  }
+}

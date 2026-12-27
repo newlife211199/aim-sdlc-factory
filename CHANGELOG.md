@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Module 3 (Agent, Multi-agent & Orchestrator)
+
+- Dựng đầy đủ lớp **Agent (`A01–A08`)**, **Multi-agent (`M01–M03`)**, **Orchestrator (`O01–O03`)** (27/12/2026, nhánh `feature/module3-agent`, thuần Python stdlib, ngoại tuyến):
+  - `agent/` + `.claude/agents/*.md`: vòng lặp giới hạn (`Budget`, xử lý đầy đủ `StopReason`), checkpoint/resume với idempotency hash (`run_id:step_id`), runtime `plan` vs `execute` (`L2`), context compaction @75% (`-63.3%` token) + scoped `MemoryStore`, 7 lifecycle hooks (`deny > ask > allow`, chặn `rm -rf`/argv JSON/`delete_request`/injection), 3 subagent chỉ đọc song song (`MAX_SUBAGENT_DEPTH = 1`), JSONL tracing (176 spans) + 8 lớp lỗi ánh xạ sang 10 ca eval (`pass@3=1.0`, `pass^3=0.9`, `0` thao tác phá hủy).
+  - **M01 song song thật** trên 3 nhánh/worktree riêng (`m3-m01-tests` `b524101`, `m3-m01-docs` `a5ec5e6`, `m3-m01-review` `6a633be`, 0 xung đột file), hợp đồng `M02`, chọn topology `supervisor` (`AG 13`), ranh giới `MCP` vs `A2A` (`AG 14`), đối chiếu xung đột `M03` kèm review thực tế.
+  - Vá toàn bộ finding trọng yếu từ review (`REV-001`..`REV-005`, `REV-007`..`REV-014`, `XREF-001`..`XREF-003`): kiểm hook trước cache + arg hash, bảo toàn bộ đếm ngân sách khi resume, kiểm `max_total_tokens`/`max_cost_usd` trước khi submit worker, không redact nhầm `tokens_in`/`tokens_out`, đồng bộ `VALID_STATIONS` (`test_gate`), `CircuitBreaker` thread-safe không đốt retry khi mở mạch.
+  - `submissions/a01..a08/`, `submissions/m01..m03/`, `submissions/o01..o03/`; cập nhật `.github/workflows/skill-ci.yml` chạy `agent/tests` và `submissions/m01/tests` (`89/89` unit test toàn repo PASS, 0 warnings).
+
 ## Unreleased — Module 2 (Tool & MCP)
 
 - Dựng lớp Tool Calling & MCP (26/12/2026, nhánh `feature/module2-mcp`, thuần Python stdlib, ngoại tuyến):

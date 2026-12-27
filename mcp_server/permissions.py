@@ -17,6 +17,22 @@ SECRET_KEY_RE = re.compile(
     r"(token|secret|password|passwd|api[_-]?key|authorization|cookie|credential)",
     re.IGNORECASE,
 )
+SAFE_METRIC_KEYS = frozenset(
+    {
+        "tokens_in",
+        "tokens_out",
+        "total_tokens",
+        "tokens_used",
+        "max_tokens",
+        "budget_tokens",
+        "tokens_before",
+        "tokens_after",
+        "tokens_saved",
+        "tokens_estimated",
+        "effort_budget_tokens",
+        "context_limit_tokens",
+    }
+)
 
 SECRET_VALUE_PATTERNS = (
     re.compile(r"Bearer\s+[A-Za-z0-9._~+/=-]{6,}", re.IGNORECASE),
@@ -75,7 +91,8 @@ def scrub_secrets(obj: Any) -> Any:
     if isinstance(obj, dict):
         out: dict[str, Any] = {}
         for k, v in obj.items():
-            if SECRET_KEY_RE.search(str(k)):
+            key_str = str(k)
+            if key_str.lower() not in SAFE_METRIC_KEYS and SECRET_KEY_RE.search(key_str):
                 out[k] = "[REDACTED]"
             else:
                 out[k] = scrub_secrets(v)

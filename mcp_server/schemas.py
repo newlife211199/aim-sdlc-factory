@@ -10,7 +10,7 @@ VALID_STATIONS = (
     "spec",
     "spec_gate",
     "build",
-    "test",
+    "test_gate",
     "review",
     "release_gate",
     "released",

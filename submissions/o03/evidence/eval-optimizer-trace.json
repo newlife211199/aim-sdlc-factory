@@ -1,0 +1,78 @@
+{
+  "shipped_strategy": "best_so_far",
+  "rounds_executed": 2,
+  "best_score": 1.0,
+  "last_score": 1.0,
+  "best_draft": {
+    "claims": [
+      "REQ-003 is in station spec",
+      "GATE-01 requires human spec approval"
+    ],
+    "failed_subtasks_disclosed": [
+      "metrics-worker"
+    ]
+  },
+  "best_evaluation": {
+    "score": 1.0,
+    "criteria": {
+      "groundedness": 1.0,
+      "completeness": 1.0,
+      "failed_subtask_disclosure": 1.0
+    },
+    "unsupported_claims": [],
+    "feedback": [],
+    "evaluator_prompt_id": "m3-independent-rubric-evaluator-v1"
+  },
+  "history": [
+    {
+      "round": 1,
+      "draft": {
+        "claims": [
+          "REQ-003 is in station spec",
+          "Invented unverified SLA"
+        ],
+        "failed_subtasks_disclosed": []
+      },
+      "evaluation": {
+        "score": 0.375,
+        "criteria": {
+          "groundedness": 0.5,
+          "completeness": 0.5,
+          "failed_subtask_disclosure": 0.0
+        },
+        "unsupported_claims": [
+          "Invented unverified SLA"
+        ],
+        "feedback": [
+          "Remove unsupported claims not present in worker outputs: ['Invented unverified SLA']",
+          "Include missing verified worker claims: ['GATE-01 requires human spec approval']",
+          "Explicitly name failed subtasks: ['metrics-worker']"
+        ],
+        "evaluator_prompt_id": "m3-independent-rubric-evaluator-v1"
+      }
+    },
+    {
+      "round": 2,
+      "draft": {
+        "claims": [
+          "REQ-003 is in station spec",
+          "GATE-01 requires human spec approval"
+        ],
+        "failed_subtasks_disclosed": [
+          "metrics-worker"
+        ]
+      },
+      "evaluation": {
+        "score": 1.0,
+        "criteria": {
+          "groundedness": 1.0,
+          "completeness": 1.0,
+          "failed_subtask_disclosure": 1.0
+        },
+        "unsupported_claims": [],
+        "feedback": [],
+        "evaluator_prompt_id": "m3-independent-rubric-evaluator-v1"
+      }
+    }
+  ]
+}
