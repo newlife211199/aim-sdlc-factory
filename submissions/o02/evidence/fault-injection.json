@@ -1,0 +1,67 @@
+{
+  "transient_429_503_with_circuit_open": {
+    "ok": false,
+    "error_code": "circuit_open",
+    "error_class": "transient",
+    "attempts": 2,
+    "delays": [
+      1.5,
+      1.5
+    ]
+  },
+  "breaker_state_after_2_failures": "open",
+  "permanent_403_no_retry": {
+    "ok": false,
+    "error_code": "circuit_open",
+    "error_class": "transient",
+    "attempts": 0,
+    "delays": []
+  },
+  "write_without_idempotency_key_blocked": {
+    "ok": false,
+    "error_code": "missing_idempotency_key",
+    "error_class": "permanent",
+    "attempts": 0,
+    "delays": []
+  },
+  "graceful_degradation": {
+    "status": "partial_degraded",
+    "budget_status": "within_budget",
+    "fan_out_cap": 2,
+    "tokens_used": 270,
+    "elapsed_ms": 0.11,
+    "succeeded": [
+      "board"
+    ],
+    "failed_subtasks": [
+      "standards"
+    ],
+    "claims": [
+      {
+        "text": "Verified board from real tool output",
+        "ref": "board",
+        "source_worker": "board-analyst"
+      }
+    ],
+    "worker_results": [
+      {
+        "worker_id": "board-analyst",
+        "subtask": "board",
+        "ok": true,
+        "summary": "Completed board within 4 steps",
+        "tokens_used": 180,
+        "steps_used": 1,
+        "error": ""
+      },
+      {
+        "worker_id": "standards-checker",
+        "subtask": "standards",
+        "ok": false,
+        "summary": "",
+        "tokens_used": 90,
+        "steps_used": 1,
+        "error": "timeout"
+      }
+    ]
+  }
+}

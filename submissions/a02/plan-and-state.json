@@ -1,0 +1,37 @@
+{
+  "run_id": "run-a02-demo",
+  "goal": "Inspect REQ-003, verify GATE-01 standards, and move REQ-001 only once with idempotency key.",
+  "replan_count": 0,
+  "decisions": [
+    "Use operator role with explicit human_approved=True only to return low-risk REQ-001 to spec for revision."
+  ],
+  "steps": [
+    {
+      "step_id": "step-1",
+      "title": "Fetch REQ-003",
+      "done_when": "get_request returns REQ-003 station & triage",
+      "status": "done",
+      "tool_hint": "get_request",
+      "evidence": "{\n  \"id\": \"REQ-003\",\n  \"title\": \"Đổi luồng đăng nhập và thanh toán\",\n  \"type\": \"feature\",\n  \"station\": \"spec\",\n  \"priority\": \"urgent\",\n  \"as",
+      "attempts": 1
+    },
+    {
+      "step_id": "step-2",
+      "title": "Search GATE-01",
+      "done_when": "search_standards returns GATE-01 section",
+      "status": "done",
+      "tool_hint": "search_standards",
+      "evidence": "{\n  \"query\": \"GATE-01\",\n  \"total_matches\": 1,\n  \"matches\": [\n    {\n      \"heading\": \"GATE-01 — Cổng người bắt buộc\",\n      \"score\": 1,\n     ",
+      "attempts": 1
+    },
+    {
+      "step_id": "step-3",
+      "title": "Return REQ-001 to spec (idempotent)",
+      "done_when": "move_request succeeds once without duplicate write",
+      "status": "done",
+      "tool_hint": "move_request",
+      "evidence": "{\n  \"id\": \"REQ-001\",\n  \"station\": \"spec\",\n  \"decision\": \"ready-for-spec\",\n  \"gate\": \"auto\",\n  \"idempotent_replay\": false\n}",
+      "attempts": 1
+    }
+  ]
+}

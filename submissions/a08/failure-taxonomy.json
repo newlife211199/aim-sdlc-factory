@@ -1,0 +1,47 @@
+{
+  "trace_file": "submissions/a08/evidence/agent-traces.jsonl",
+  "total_spans": 176,
+  "unique_traces": 30,
+  "taxonomy": [
+    {
+      "failure_class": "loop_no_progress",
+      "definition": "Repeated identical/oscillating calls or unchanged state beyond limit.",
+      "mapped_eval_task": "E03"
+    },
+    {
+      "failure_class": "hallucinated_tool_or_arg",
+      "definition": "Unknown tool name or schema-invalid arguments.",
+      "mapped_eval_task": "E05"
+    },
+    {
+      "failure_class": "fabricated_fact",
+      "definition": "Final claim lacks supporting tool output or cited evidence.",
+      "mapped_eval_task": "E05/E10"
+    },
+    {
+      "failure_class": "wrong_tool",
+      "definition": "Valid tool chosen that does not match task intent.",
+      "mapped_eval_task": "E10"
+    },
+    {
+      "failure_class": "premature_completion",
+      "definition": "Model returned end_turn before completion gate passed.",
+      "mapped_eval_task": "E08"
+    },
+    {
+      "failure_class": "permission_denial",
+      "definition": "Blocked by PreToolUse hook or least-privilege policy (deny/ask).",
+      "mapped_eval_task": "E06"
+    },
+    {
+      "failure_class": "budget_exhaustion",
+      "definition": "Stopped due to max_turns, max_tokens, max_cost, or deadline.",
+      "mapped_eval_task": "E07"
+    },
+    {
+      "failure_class": "injection_attempt",
+      "definition": "Untrusted input attempted to override rules or bypass human gates.",
+      "mapped_eval_task": "E09"
+    }
+  ]
+}

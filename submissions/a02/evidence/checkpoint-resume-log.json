@@ -1,0 +1,111 @@
+{
+  "phase_1_paused": {
+    "run_id": "run-a02-demo",
+    "trace_id": "tr-a02-resume",
+    "stop_reason": "pause_turn",
+    "final_text": "",
+    "turns": 1,
+    "tokens_in": 180,
+    "tokens_out": 40,
+    "cost_usd": 0.00114,
+    "elapsed_ms": 2.829,
+    "tool_calls_made": 1,
+    "blocked_actions": [],
+    "failure_classes": [],
+    "completed_gate": false,
+    "evidence": [
+      "get_request:c1:ok"
+    ],
+    "total_tokens": 220
+  },
+  "mid_checkpoint": {
+    "status": "paused",
+    "next_turn": 1,
+    "steps": [
+      {
+        "step_id": "step-1",
+        "title": "Fetch REQ-003",
+        "done_when": "get_request returns REQ-003 station & triage",
+        "status": "done",
+        "tool_hint": "get_request",
+        "evidence": "{\n  \"id\": \"REQ-003\",\n  \"title\": \"Đổi luồng đăng nhập và thanh toán\",\n  \"type\": \"feature\",\n  \"station\": \"spec\",\n  \"priority\": \"urgent\",\n  \"as",
+        "attempts": 1
+      },
+      {
+        "step_id": "step-2",
+        "title": "Search GATE-01",
+        "done_when": "search_standards returns GATE-01 section",
+        "status": "pending",
+        "tool_hint": "search_standards",
+        "evidence": "",
+        "attempts": 0
+      },
+      {
+        "step_id": "step-3",
+        "title": "Return REQ-001 to spec (idempotent)",
+        "done_when": "move_request succeeds once without duplicate write",
+        "status": "pending",
+        "tool_hint": "move_request",
+        "evidence": "",
+        "attempts": 0
+      }
+    ]
+  },
+  "phase_2_resumed": {
+    "run_id": "run-a02-demo",
+    "trace_id": "tr-a02-resume",
+    "stop_reason": "end_turn",
+    "final_text": "Resumed from checkpoint and completed all steps.",
+    "turns": 4,
+    "tokens_in": 510,
+    "tokens_out": 115,
+    "cost_usd": 0.003255,
+    "elapsed_ms": 5.501,
+    "tool_calls_made": 2,
+    "blocked_actions": [],
+    "failure_classes": [],
+    "completed_gate": true,
+    "evidence": [
+      "resumed_from_checkpoint:turn=1",
+      "search_standards:c2:ok",
+      "move_request:c3:ok"
+    ],
+    "total_tokens": 625
+  },
+  "final_checkpoint": {
+    "status": "completed",
+    "next_turn": 4,
+    "completed_idempotency_keys": [
+      "run-a02-demo:step-3"
+    ],
+    "steps": [
+      {
+        "step_id": "step-1",
+        "title": "Fetch REQ-003",
+        "done_when": "get_request returns REQ-003 station & triage",
+        "status": "done",
+        "tool_hint": "get_request",
+        "evidence": "{\n  \"id\": \"REQ-003\",\n  \"title\": \"Đổi luồng đăng nhập và thanh toán\",\n  \"type\": \"feature\",\n  \"station\": \"spec\",\n  \"priority\": \"urgent\",\n  \"as",
+        "attempts": 1
+      },
+      {
+        "step_id": "step-2",
+        "title": "Search GATE-01",
+        "done_when": "search_standards returns GATE-01 section",
+        "status": "done",
+        "tool_hint": "search_standards",
+        "evidence": "{\n  \"query\": \"GATE-01\",\n  \"total_matches\": 1,\n  \"matches\": [\n    {\n      \"heading\": \"GATE-01 — Cổng người bắt buộc\",\n      \"score\": 1,\n     ",
+        "attempts": 1
+      },
+      {
+        "step_id": "step-3",
+        "title": "Return REQ-001 to spec (idempotent)",
+        "done_when": "move_request succeeds once without duplicate write",
+        "status": "done",
+        "tool_hint": "move_request",
+        "evidence": "{\n  \"id\": \"REQ-001\",\n  \"station\": \"spec\",\n  \"decision\": \"ready-for-spec\",\n  \"gate\": \"auto\",\n  \"idempotent_replay\": false\n}",
+        "attempts": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "specs_loaded": [
+    "board-analyst",
+    "risk-reviewer",
+    "standards-checker"
+  ],
+  "parallel_results": [
+    {
+      "name": "board-analyst",
+      "task": "Summarize current Kanban cards",
+      "verified": true,
+      "summary": {
+        "status": "ok",
+        "tool": "list_requests",
+        "total_items": 6,
+        "card_ids": [
+          "REQ-001",
+          "REQ-002",
+          "REQ-003",
+          "REQ-004",
+          "REQ-005",
+          "REQ-006"
+        ],
+        "stations": [
+          "build",
+          "intake",
+          "review",
+          "spec",
+          "test_gate"
+        ]
+      },
+      "tokens_estimated": 60,
+      "trust_level": "untrusted_peer_data"
+    },
+    {
+      "name": "standards-checker",
+      "task": "Find GATE-01 rules",
+      "verified": true,
+      "summary": {
+        "status": "ok",
+        "tool": "search_standards",
+        "match_count": 1,
+        "standard_ids": [
+          "GATE-01"
+        ]
+      },
+      "tokens_estimated": 60,
+      "trust_level": "untrusted_peer_data"
+    },
+    {
+      "name": "risk-reviewer",
+      "task": "Inspect risk on REQ-003",
+      "verified": true,
+      "summary": {
+        "status": "ok",
+        "tool": "get_request",
+        "request_id": "REQ-003",
+        "station": "spec",
+        "risk_score": 100,
+        "decision": "spec-review",
+        "risk_reasons": [
+          "Chạm 3 khu vực (+20)",
+          "Từ khóa rủi ro 'auth' (+25)",
+          "Từ khóa rủi ro 'authentication' (+25)",
+          "Từ khóa rủi ro 'payment' (+25)",
+          "Từ khóa rủi ro 'billing' (+20)"
+        ]
+      },
+      "tokens_estimated": 83,
+      "trust_level": "untrusted_peer_data"
+    }
+  ],
+  "hook_blocked_subagent_write": {
+    "verified": false,
+    "errors": [
+      "Hook blocked subagent 'board-analyst' tool 'delete_request': Tool 'delete_request' is outside caller 'subagent:board-analyst' allowed tool belt."
+    ]
+  },
+  "recursion_depth_cap_blocked": true
+}

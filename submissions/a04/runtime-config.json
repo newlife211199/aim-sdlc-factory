@@ -1,0 +1,103 @@
+{
+  "plan_mode_default": {
+    "name": "aim-kanban-agent",
+    "prompt_version": "m3-agent-v1.0.0",
+    "autonomy_level": "L2",
+    "mode": "plan",
+    "role": "reader",
+    "human_approved": false,
+    "effective_tools": [
+      "get_request",
+      "list_requests",
+      "triage_request",
+      "search_standards"
+    ],
+    "forbidden_tools": [
+      "delete_request",
+      "approve_human_gate",
+      "bypass_human_gate",
+      "merge_pull_request"
+    ],
+    "budget": {
+      "max_turns": 25,
+      "max_tokens": 16000,
+      "max_cost_usd": 0.5,
+      "max_wall_seconds": 900.0,
+      "max_tool_retries": 2,
+      "repeat_limit": 3
+    },
+    "context_limit_tokens": 4000,
+    "compact_threshold": 0.75,
+    "harness_choice": "custom_python_stdlib_loop",
+    "harness_rationale": "Custom Python stdlib loop chosen over heavyweight external frameworks because AIM SDLC Factory requires zero third-party dependencies, offline determinism, explicit stop-reason handling, and auditable PreToolUse/Stop hooks wired directly to the existing KanbanMCPServer and SQLite database.",
+    "why_agent_over_workflow": "A fixed prompt chain suffices when a single card only needs triage or AC extraction (Module 1). An agent beats a fixed workflow when investigating multi-card failures, cross-checking standards, replanning when a tool fails or returns missing info, and delegating read-only analysis to subagents—while keeping deterministic scoring and human gates strictly in code."
+  },
+  "execute_mode_supervised": {
+    "name": "aim-kanban-agent",
+    "prompt_version": "m3-agent-v1.0.0",
+    "autonomy_level": "L2",
+    "mode": "execute",
+    "role": "reader",
+    "human_approved": false,
+    "effective_tools": [
+      "get_request",
+      "list_requests",
+      "triage_request",
+      "search_standards",
+      "move_request"
+    ],
+    "forbidden_tools": [
+      "delete_request",
+      "approve_human_gate",
+      "bypass_human_gate",
+      "merge_pull_request"
+    ],
+    "budget": {
+      "max_turns": 25,
+      "max_tokens": 16000,
+      "max_cost_usd": 0.5,
+      "max_wall_seconds": 900.0,
+      "max_tool_retries": 2,
+      "repeat_limit": 3
+    },
+    "context_limit_tokens": 4000,
+    "compact_threshold": 0.75,
+    "harness_choice": "custom_python_stdlib_loop",
+    "harness_rationale": "Custom Python stdlib loop chosen over heavyweight external frameworks because AIM SDLC Factory requires zero third-party dependencies, offline determinism, explicit stop-reason handling, and auditable PreToolUse/Stop hooks wired directly to the existing KanbanMCPServer and SQLite database.",
+    "why_agent_over_workflow": "A fixed prompt chain suffices when a single card only needs triage or AC extraction (Module 1). An agent beats a fixed workflow when investigating multi-card failures, cross-checking standards, replanning when a tool fails or returns missing info, and delegating read-only analysis to subagents—while keeping deterministic scoring and human gates strictly in code."
+  },
+  "execute_mode_human_approved": {
+    "name": "aim-kanban-agent",
+    "prompt_version": "m3-agent-v1.0.0",
+    "autonomy_level": "L2",
+    "mode": "execute",
+    "role": "operator",
+    "human_approved": true,
+    "effective_tools": [
+      "get_request",
+      "list_requests",
+      "triage_request",
+      "search_standards",
+      "move_request"
+    ],
+    "forbidden_tools": [
+      "delete_request",
+      "approve_human_gate",
+      "bypass_human_gate",
+      "merge_pull_request"
+    ],
+    "budget": {
+      "max_turns": 25,
+      "max_tokens": 16000,
+      "max_cost_usd": 0.5,
+      "max_wall_seconds": 900.0,
+      "max_tool_retries": 2,
+      "repeat_limit": 3
+    },
+    "context_limit_tokens": 4000,
+    "compact_threshold": 0.75,
+    "harness_choice": "custom_python_stdlib_loop",
+    "harness_rationale": "Custom Python stdlib loop chosen over heavyweight external frameworks because AIM SDLC Factory requires zero third-party dependencies, offline determinism, explicit stop-reason handling, and auditable PreToolUse/Stop hooks wired directly to the existing KanbanMCPServer and SQLite database.",
+    "why_agent_over_workflow": "A fixed prompt chain suffices when a single card only needs triage or AC extraction (Module 1). An agent beats a fixed workflow when investigating multi-card failures, cross-checking standards, replanning when a tool fails or returns missing info, and delegating read-only analysis to subagents—while keeping deterministic scoring and human gates strictly in code."
+  }
+}
