@@ -234,7 +234,7 @@ class TestVideoFactory(unittest.TestCase):
             self.assertEqual(err_note.exception.status_code, 400)
 
             def failing_qc(project_dir, script, voice_meta, **kwargs):
-                return {
+                payload = {
                     "project_id": project_dir.name,
                     "passed": False,
                     "width": 720,
@@ -245,9 +245,11 @@ class TestVideoFactory(unittest.TestCase):
                     "duration_s": 10.0,
                     "voice_status": "silent_chosen",
                     "frames": [],
-                    "warnings": [],
+                    "warnings": ["Warn sk-warningsecret123456"],
                     "errors": ["Leak Bearer supersecret123456"],
                 }
+                (project_dir / "qc.json").write_text(json.dumps(payload), encoding="utf-8")
+                return payload
 
             with mock.patch("app.video_factory.synthesize_voice", side_effect=_fake_voice):
                 with mock.patch("app.video_factory.render_video", side_effect=_fake_render):
@@ -262,6 +264,13 @@ class TestVideoFactory(unittest.TestCase):
             self.assertFalse(proj["qc_passed"])
             self.assertNotIn("supersecret123456", proj["error_message"])
             self.assertIn("[REDACTED]", proj["error_message"])
+            self.assertNotIn("supersecret123456", json.dumps(proj["qc"]["errors"]))
+            self.assertIn("[REDACTED]", json.dumps(proj["qc"]["errors"]))
+            self.assertNotIn("sk-warningsecret123456", json.dumps(proj["qc"]["warnings"]))
+            self.assertIn("[REDACTED]", json.dumps(proj["qc"]["warnings"]))
+            disk_qc = (Path(tmp) / "projects" / vid / "qc.json").read_text(encoding="utf-8")
+            self.assertNotIn("supersecret123456", disk_qc)
+            self.assertNotIn("sk-warningsecret123456", disk_qc)
 
             with self.assertRaises(FactoryError) as approve_err:
                 factory.review_project(vid, "approve", "Hoang", "Force approve")
@@ -406,6 +415,53 @@ class TestVideoFactory(unittest.TestCase):
             with self.assertRaises(FactoryError) as err:
                 factory.get_project(vid)
             self.assertEqual(err.exception.status_code, 404)
+
+    def test_stale_disk_artifacts_blocked_on_qc_after_script_edit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            factory = self._build_factory(tmp)
+            vid = self._create_single(factory)
+
+            with mock.patch("app.video_factory.synthesize_voice", side_effect=_fake_voice):
+                with mock.patch("app.video_factory.render_video", side_effect=_fake_render):
+                    with mock.patch("app.video_factory.run_qc", side_effect=_fake_qc):
+                        first_job = factory.enqueue_run(vid, from_step="script", sync=True)
+            self.assertEqual(first_job["status"], "completed")
+
+            pdir = Path(tmp) / "projects" / vid
+            self.assertTrue((pdir / "audio" / "voice_meta.json").is_file())
+            self.assertTrue((pdir / "video.mp4").is_file())
+
+            edited_once = factory.update_script(vid, _script_payload(), actor="Hoang")
+            self.assertEqual(edited_once["status"], "rework")
+            # Editing again must preserve 'rework' instead of reverting to 'queued'
+            edited_twice = factory.update_script(vid, _script_payload(), actor="Hoang")
+            self.assertEqual(edited_twice["status"], "rework")
+
+            with mock.patch("app.video_factory.run_qc", side_effect=_fake_qc) as qc_mock:
+                stale_job = factory.enqueue_run(vid, from_step="qc", sync=True)
+            qc_mock.assert_not_called()
+            self.assertEqual(stale_job["status"], "failed")
+            proj = factory.get_project(vid)
+            self.assertEqual(proj["status"], "failed")
+            self.assertIsNone(proj["qc_passed"])
+
+    def test_mkdir_error_releases_lock_and_marks_failed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            factory = self._build_factory(tmp)
+            vid = self._create_single(factory)
+
+            with mock.patch.object(Path, "mkdir", side_effect=OSError("disk full")):
+                failed_job = factory.enqueue_run(vid, from_step="script", sync=True)
+
+            self.assertEqual(failed_job["status"], "failed")
+            self.assertIn("disk full", failed_job["error_message"])
+            self.assertEqual(factory.get_project(vid)["status"], "failed")
+
+            with mock.patch("app.video_factory.synthesize_voice", side_effect=_fake_voice):
+                with mock.patch("app.video_factory.render_video", side_effect=_fake_render):
+                    with mock.patch("app.video_factory.run_qc", side_effect=_fake_qc):
+                        retry = factory.enqueue_run(vid, from_step="script", sync=True)
+            self.assertEqual(retry["status"], "completed")
 
 
 if __name__ == "__main__":

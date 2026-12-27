@@ -20,7 +20,7 @@ from app.pipeline.render import render_video
 from app.pipeline.scenes import build_scenes
 from app.pipeline.script import generate_script, normalize_script, validate_script
 from app.pipeline.voice import synthesize_voice
-from app.secrets import scrub_text
+from app.secrets import scrub_secrets, scrub_text
 
 PROJECT_ID_RE = re.compile(r"\AVID-\d{3,}\Z")
 PIPELINE_STEPS = ("script", "scenes", "voice", "render", "qc")
@@ -347,7 +347,11 @@ class VideoFactory:
                 raise FactoryError("Kịch bản không hợp lệ: " + "; ".join(errors), status_code=400)
             normalized = normalize_script(script_data)
             now = _now()
-            new_status = "rework" if row["scenes_at"] or row["status"] in ("in_review", "approved", "failed") else "queued"
+            new_status = (
+                "rework"
+                if row["scenes_at"] or row["status"] in ("in_review", "approved", "failed", "rework")
+                else "queued"
+            )
             self.db.execute(
                 """
                 UPDATE projects
@@ -441,9 +445,9 @@ class VideoFactory:
     def _execute_job(self, job_id: str, project_id: str, from_step: str, lock: threading.Lock) -> None:
         start_idx = PIPELINE_STEPS.index(from_step)
         completed = list(PIPELINE_STEPS[:start_idx])
-        pdir = self._project_dir(project_id)
-        pdir.mkdir(parents=True, exist_ok=True)
         try:
+            pdir = self._project_dir(project_id)
+            pdir.mkdir(parents=True, exist_ok=True)
             self._invalidate_from(project_id, from_step)
             row = self.db.fetchone("SELECT * FROM projects WHERE id = ?", (project_id,))
             if row is None:
@@ -452,7 +456,7 @@ class VideoFactory:
             script = _load_json(row["script_json"])
             scenes = _load_json(row["scenes_json"])
             voice_meta = None
-            if start_idx > 2:
+            if start_idx > 2 and row["voiced_at"]:
                 voice_meta_path = pdir / "audio" / "voice_meta.json"
                 if voice_meta_path.is_file():
                     voice_meta = json.loads(voice_meta_path.read_text(encoding="utf-8"))
@@ -548,12 +552,28 @@ class VideoFactory:
                         (_now(), _now(), project_id),
                     )
                 elif step == "qc":
-                    if not script or not voice_meta:
-                        raise RuntimeError("Thiếu script/voice_meta trước bước QC.")
-                    qc = run_qc(pdir, script, voice_meta)
+                    qc_row = self.db.fetchone(
+                        "SELECT scenes_at, rendered_at FROM projects WHERE id = ?",
+                        (project_id,),
+                    )
+                    if (
+                        not script
+                        or not voice_meta
+                        or qc_row is None
+                        or not qc_row["scenes_at"]
+                        or not qc_row["rendered_at"]
+                    ):
+                        raise RuntimeError("Thiếu script/scenes/voice_meta/render hợp lệ trước bước QC.")
+                    raw_qc = run_qc(pdir, script, voice_meta)
+                    qc = scrub_secrets(raw_qc)
+                    if qc != raw_qc:
+                        (pdir / "qc.json").write_text(
+                            json.dumps(qc, ensure_ascii=False, indent=2),
+                            encoding="utf-8",
+                        )
                     passed_flag = 1 if qc["passed"] else 0
                     final_status = "in_review" if qc["passed"] else "failed"
-                    raw_err = "; ".join(qc["errors"]) or "QC không đạt."
+                    raw_err = "; ".join(str(item) for item in (qc.get("errors") or [])) or "QC không đạt."
                     err_msg = None if qc["passed"] else scrub_text(raw_err)
                     self.db.execute(
                         """
