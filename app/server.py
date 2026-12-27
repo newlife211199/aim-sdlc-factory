@@ -1,159 +1,299 @@
 #!/usr/bin/env python3
-"""AIM SDLC Factory — bảng Kanban SDLC thật, chạy bằng một lệnh.
-
-    python3 app/server.py            # http://127.0.0.1:8765
-    python3 app/server.py --port 9000
-
-Chỉ thư viện chuẩn Python, không cần cài thêm, chạy ngoại tuyến.
-"""
+"""Stdlib ThreadingHTTPServer for Mini Video Factory REST API, Range MP4 streaming, and Web UI."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import mimetypes
+import os
 import re
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, unquote, urlparse
 
-from factory import Factory, FactoryError
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-ROOT = Path(__file__).resolve().parents[1]
-STATIC = Path(__file__).resolve().parent / "static"
-factory = Factory(ROOT / "data" / "factory.db")
+from app.secrets import scrub_secrets  # noqa: E402
+from app.video_factory import FactoryError, VideoFactory  # noqa: E402
+
+STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
+_RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
+MAX_BODY_BYTES = 10 * 1024 * 1024
 
 
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
-        pass
+def _read_json_body(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
+    raw_length = handler.headers.get("Content-Length")
+    if raw_length is None or raw_length.strip() == "":
+        return {}
+    try:
+        length = int(raw_length.strip())
+    except ValueError as exc:
+        raise FactoryError("Header Content-Length không hợp lệ.", status_code=400) from exc
+    if length < 0:
+        raise FactoryError("Header Content-Length không hợp lệ.", status_code=400)
+    if length == 0:
+        return {}
+    if length > MAX_BODY_BYTES:
+        raise FactoryError("Body JSON quá lớn (tối đa 10 MB).", status_code=413)
+    raw = handler.rfile.read(length)
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+    except ValueError as exc:
+        raise FactoryError("Body JSON không hợp lệ.", status_code=400) from exc
+    if not isinstance(parsed, dict):
+        raise FactoryError("Body phải là JSON object.", status_code=400)
+    return parsed
 
-    def _send_json(self, payload: object, status: int = 200) -> None:
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
 
-    def _read_json(self) -> dict:
-        length = int(self.headers.get("Content-Length") or 0)
-        if not length:
-            return {}
-        data = json.loads(self.rfile.read(length).decode("utf-8"))
-        if not isinstance(data, dict):
-            raise FactoryError("Nội dung gửi lên phải là một JSON object.")
-        return data
+def _parse_int_query(query: dict[str, list[str]], key: str, default: int, *, minimum: int) -> int:
+    raw = query.get(key, [str(default)])[0]
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise FactoryError(f"Tham số '{key}' phải là số nguyên.", status_code=400) from exc
+    if value < minimum:
+        raise FactoryError(f"Tham số '{key}' phải >= {minimum}.", status_code=400)
+    return value
 
-    def do_GET(self) -> None:
+
+def _send_json(handler: BaseHTTPRequestHandler, status: int, payload: Any) -> None:
+    body = json.dumps(scrub_secrets(payload), ensure_ascii=False).encode("utf-8")
+    handler.send_response(status)
+    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Length", str(len(body)))
+    handler.send_header("Cache-Control", "no-store")
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
+def _send_416(handler: BaseHTTPRequestHandler, size: int) -> None:
+    handler.send_response(416)
+    handler.send_header("Content-Range", f"bytes */{size}")
+    handler.send_header("Content-Length", "0")
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.end_headers()
+
+
+def _send_file_with_range(handler: BaseHTTPRequestHandler, path: Path) -> None:
+    size = path.stat().st_size
+    ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    range_header = handler.headers.get("Range")
+    if range_header:
+        match = _RANGE_RE.match(range_header.strip())
+        if size == 0 or not match:
+            _send_416(handler, size)
+            return
+        start_s, end_s = match.groups()
+        if not start_s and not end_s:
+            _send_416(handler, size)
+            return
+        if not start_s:
+            suffix = int(end_s)
+            if suffix <= 0:
+                _send_416(handler, size)
+                return
+            start = max(0, size - suffix)
+            end = size - 1
+        elif not end_s:
+            start = int(start_s)
+            end = size - 1
+        else:
+            start = int(start_s)
+            end = int(end_s)
+        if start >= size or end < start:
+            _send_416(handler, size)
+            return
+        end = min(end, size - 1)
+        length = end - start + 1
+        handler.send_response(206)
+        handler.send_header("Content-Type", ctype)
+        handler.send_header("Accept-Ranges", "bytes")
+        handler.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        handler.send_header("Content-Length", str(length))
+        handler.send_header("X-Content-Type-Options", "nosniff")
+        handler.end_headers()
         try:
-            if self.path in ("/", "/index.html"):
-                body = (STATIC / "index.html").read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-            elif self.path == "/api/state":
-                self._send_json(factory.state())
-            elif self.path == "/api/health":
-                self._send_json({"ok": True})
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)/ac-prompt", self.path):
-                self._send_json(factory.ac_prompt(match.group(1)))
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)", self.path):
-                self._send_json(factory.get(match.group(1)))
-            else:
-                self._send_json({"error": "Không tìm thấy đường dẫn."}, 404)
-        except FactoryError as exc:
-            self._send_json({"error": str(exc), "errors": exc.errors}, 400)
+            with path.open("rb") as fh:
+                fh.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = fh.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    handler.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        return
 
-    def do_POST(self) -> None:
-        try:
-            if self.path == "/api/requests":
-                self._send_json(factory.create(self._read_json()), 201)
-            elif self.path == "/api/reset":
-                self._read_json()
-                self._send_json(factory.reset())
-            elif self.path == "/api/sample-data/delete":
-                self._read_json()
-                self._send_json(factory.delete_sample_data())
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)/move", self.path):
-                data = self._read_json()
-                self._send_json(
-                    factory.move(match.group(1), str(data.get("station") or ""))
-                )
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)/advance", self.path):
-                self._read_json()
-                self._send_json(factory.advance(match.group(1)))
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)/approve", self.path):
-                data = self._read_json()
-                self._send_json(
-                    factory.approve(
-                        match.group(1),
-                        str(data.get("approver") or ""),
-                        str(data.get("note") or ""),
+    handler.send_response(200)
+    handler.send_header("Content-Type", ctype)
+    handler.send_header("Accept-Ranges", "bytes")
+    handler.send_header("Content-Length", str(size))
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.end_headers()
+    try:
+        with path.open("rb") as fh:
+            while True:
+                chunk = fh.read(65536)
+                if not chunk:
+                    break
+                handler.wfile.write(chunk)
+    except (BrokenPipeError, ConnectionResetError):
+        return
+
+
+def create_server(host: str, port: int, factory: VideoFactory) -> ThreadingHTTPServer:
+    """Build a ThreadingHTTPServer bound to the given VideoFactory instance."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            return
+
+        def _handle_error(self, exc: FactoryError) -> None:
+            _send_json(self, exc.status_code, {"error": str(exc)})
+
+        def do_GET(self) -> None:  # noqa: N802
+            parsed = urlparse(self.path)
+            path = parsed.path
+            query = parse_qs(parsed.query)
+            try:
+                if path in ("/", "/index.html"):
+                    html = STATIC_INDEX.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(html)))
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.end_headers()
+                    self.wfile.write(html)
+                    return
+                if path == "/api/health":
+                    _send_json(self, 200, factory.health())
+                    return
+                if path == "/api/batches":
+                    _send_json(self, 200, {"batches": factory.list_batches()})
+                    return
+                if path == "/api/projects":
+                    limit = _parse_int_query(query, "limit", 50, minimum=1)
+                    offset = _parse_int_query(query, "offset", 0, minimum=0)
+                    items = factory.list_projects(
+                        batch_id=query.get("batch_id", [None])[0],
+                        status=query.get("status", [None])[0],
+                        limit=limit,
+                        offset=offset,
                     )
-                )
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)/reject", self.path):
-                data = self._read_json()
-                self._send_json(
-                    factory.reject(
-                        match.group(1),
-                        str(data.get("approver") or ""),
-                        str(data.get("note") or ""),
+                    _send_json(self, 200, {"projects": items})
+                    return
+                m_proj = re.fullmatch(r"/api/projects/([^/]+)", path)
+                if m_proj:
+                    _send_json(self, 200, factory.get_project(unquote(m_proj.group(1))))
+                    return
+                m_job = re.fullmatch(r"/api/jobs/([^/]+)", path)
+                if m_job:
+                    _send_json(self, 200, factory.get_job(unquote(m_job.group(1))))
+                    return
+                m_file = re.fullmatch(r"/files/([^/]+)/(.+)", path)
+                if m_file:
+                    target = factory.resolve_project_file(
+                        unquote(m_file.group(1)),
+                        unquote(m_file.group(2)),
                     )
-                )
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)/spec-draft", self.path):
-                self._read_json()
-                self._send_json(factory.spec_draft(match.group(1)))
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)/ac-json", self.path):
-                self._send_json(factory.save_ac_json(match.group(1), self._read_json()))
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)/build", self.path):
-                self._send_json(factory.record_build(match.group(1), self._read_json()))
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)/test-result", self.path):
-                self._send_json(factory.record_test(match.group(1), self._read_json()))
-            elif match := re.fullmatch(r"/api/requests/([\w-]+)/review", self.path):
-                self._send_json(factory.record_review(match.group(1), self._read_json()))
-            else:
-                self._send_json({"error": "Không tìm thấy đường dẫn."}, 404)
-        except FactoryError as exc:
-            self._send_json({"error": str(exc), "errors": exc.errors}, 400)
-        except json.JSONDecodeError as exc:
-            self._send_json({"error": f"JSON không hợp lệ: {exc.msg}."}, 400)
+                    _send_file_with_range(self, target)
+                    return
+                _send_json(self, 404, {"error": "Không tìm thấy endpoint."})
+            except FactoryError as exc:
+                self._handle_error(exc)
 
-    def do_PUT(self) -> None:
-        try:
-            if match := re.fullmatch(r"/api/requests/([\w-]+)", self.path):
-                self._send_json(factory.update(match.group(1), self._read_json()))
-            else:
-                self._send_json({"error": "Không tìm thấy đường dẫn."}, 404)
-        except FactoryError as exc:
-            self._send_json({"error": str(exc), "errors": exc.errors}, 400)
-        except json.JSONDecodeError as exc:
-            self._send_json({"error": f"JSON không hợp lệ: {exc.msg}."}, 400)
+        def do_POST(self) -> None:  # noqa: N802
+            path = urlparse(self.path).path
+            try:
+                body = _read_json_body(self)
+                if path == "/api/batches":
+                    res = factory.create_batch(
+                        body,
+                        auto_run=bool(body.get("auto_run", False)),
+                    )
+                    _send_json(self, 201, res)
+                    return
+                m_run = re.fullmatch(r"/api/projects/([^/]+)/run", path)
+                if m_run:
+                    job = factory.enqueue_run(
+                        unquote(m_run.group(1)),
+                        from_step=str(body.get("from_step") or "script"),
+                    )
+                    _send_json(self, 202, job)
+                    return
+                m_rev = re.fullmatch(r"/api/projects/([^/]+)/review", path)
+                if m_rev:
+                    updated = factory.review_project(
+                        unquote(m_rev.group(1)),
+                        decision=str(body.get("decision") or ""),
+                        reviewer=str(body.get("reviewer") or ""),
+                        note=str(body.get("note") or ""),
+                    )
+                    _send_json(self, 200, updated)
+                    return
+                _send_json(self, 404, {"error": "Không tìm thấy endpoint."})
+            except FactoryError as exc:
+                self._handle_error(exc)
 
-    def do_DELETE(self) -> None:
-        try:
-            if match := re.fullmatch(r"/api/requests/([\w-]+)", self.path):
-                factory.delete(match.group(1))
-                self._send_json({"deleted": match.group(1)})
-            else:
-                self._send_json({"error": "Không tìm thấy đường dẫn."}, 404)
-        except FactoryError as exc:
-            self._send_json({"error": str(exc), "errors": exc.errors}, 400)
+        def do_PUT(self) -> None:  # noqa: N802
+            path = urlparse(self.path).path
+            try:
+                body = _read_json_body(self)
+                m_script = re.fullmatch(r"/api/projects/([^/]+)/script", path)
+                if m_script:
+                    updated = factory.update_script(unquote(m_script.group(1)), body)
+                    _send_json(self, 200, updated)
+                    return
+                _send_json(self, 404, {"error": "Không tìm thấy endpoint."})
+            except FactoryError as exc:
+                self._handle_error(exc)
+
+        def do_DELETE(self) -> None:  # noqa: N802
+            path = urlparse(self.path).path
+            try:
+                m_proj = re.fullmatch(r"/api/projects/([^/]+)", path)
+                if m_proj:
+                    _send_json(self, 200, factory.delete_project(unquote(m_proj.group(1))))
+                    return
+                _send_json(self, 404, {"error": "Không tìm thấy endpoint."})
+            except FactoryError as exc:
+                self._handle_error(exc)
+
+    return ThreadingHTTPServer((host, port), Handler)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--host", default="127.0.0.1")
-    args = parser.parse_args()
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"AIM SDLC Factory đang chạy tại http://{args.host}:{args.port}")
-    print("Nhấn Ctrl+C để dừng.")
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Mini Video Factory HTTP server")
+    parser.add_argument("--host", default=os.environ.get("VIDEO_FACTORY_HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("VIDEO_FACTORY_PORT", "8765")))
+    parser.add_argument(
+        "--data-dir",
+        default=os.environ.get("VIDEO_FACTORY_DATA_DIR", str(REPO_ROOT / "data")),
+    )
+    args = parser.parse_args(argv)
+    data_dir = Path(args.data_dir)
+    factory = VideoFactory(
+        db_path=data_dir / "video_factory.db",
+        projects_dir=data_dir / "projects",
+    )
+    server = create_server(args.host, args.port, factory)
+    print(f"Mini Video Factory running at http://{args.host}:{args.port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        pass
+        print("\nShutting down...")
+    finally:
+        server.server_close()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
