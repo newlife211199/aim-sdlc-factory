@@ -93,6 +93,8 @@ python3 skills/request-triage/scripts/triage.py \
 - `submissions/s05/` — gói bài S05: runtime, `allowed-tools` tối thiểu, `--allowed-dir`, mã thoát `0`/`2`/`3` và 12 probe xác minh.
 - `submissions/s06/` — gói bài S06: quy trình checklist, vòng lặp `Validate → Fix → Re-validate` giới hạn và log chạy thật có sửa lỗi.
 - `submissions/s07/` — gói bài S07: sở hữu, SemVer `1.3.0`, changelog, chính sách deprecation/sunset, `CODEOWNERS`, PR template và CI.
+- `mcp_server/` — MCP server JSON-RPC 2.0 `stdio` (Module 2): 6 tool strict schema, `resources`, `prompts`, phân quyền `allow`/`ask`/`deny`, secret scrubbing, idempotency và loop guard.
+- `submissions/t01/`, `t02/`, `t03/` — bằng chứng Module 2 (đánh giá chọn tool 20 prompt, kiến trúc & stdio trace, threat model & log từ chối quyền).
 - `skills/request-triage/` — Skill triage của Module 1.
 - `evals/module1/` — bộ case và rubric đánh giá prompt/Skill của Module 1.
 - `data/seed/` — 6 thẻ dữ liệu mẫu và chuẩn kỹ thuật của bảng.

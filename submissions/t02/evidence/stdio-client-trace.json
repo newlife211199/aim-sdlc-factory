@@ -1,0 +1,76 @@
+{
+  "initialize": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "protocolVersion": "2024-11-05",
+      "capabilities": {
+        "tools": {
+          "listChanged": false
+        },
+        "resources": {
+          "subscribe": false,
+          "listChanged": false
+        },
+        "prompts": {
+          "listChanged": false
+        }
+      },
+      "serverInfo": {
+        "name": "aim-sdlc-factory-mcp",
+        "version": "1.0.0"
+      },
+      "instructions": "Kanban SDLC Factory MCP server. Deterministic triage owns scoring and gates; human approval gates cannot be bypassed."
+    }
+  },
+  "tools_count": 6,
+  "tool_names": [
+    "triage_request",
+    "get_request",
+    "list_requests",
+    "search_standards",
+    "move_request",
+    "delete_request"
+  ],
+  "resources": [
+    "aim://board/state",
+    "aim://standards/all",
+    "aim://requests/REQ-001",
+    "aim://requests/REQ-002",
+    "aim://requests/REQ-003",
+    "aim://requests/REQ-004",
+    "aim://requests/REQ-005",
+    "aim://requests/REQ-006"
+  ],
+  "prompts": [
+    "triage-card",
+    "p01-extract-ac"
+  ],
+  "resource_read_standards_preview": "# Chuẩn kỹ thuật của bảng\n\nChuẩn áp dụng cho mọi thẻ trên bảng; đồng thời là nguồn RAG của Module 3.\n\n## SPEC-01 — Yêu cầu đủ điều kiện viết spec\n\nMột yêu cầu phải nêu rõ vấn đề, giá trị cho người dùng, ít nhất hai tiêu ",
+  "prompt_get_triage_card": {
+    "description": "Deterministic triage workflow for REQ-003",
+    "messages": [
+      {
+        "role": "user",
+        "content": {
+          "type": "text",
+          "text": "Inspect REQ-003 ('Đổi luồng đăng nhập và thanh toán') using get_request and triage_request, follow the returned gate verbatim, and never override a human gate."
+        }
+      }
+    ]
+  },
+  "parallel_tool_results": [
+    {
+      "type": "tool_result",
+      "tool_use_id": "toolu_01",
+      "is_error": false,
+      "content": "{\n  \"total\": 6,\n  \"offset\": 0,\n  \"limit\": 3,\n  \"has_more\": true,\n  \"items\": [\n    {\n      \"id\": \"REQ-001\",\n      \"title\": \"Thêm bộ lọc trạng thái cho danh sách công việc\",\n      \"type\": \"feature\",\n      \"station\": \"build\",\n      \"decision\": \"ready-for-spec\",\n      \"gate\": \"auto\",\n      \"risk_score\": 20\n    },\n    {\n      \"id\": \"REQ-002\",\n      \"title\": \"Làm hệ thống nhanh hơn\",\n      \"type\": \"feature\",\n      \"station\": \"intake\",\n      \"decision\": \"needs-info\",\n      \"gate\": \"human\",\n      \"risk_score\": 35\n    },\n    {\n      \"id\": \"REQ-003\",\n      \"title\": \"Đổi luồng đăng nhập và thanh toán\",\n      \"type\": \"feature\",\n      \"station\": \"spec\",\n      \"decision\": \"spec-review\",\n      \"gate\": \"human\",\n      \"risk_score\": 100\n    }\n  ]\n}"
+    },
+    {
+      "type": "tool_result",
+      "tool_use_id": "toolu_02",
+      "is_error": false,
+      "content": "{\n  \"query\": \"GATE-01\",\n  \"total_matches\": 1,\n  \"matches\": [\n    {\n      \"heading\": \"GATE-01 — Cổng người bắt buộc\",\n      \"score\": 1,\n      \"excerpt\": \"Thay đổi liên quan xác thực, thanh toán, phân quyền, migration, xóa dữ liệu\\nhoặc production phải có người duyệt spec trước khi build và người duyệt\\ntrước khi release. Model không được tự bỏ qua cổng này.\",\n      \"source\": \"data/seed/standards.md\"\n    }\n  ]\n}"
+    }
+  ]
+}

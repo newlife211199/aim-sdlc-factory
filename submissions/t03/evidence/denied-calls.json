@@ -1,0 +1,41 @@
+{
+  "delete_denied": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"error\": \"Permission denied: role 'reader' cannot invoke 'delete_request' (least-privilege policy).\",\n  \"code\": \"permission_deny\",\n  \"role\": \"reader\",\n  \"retryable\": false\n}"
+        }
+      ],
+      "isError": true
+    }
+  },
+  "move_ask_blocked": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"error\": \"Approval required: role 'reader' must obtain explicit human approval before calling 'move_request'.\",\n  \"code\": \"permission_ask\",\n  \"role\": \"reader\",\n  \"retryable\": false\n}"
+        }
+      ],
+      "isError": true
+    }
+  },
+  "secret_scrubbed_search": {
+    "jsonrpc": "2.0",
+    "id": 14,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"query\": \"REL-01 [REDACTED]\",\n  \"total_matches\": 1,\n  \"matches\": [\n    {\n      \"heading\": \"REL-01 — Rollback\",\n      \"score\": 1,\n      \"excerpt\": \"Thay đổi rủi ro cao phải kèm kế hoạch rollback và điều kiện kích hoạt\\nrollback trước khi release.\",\n      \"source\": \"data/seed/standards.md\"\n    }\n  ]\n}"
+        }
+      ],
+      "isError": false
+    }
+  }
+}

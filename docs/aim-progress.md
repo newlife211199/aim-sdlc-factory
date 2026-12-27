@@ -23,13 +23,20 @@ P01, P02, P03, S01) và S03 đã nộp chờ chấm.
 Trang không có S02. Mỗi step chỉ điền/nộp lên web AIM sau khi Hoang
 duyệt step đó.
 
-## Module 2–6
+## Module 2 — Tool & MCP *(chưa mở trên trang AIM — đã dựng sẵn trong repo)*
 
-Chưa mở trên trang. Module 2 Tool & MCP (T01–T03), Module 3 Agent
-(A01–A08, M01–M03, O01–O03), Module 4 Workflow & RAG (W01–W03,
-H01–H02, R01–R02), Module 5 Mock Project (chốt đề bài, chạy local,
-demo & interview 1:1), Module 6 L3+ không còn checkpoint. Kế hoạch
-từng lớp nằm ở `docs/aim-roadmap.md`.
+| Checkpoint | Artifact | Trạng thái |
+|---|---|---|
+| T01 Tool schemas | `mcp_server/schemas.py` (6 tool strict JSON Schema, pagination, `idempotency_key` cho ghi, `tool_choice: "auto"`), `submissions/t01/` (`valid-and-error-calls.json`, `tool-selection-cases.json` 20 prompt EN/VI, `evaluate_selection.py` **20/20** chọn đúng & **17/17** tham số hợp lệ, `tests/test_selection.py` 2 test, `results.md`) | Sẵn sàng trong repo 26/12 (chờ Module 2 mở trên AIM) |
+| T02 MCP architecture | `mcp_server/server.py` (JSON-RPC 2.0 `stdio`, `tools` + `resources` + `prompts`, tích hợp thật `app/factory.py` + `triage.py` + `standards.md`), `mcp_server/client.py` (hỗ trợ batch song song khớp `tool_use_id`), `mcp_server/tests/test_mcp.py` (5 test), `submissions/t02/` (`architecture.md`, `evidence/stdio-client-trace.json`) | Sẵn sàng trong repo 26/12 (chờ Module 2 mở trên AIM) |
+| T03 MCP permissions | `mcp_server/policies/permissions.json` (`allow`/`ask`/`deny` cho `reader`/`operator`, OAuth 2.1 + audience binding + cấm token passthrough), `mcp_server/permissions.py` (authorization fail-closed, `scrub_secrets`, `IdempotencyStore`, `LoopGuard`), `submissions/t03/` (`threat-model.md`, `evidence/denied-calls.json`, `evidence/denied-and-scrubbed-trace.jsonl` 0 secret leak, `results.md`) | Sẵn sàng trong repo 26/12 (chờ Module 2 mở trên AIM) |
+
+## Module 3–6
+
+Chưa mở trên trang. Module 3 Agent (A01–A08, M01–M03, O01–O03), Module 4
+Workflow & RAG (W01–W03, H01–H02, R01–R02), Module 5 Mock Project (chốt
+đề bài, chạy local, demo & interview 1:1), Module 6 L3+ không còn
+checkpoint. Kế hoạch từng lớp nằm ở `docs/aim-roadmap.md`.
 
 ## Sản phẩm lõi
 

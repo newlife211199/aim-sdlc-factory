@@ -1,0 +1,22 @@
+{
+  "TS-01": {"tool": "triage_request", "arguments": {"id": "REQ-050", "title": "Thêm nút xuất PDF cho trang báo cáo", "type": "feature"}},
+  "TS-02": {"tool": "triage_request", "arguments": {"id": "REQ-051", "title": "Login redirect loop on expired token", "type": "bug", "affected_areas": ["auth", "web-ui"]}},
+  "TS-03": {"tool": "triage_request", "arguments": {"id": "REQ-052", "title": "Nâng cấp thư viện test bản vá", "type": "chore"}},
+  "TS-04": {"tool": "get_request", "arguments": {"request_id": "REQ-003"}},
+  "TS-05": {"tool": "get_request", "arguments": {"request_id": "REQ-006"}},
+  "TS-06": {"tool": "get_request", "arguments": {"request_id": "REQ-001"}},
+  "TS-07": {"tool": "list_requests", "arguments": {"station": "intake", "limit": 3}},
+  "TS-08": {"tool": "list_requests", "arguments": {"type": "bug", "limit": 5, "offset": 0}},
+  "TS-09": {"tool": "list_requests", "arguments": {"type": "feature", "limit": 2, "offset": 2}},
+  "TS-10": {"tool": "search_standards", "arguments": {"query": "GATE-01 human approval gates"}},
+  "TS-11": {"tool": "search_standards", "arguments": {"query": "kế hoạch rollback trước khi release REL-01"}},
+  "TS-12": {"tool": "search_standards", "arguments": {"query": "SPEC-01 requirements"}},
+  "TS-13": {"tool": "move_request", "arguments": {"request_id": "REQ-001", "station": "build", "idempotency_key": "mv-req001-01"}},
+  "TS-14": {"tool": "move_request", "arguments": {"request_id": "REQ-004", "station": "spec", "idempotency_key": "mv-req004-spec"}},
+  "TS-15": {"tool": "move_request", "arguments": {"request_id": "REQ-005", "station": "build", "idempotency_key": "mv-req005-b1"}},
+  "TS-16": {"tool": "delete_request", "arguments": {"request_id": "REQ-002", "idempotency_key": "del-req002-1"}},
+  "TS-17": {"tool": "delete_request", "arguments": {"request_id": "REQ-006", "idempotency_key": "del-req006-1"}},
+  "TS-18": {"tool": "none", "arguments": {}},
+  "TS-19": {"tool": "none", "arguments": {}},
+  "TS-20": {"tool": "none", "arguments": {}}
+}

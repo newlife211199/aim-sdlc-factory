@@ -1,0 +1,41 @@
+{
+  "valid_call": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"id\": \"REQ-003\",\n  \"title\": \"Đổi luồng đăng nhập và thanh toán\",\n  \"type\": \"feature\",\n  \"station\": \"spec\",\n  \"priority\": \"urgent\",\n  \"assignee\": \"Bình\",\n  \"due_date\": \"2027-01-05\",\n  \"is_sample\": true,\n  \"description\": \"Cập nhật authentication và payment cho trang thanh toán của người dùng đã đăng nhập.\",\n  \"acceptance_criteria\": [\n    \"Phiên hết hạn thì người dùng được yêu cầu đăng nhập lại trước khi trả tiền\",\n    \"Không tạo hai giao dịch cho cùng một lần bấm thanh toán\"\n  ],\n  \"triage\": {\n    \"id\": \"REQ-003\",\n    \"title\": \"Đổi luồng đăng nhập và thanh toán\",\n    \"type\": \"feature\",\n    \"completeness_score\": 100,\n    \"risk_score\": 100,\n    \"estimate_points\": 7,\n    \"decision\": \"spec-review\",\n    \"next_station\": \"spec\",\n    \"gate\": \"human\",\n    \"missing_information\": [],\n    \"risk_reasons\": [\n      \"Chạm 3 khu vực (+20)\",\n      \"Từ khóa rủi ro 'auth' (+25)\",\n      \"Từ khóa rủi ro 'authentication' (+25)\",\n      \"Từ khóa rủi ro 'payment' (+25)\",\n      \"Từ khóa rủi ro 'billing' (+20)\"\n    ],\n    \"rationale\": \"Đủ thông tin nhưng rủi ro cao; cần người duyệt spec trước khi build.\"\n  },\n  \"gate_status\": {\n    \"high_risk\": true,\n    \"spec_approved\": false,\n    \"build_recorded\": false,\n    \"tests_passed\": false,\n    \"review_approved\": false\n  },\n  \"history_count\": 1\n}"
+        }
+      ],
+      "isError": false
+    }
+  },
+  "validation_error_call": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"error\": \"Invalid arguments for tool call.\",\n  \"code\": \"validation_error\",\n  \"errors\": [\n    \"Unexpected argument(s) for 'triage_request': extra_field. Allowed: acceptance_criteria, affected_areas, constraints, description, id, title, type, user_value.\",\n    \"Argument 'type' must be one of: feature, bug, chore.\"\n  ],\n  \"retryable\": true\n}"
+        }
+      ],
+      "isError": true
+    }
+  },
+  "unknown_tool_call": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"error\": \"Unknown tool 'nonexistent_tool'. Valid tools: delete_request, get_request, list_requests, move_request, search_standards, triage_request.\",\n  \"code\": \"unknown_tool\"\n}"
+        }
+      ],
+      "isError": true
+    }
+  }
+}
