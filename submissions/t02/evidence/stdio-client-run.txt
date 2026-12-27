@@ -1,0 +1,19 @@
+$ MCPStdioClient -> python3 mcp_server/server.py --role reader   # 2026-12-27T14:37:49+07:00
+python: 3.9.6 | transport: stdio (JSON-RPC 2.0) | role: reader
+
+[1] initialize -> OK
+    server=aim-sdlc-factory-mcp v1.0.0 protocol=2024-11-05 capabilities=['prompts', 'resources', 'tools']
+[2] tools/list -> 6 tools
+    triage_request, get_request, list_requests, search_standards, move_request, delete_request
+[3] resources/list -> 8 resources
+    aim://board/state, aim://standards/all, aim://requests/{REQ-001..REQ-006}
+    resources/read aim://board/state -> mimeType=application/json stations=8 total_requests=6
+[4] prompts/list -> 2 prompts
+    triage-card, p01-extract-ac
+    prompts/get triage-card(REQ-003) -> messages=1
+[5] execute_tool_uses (parallel batch) -> 3 tool_result blocks
+    toolu_01 is_error=false -> id=REQ-003 station=spec type=feature title="Đổi luồng đăng nhập và thanh toán"
+    toolu_02 is_error=true -> code=validation_error retryable=true msg="Argument 'type' must be one of: feature, bug, chore."
+    toolu_03 is_error=true -> code=permission_deny retryable=false msg="Permission denied: role 'reader' cannot invoke 'delete_request' (least-privilege policy)."
+
+[trace] JSONL entries recorded: 7 | exit=0
