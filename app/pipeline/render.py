@@ -81,10 +81,10 @@ def _render_card_segment(
     filters = [
         f"drawbox=x=0:y=0:w=iw:h=16:color=0x{accent}:t=fill",
         f"drawbox=x=0:y=ih-18:w='iw*min(1,t/{max(duration_s, 0.1):.2f})':h=18:color=0x{accent}:t=fill",
-        f"drawtext=fontfile='{font_esc}':textfile='{_ff_escape_path(label_file)}':fontcolor=0x{accent}:fontsize=36:x=84:y=160",
-        f"drawtext=fontfile='{font_esc}':textfile='{_ff_escape_path(title_file)}':fontcolor=0x{ink}:fontsize=68:line_spacing=16:x=84:y=560",
+        f"drawtext=fontfile='{font_esc}':textfile='{_ff_escape_path(label_file)}':expansion=none:fontcolor=0x{accent}:fontsize=36:x=84:y=160",
+        f"drawtext=fontfile='{font_esc}':textfile='{_ff_escape_path(title_file)}':expansion=none:fontcolor=0x{ink}:fontsize=68:line_spacing=16:x=84:y=560",
         f"drawbox=x=84:y=1080:w=160:h=8:color=0x{accent}:t=fill",
-        f"drawtext=fontfile='{font_esc}':textfile='{_ff_escape_path(caption_file)}':fontcolor=0x{ink}:fontsize=44:line_spacing=12:x=84:y=1140",
+        f"drawtext=fontfile='{font_esc}':textfile='{_ff_escape_path(caption_file)}':expansion=none:fontcolor=0x{ink}:fontsize=44:line_spacing=12:x=84:y=1140",
     ]
     _run_ffmpeg(
         [
@@ -193,13 +193,17 @@ def render_video(
     progress_cb: Callable[[int, int, str], None] | None = None,
 ) -> dict[str, Any]:
     """Render all scene segments, concatenate to video.mp4, and extract midpoint PNG frames."""
+    render_mode = str(scenes.get("render_mode") or "card")
+    if render_mode not in ("card", "svg"):
+        raise ValueError(f"render_mode không hợp lệ: {render_mode}")
     ffmpeg = ffmpeg_bin or find_binary("ffmpeg", "FFMPEG_BIN")
     if not ffmpeg:
         raise RuntimeError("Thiếu ffmpeg. Cài bằng `brew install ffmpeg` hoặc `apt install ffmpeg`.")
-    render_mode = str(scenes.get("render_mode") or "card")
-    font = font_path or find_vietnamese_font()
-    if render_mode == "card" and not font:
-        raise RuntimeError("Không tìm thấy font tiếng Việt. Đặt biến môi trường FONT_PATH.")
+    font: str | None = None
+    if render_mode == "card":
+        font = font_path or find_vietnamese_font()
+        if not font:
+            raise RuntimeError("Không tìm thấy font tiếng Việt. Đặt biến môi trường FONT_PATH.")
 
     out_dir.mkdir(parents=True, exist_ok=True)
     frames_dir = out_dir / "frames"

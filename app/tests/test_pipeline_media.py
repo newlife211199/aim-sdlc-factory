@@ -13,11 +13,17 @@ from app.pipeline.render import (
     _concat_quote_path,
     _ff_escape_path,
     _render_svg_segment,
+    _run_ffmpeg,
     _strict_url_fetcher,
     render_video,
 )
 from app.pipeline.scenes import build_card_scenes
-from app.pipeline.voice import estimate_duration_s, synthesize_voice
+from app.pipeline.voice import (
+    _create_silent_mp3,
+    estimate_duration_s,
+    probe_duration_s,
+    synthesize_voice,
+)
 
 
 def _short_script() -> dict:
@@ -120,8 +126,10 @@ class TestPipelineMedia(unittest.TestCase):
             fake_cairosvg = mock.MagicMock()
             with mock.patch.dict("sys.modules", {"cairosvg": fake_cairosvg}):
                 with mock.patch("app.pipeline.render.subprocess.run") as mock_run:
+                    # Secret straddles the -400 char stderr tail boundary so slice-before-scrub would leak the suffix.
+                    stderr_payload = "err Bearer supersecret12345 " + ("x" * 384)
                     mock_run.return_value = subprocess.CompletedProcess(
-                        ["ffmpeg"], 1, "", "err Bearer supersecret12345"
+                        ["ffmpeg"], 1, "", stderr_payload
                     )
                     with self.assertRaises(RuntimeError) as ctx:
                         _render_svg_segment(
@@ -139,9 +147,37 @@ class TestPipelineMedia(unittest.TestCase):
             self.assertIs(kwargs["unsafe"], False)
             self.assertIs(kwargs["url_fetcher"], _strict_url_fetcher)
 
+    def test_unknown_render_mode_raises_value_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                render_video(
+                    _short_script(),
+                    {"render_mode": "invalid_mode", "scenes": []},
+                    {"segments": []},
+                    Path(tmp),
+                    ffmpeg_bin="/usr/bin/ffmpeg",
+                )
+
     def test_subprocess_timeout_raises_clean_runtime_error_and_qc_records_timeout(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project_dir = Path(tmp)
+            with mock.patch(
+                "app.pipeline.render.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["ffmpeg"], 12),
+            ):
+                with self.assertRaises(RuntimeError) as render_ctx:
+                    _run_ffmpeg(["/usr/bin/ffmpeg", "-version"], timeout_s=12)
+                self.assertIn("12s", str(render_ctx.exception))
+
+            with mock.patch(
+                "app.pipeline.voice.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["ffprobe"], 30),
+            ):
+                with self.assertRaises(RuntimeError):
+                    probe_duration_s(project_dir / "a.mp3", "/usr/bin/ffprobe")
+                with self.assertRaises(RuntimeError):
+                    _create_silent_mp3(project_dir / "a.mp3", 2.5, "/usr/bin/ffmpeg")
+
             (project_dir / "video.mp4").write_bytes(b"fake")
             (project_dir / "frames").mkdir()
             with mock.patch(
