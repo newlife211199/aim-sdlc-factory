@@ -537,7 +537,9 @@ def run_o01_to_o03() -> dict[str, Any]:
         {"ok": True, "data": "recovered"},
     ])
     transient_res = call_with_retry(lambda: next(seq_calls), breaker=cb, retry_budget=rb, max_retries=2, retry_after=1.5)
-    perm_res = call_with_retry(lambda: {"ok": False, "error_code": "403"}, breaker=cb, retry_budget=rb, max_retries=2)
+    # Use fresh closed breaker for permanent 403 check so it proves 1 attempt / no retry (XREF-003)
+    perm_cb = CircuitBreaker(failure_threshold=2, recovery_timeout_seconds=30.0)
+    perm_res = call_with_retry(lambda: {"ok": False, "error_code": "403"}, breaker=perm_cb, retry_budget=rb, max_retries=2)
     no_idem_write = call_with_retry(lambda: {"ok": True}, breaker=cb, retry_budget=rb, is_write=True)
     degraded = orch.run(
         [

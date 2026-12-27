@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import math
 import sys
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -30,56 +31,75 @@ def classify_error_code(code: str) -> str:
 
 @dataclass
 class CircuitBreaker:
-    """Prevents cascading retries against a failing worker/tool (O02)."""
+    """Thread-safe circuit breaker preventing cascading retries against a failing worker/tool (O02)."""
 
     failure_threshold: int = 2
     recovery_timeout_seconds: float = 30.0
     state: str = "closed"  # closed | open | half-open
     failure_count: int = 0
     opened_at: float | None = None
+    _half_open_in_flight: bool = field(default=False, init=False, repr=False)
+    _lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
 
     def allow(self, now: float | None = None) -> bool:
         ts = time.monotonic() if now is None else now
-        if self.state == "closed":
-            return True
-        if self.state == "open":
-            if self.opened_at is not None and (ts - self.opened_at) >= self.recovery_timeout_seconds:
-                self.state = "half-open"
+        with self._lock:
+            if self.state == "closed":
                 return True
-            return False
-        return True  # half-open permits one probe
+            if self.state == "open":
+                if self.opened_at is not None and (ts - self.opened_at) >= self.recovery_timeout_seconds:
+                    self.state = "half-open"
+                    self._half_open_in_flight = True
+                    return True
+                return False
+            if self._half_open_in_flight:
+                return False
+            self._half_open_in_flight = True
+            return True
 
     def record_success(self) -> None:
-        self.state = "closed"
-        self.failure_count = 0
-        self.opened_at = None
+        with self._lock:
+            self.state = "closed"
+            self.failure_count = 0
+            self.opened_at = None
+            self._half_open_in_flight = False
 
     def record_failure(self, now: float | None = None) -> None:
         ts = time.monotonic() if now is None else now
-        self.failure_count += 1
-        if self.state == "half-open" or self.failure_count >= self.failure_threshold:
-            self.state = "open"
-            self.opened_at = ts
+        with self._lock:
+            self.failure_count += 1
+            self._half_open_in_flight = False
+            if self.state == "half-open" or self.failure_count >= self.failure_threshold:
+                self.state = "open"
+                self.opened_at = ts
+
+    def release_probe(self) -> None:
+        with self._lock:
+            self._half_open_in_flight = False
 
 
 class RetryBudget:
-    """Caps extra retry calls per run (<= 20% of base calls) so retries never amplify outages."""
+    """Thread-safe cap on extra retry calls per run (<= 20% of base calls)."""
 
     def __init__(self, *, max_ratio: float = 0.20, min_allowance: int = 2) -> None:
         self.max_ratio = max_ratio
         self.min_allowance = min_allowance
         self.base_calls = 0
         self.retries_used = 0
+        self._lock = threading.Lock()
 
     def register_base_call(self) -> None:
-        self.base_calls += 1
+        with self._lock:
+            self.base_calls += 1
 
     def can_retry(self) -> bool:
-        cap = max(self.min_allowance, int(math.ceil(self.base_calls * self.max_ratio)))
-        return self.retries_used < cap
+        with self._lock:
+            cap = max(self.min_allowance, int(math.ceil(self.base_calls * self.max_ratio)))
+            return self.retries_used < cap
 
     def consume_retry(self) -> None:
-        self.retries_used += 1
+        with self._lock:
+            self.retries_used += 1
 
 
 def call_with_retry(
@@ -111,6 +131,10 @@ def call_with_retry(
         err_class = classify_error_code(code)
         if err_class == "transient":
             breaker.record_failure()
+            if breaker.state == "open":
+                return {"ok": False, "error_code": "circuit_open", "error_class": "transient", "attempts": attempts, "delays": delays}
+        else:
+            breaker.release_probe()
         if err_class != "transient" or attempts > max_retries or not retry_budget.can_retry():
             return {**out, "error_class": err_class, "attempts": attempts, "delays": delays}
         delay = compute_backoff_delay(attempts - 1, retry_after=retry_after, jitter=0.75)
@@ -169,36 +193,75 @@ class OrchestratorWorkers:
         t0 = time.monotonic()
         capped_workers = max(1, min(self.budget.max_workers, len(subtasks), 4))
         tokens_used = 0
+        cost_used = 0.0
+        cost_per_1k_usd = 0.01
         results: list[WorkerResult] = []
         failed_subtasks: list[str] = []
         budget_status = "within_budget"
 
-        with ThreadPoolExecutor(max_workers=capped_workers) as pool:
-            futures: list[tuple[dict[str, Any], Any]] = []
-            for st in subtasks:
-                if (time.monotonic() - t0) >= self.budget.max_wall_seconds:
-                    budget_status = "deadline_exhausted"
-                    failed_subtasks.append(st["id"])
-                    results.append(WorkerResult(st["worker"], st["id"], False, "", error="deadline_exhausted"))
-                    continue
-                if tokens_used >= self.budget.max_total_tokens:
-                    budget_status = "token_budget_exhausted"
-                    failed_subtasks.append(st["id"])
-                    results.append(WorkerResult(st["worker"], st["id"], False, "", error="token_budget_exhausted"))
-                    continue
-                cb = (breaker_map or {}).get(st["worker"])
-                if cb is not None and not cb.allow():
-                    failed_subtasks.append(st["id"])
-                    results.append(WorkerResult(st["worker"], st["id"], False, "", error="circuit_open"))
-                    continue
-                futures.append((st, pool.submit(worker_fn, st, self.budget.per_worker_max_steps)))
+        # Bounded in-flight fan-out so token/cost/deadline budgets stop NEW worker submissions (REV-003, REV-009)
+        pool = ThreadPoolExecutor(max_workers=capped_workers)
+        pending_queue = list(subtasks)
+        in_flight: dict[Any, tuple[dict[str, Any], float]] = {}
+        try:
+            while pending_queue or in_flight:
+                now = time.monotonic()
+                while pending_queue and len(in_flight) < capped_workers:
+                    if (now - t0) >= self.budget.max_wall_seconds:
+                        budget_status = "deadline_exhausted"
+                        for skipped in pending_queue:
+                            failed_subtasks.append(skipped["id"])
+                            results.append(WorkerResult(skipped["worker"], skipped["id"], False, "", error="deadline_exhausted"))
+                        pending_queue.clear()
+                        break
+                    if tokens_used >= self.budget.max_total_tokens:
+                        budget_status = "token_budget_exhausted"
+                        for skipped in pending_queue:
+                            failed_subtasks.append(skipped["id"])
+                            results.append(WorkerResult(skipped["worker"], skipped["id"], False, "", error="token_budget_exhausted"))
+                        pending_queue.clear()
+                        break
+                    if cost_used >= self.budget.max_cost_usd:
+                        budget_status = "cost_budget_exhausted"
+                        for skipped in pending_queue:
+                            failed_subtasks.append(skipped["id"])
+                            results.append(WorkerResult(skipped["worker"], skipped["id"], False, "", error="cost_budget_exhausted"))
+                        pending_queue.clear()
+                        break
+                    st = pending_queue.pop(0)
+                    cb = (breaker_map or {}).get(st["worker"])
+                    if cb is not None and not cb.allow():
+                        failed_subtasks.append(st["id"])
+                        results.append(WorkerResult(st["worker"], st["id"], False, "", error="circuit_open"))
+                        continue
+                    fut = pool.submit(worker_fn, st, self.budget.per_worker_max_steps)
+                    in_flight[fut] = (st, now)
 
-            for st, fut in futures:
-                try:
-                    wr = fut.result(timeout=self.budget.per_worker_timeout_s)
+                if not in_flight:
+                    break
+                remaining_global = max(0.01, self.budget.max_wall_seconds - (time.monotonic() - t0))
+                wait_slice = min(self.budget.per_worker_timeout_s, remaining_global)
+                done, _not_done = wait(list(in_flight.keys()), timeout=wait_slice, return_when=FIRST_COMPLETED)
+                if not done:
+                    # Global/per-worker timeout reached: mark remaining in-flight as timed out without blocking forever
+                    for fut, (st, _started) in list(in_flight.items()):
+                        fut.cancel()
+                        failed_subtasks.append(st["id"])
+                        if breaker_map and st["worker"] in breaker_map:
+                            breaker_map[st["worker"]].record_failure()
+                        results.append(WorkerResult(st["worker"], st["id"], False, "", error="worker_timeout"))
+                    in_flight.clear()
+                    budget_status = "deadline_exhausted" if (time.monotonic() - t0) >= self.budget.max_wall_seconds else budget_status
+                    break
+                for fut in done:
+                    st, _started = in_flight.pop(fut)
+                    wr = fut.result()
                     tokens_used += wr.tokens_used
+                    cost_used = round((tokens_used / 1000.0) * cost_per_1k_usd, 6)
                     if tokens_used > self.budget.max_total_tokens:
                         budget_status = "token_budget_exhausted"
+                    if cost_used > self.budget.max_cost_usd:
+                        budget_status = "cost_budget_exhausted"
                     if not wr.ok:
                         failed_subtasks.append(st["id"])
                         if breaker_map and st["worker"] in breaker_map:
@@ -206,13 +269,8 @@ class OrchestratorWorkers:
                     elif breaker_map and st["worker"] in breaker_map:
                         breaker_map[st["worker"]].record_success()
                     results.append(wr)
-                except FutureTimeoutError:
-                    failed_subtasks.append(st["id"])
-                    if breaker_map and st["worker"] in breaker_map:
-                        breaker_map[st["worker"]].record_failure()
-                    results.append(
-                        WorkerResult(st["worker"], st["id"], False, "", error="worker_timeout")
-                    )
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
 
         # Synthesis uses ONLY claims present in worker outputs, and names failed subtasks explicitly (AG11)
         verified_claims = [
@@ -262,7 +320,8 @@ def evaluate_synthesis(
 ) -> dict[str, Any]:
     """Independent rubric evaluator (separate from generator) verifying groundedness (O03, AG12)."""
     allowed_texts = {c["text"] for c in worker_claims}
-    draft_claims = list(draft.get("claims", []))
+    # Deduplicate draft claims so repeated valid statements cannot dilute groundedness (REV-014)
+    draft_claims = list(dict.fromkeys(draft.get("claims", [])))
     unsupported = [c for c in draft_claims if c not in allowed_texts]
     groundedness = 1.0 if not draft_claims and not worker_claims else (
         max(0.0, (len(draft_claims) - len(unsupported)) / max(1, len(draft_claims)))
@@ -340,7 +399,7 @@ def run_evaluator_optimizer(
     }
 
 
-def calibrate_evaluator(ratings: list[dict[str, Any]]) -> dict[str, Any]:
+def calibrate_evaluator(ratings: list[dict[str, Any]], *, threshold: float = 0.85) -> dict[str, Any]:
     """AG12: compute MAE and binary agreement vs 30–50 reference ratings."""
     if not ratings:
         raise ValueError("ratings must not be empty.")
@@ -350,10 +409,11 @@ def calibrate_evaluator(ratings: list[dict[str, Any]]) -> dict[str, Any]:
         human = float(r["human_score"])
         auto = float(r["evaluator_score"])
         abs_errs.append(abs(human - auto))
-        if (human >= 0.85) == (auto >= 0.85):
+        if (human >= threshold) == (auto >= threshold):
             agree += 1
     return {
         "sample_count": len(ratings),
+        "threshold": threshold,
         "mae": round(sum(abs_errs) / len(abs_errs), 4),
         "threshold_agreement": round(agree / len(ratings), 4),
     }

@@ -1,5 +1,6 @@
 {
   "sample_count": 30,
+  "threshold": 0.85,
   "mae": 0.0233,
   "threshold_agreement": 0.9,
   "fixture_note": "Seeded offline calibration fixture (30 samples) demonstrating calibration pipeline; replace with real mentor ratings before production."

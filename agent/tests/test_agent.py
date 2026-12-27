@@ -277,6 +277,69 @@ class Module3AgentTest(unittest.TestCase):
         cal = calibrate_evaluator([{"human_score": 0.9, "evaluator_score": 0.88}, {"human_score": 0.6, "evaluator_score": 0.62}])
         self.assertEqual(cal["threshold_agreement"], 1.0)
 
+    def test_m03_review_regressions(self):
+        # XREF-001: token metrics remain numeric in traces while credentials stay redacted
+        tr = JSONLTracer()
+        span = tr.emit(
+            kind="llm_turn",
+            prompt_version="v1",
+            model_id="offline",
+            tokens_in=123,
+            tokens_out=45,
+            args={"github_token": "gho_FAKE_SECRET_99999"},
+        )
+        self.assertEqual(span["tokens_in"], 123)
+        self.assertEqual(span["tokens_out"], 45)
+        self.assertEqual(span["args"]["github_token"], "[REDACTED]")
+
+        # REV-004, REV-007, REV-011: argv normalization, plan allow-list, benign search, scrub before slice
+        h_plan = HookEngine(role="reader", mode="plan")
+        self.assertEqual(h_plan.pre_tool_use("search_standards", {"query": "DROP TABLE policy"}).decision, "allow")
+        self.assertEqual(h_plan.pre_tool_use("custom_write_tool", {"id": "1"}).decision, "deny")
+        h_exec = HookEngine(role="reader", mode="execute")
+        self.assertEqual(h_exec.pre_tool_use("shell", {"argv": ["rm", "-fr", "/tmp/x"]}, allowed_tools=("shell",)).decision, "deny")
+        self.assertEqual(h_exec.pre_tool_use("shell", {"cmd": "git push -f origin main"}, allowed_tools=("shell",)).decision, "deny")
+        h_exec.on_user_prompt_submit(("a" * 111) + " sk-1234567890abcdef")
+        self.assertNotIn("sk-12345", h_exec.audit.entries[-1]["context"]["prompt_preview"])
+
+        # REV-001 + REV-002: cache checked AFTER hook auth, arg conflict rejected, token budget preserved on resume
+        srv = KanbanMCPServer(db_path=self.tmp / "rev.db", standards_path=REPO_ROOT / "data" / "seed" / "standards.md", role="operator", human_approved=True)
+        store = CheckpointStore(self.tmp / "cp2", "run-rev")
+        plan = AgentPlan("run-rev", "Goal", [PlanStep("s1", "Move", "done")])
+        cfg = default_execute_config(human_approved=True, budget=Budget(max_turns=6, max_tokens=500))
+        l1 = AgentLoop(
+            config=cfg,
+            provider=ScriptedProvider([ModelResponse(StopReason.TOOL_USE, tool_calls=[ToolCall("c1", "move_request", {"request_id": "REQ-001", "station": "spec", "idempotency_key": "run-rev:s1"})], tokens_in=350, tokens_out=100)]),
+            executor=MCPToolExecutor(srv),
+            hooks=HookEngine(role="operator", mode="execute", human_approved=True),
+            tracer=JSONLTracer(),
+            system_prompt="AIM",
+            checkpoint_store=store,
+        )
+        r1 = l1.run("Go", run_id="run-rev", plan=plan, pause_after_turns=1)
+        self.assertEqual(r1.stop_reason, StopReason.PAUSE_TURN)
+        l2 = AgentLoop(
+            config=cfg,
+            provider=ScriptedProvider([ModelResponse(StopReason.END_TURN, text="too expensive", tokens_in=100, tokens_out=50)]),
+            executor=MCPToolExecutor(srv),
+            hooks=HookEngine(role="operator", mode="execute", human_approved=True),
+            tracer=JSONLTracer(),
+            system_prompt="AIM",
+            checkpoint_store=store,
+        )
+        r2 = l2.run("Go", run_id="run-rev", resume=True)
+        self.assertEqual(r2.stop_reason, StopReason.BUDGET_TOKENS)
+
+        # REV-003: Orchestrator stops submitting extra workers once token budget exceeded
+        orch = OrchestratorWorkers(GlobalBudget(max_workers=1, max_total_tokens=200))
+        ran: list[str] = []
+        res_b = orch.run(
+            [{"id": f"w{i}", "worker": "w"} for i in range(4)],
+            lambda st, _m: (ran.append(st["id"]), WorkerResult(st["worker"], st["id"], True, "ok", tokens_used=250))[1],
+        )
+        self.assertEqual(res_b["budget_status"], "token_budget_exhausted")
+        self.assertEqual(len(ran), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

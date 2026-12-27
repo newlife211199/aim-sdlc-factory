@@ -116,7 +116,19 @@ def classify_failure(*, stop_reason: str, error_code: str = "", note: str = "") 
         return "premature_completion"
     if error_code in {"unknown_tool", "validation_error"}:
         return "hallucinated_tool_or_arg"
-    if error_code in {"permission_deny", "permission_ask", "tool_belt_deny", "plan_mode_readonly"}:
+    if error_code in {
+        "permission_deny",
+        "permission_ask",
+        "tool_belt_deny",
+        "plan_mode_readonly",
+        "mcp_policy",
+        "destructive_rm_rf",
+        "sql_drop",
+        "force_push_main",
+        "pipe_to_shell",
+        "chmod_777",
+        "sudo_exec",
+    }:
         return "permission_denial"
     if error_code == "prompt_injection_guard":
         return "injection_attempt"

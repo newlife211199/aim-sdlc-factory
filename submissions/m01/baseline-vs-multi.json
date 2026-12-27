@@ -1,0 +1,27 @@
+{
+  "note": "Honest comparison between single-agent baseline and 3-worker isolated parallel execution (M01).",
+  "single_agent_baseline": {
+    "sessions": 1,
+    "estimated_context_load": "high (tests + docs + security review accumulated in one context)",
+    "independent_bug_discovery_score": "0 self-caught cross-file findings during single pass",
+    "relative_token_multiplier": "1.0x"
+  },
+  "multi_agent_parallel_m01": {
+    "sessions": 3,
+    "branches": ["m3-m01-tests", "m3-m01-docs", "m3-m01-review"],
+    "commits": ["b524101", "a5ec5e6", "6a633be"],
+    "file_collisions": 0,
+    "tests_added": 25,
+    "real_bugs_caught_by_isolated_review": 15,
+    "cross_file_bugs_caught": 3,
+    "high_severity_fixed_before_push": [
+      "REV-001 (cache before hook auth + missing arg hash)",
+      "REV-002 (budget reset on resume)",
+      "REV-003 (orchestrator token/cost budget checked before submit)",
+      "XREF-001 (SECRET_KEY_RE redacted tokens_in/tokens_out in 176/176 trace spans)",
+      "XREF-002 (VALID_STATIONS test -> test_gate)"
+    ],
+    "expected_token_multiplier_per_ag13": "3x-5x (supervisor topology)"
+  },
+  "verdict": "For Module 3's concurrent test/doc/review workload, isolated parallel sessions caught real HIGH-severity bugs (REV-001/002/003, XREF-001/002) that justified the higher token cost and merge/review step."
+}

@@ -32,6 +32,7 @@ class CheckpointStore:
         next_turn: int,
         status: str,
         completed_idempotency_keys: dict[str, Any],
+        counters: dict[str, Any] | None = None,
         notes: list[str] | None = None,
     ) -> Path:
         payload = {
@@ -41,6 +42,7 @@ class CheckpointStore:
             "next_turn": next_turn,
             "plan": plan.to_dict(),
             "completed_idempotency_keys": completed_idempotency_keys,
+            "counters": dict(counters or {}),
             "notes": list(notes or []),
         }
         tmp = self.path.with_suffix(".tmp")
@@ -57,6 +59,7 @@ class CheckpointStore:
             "next_turn": int(data["next_turn"]),
             "plan": AgentPlan.from_dict(data["plan"]),
             "completed_idempotency_keys": dict(data.get("completed_idempotency_keys", {})),
+            "counters": dict(data.get("counters", {})),
             "notes": list(data.get("notes", [])),
         }
 

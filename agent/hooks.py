@@ -19,14 +19,33 @@ if str(REPO_ROOT / "mcp_server") not in sys.path:
 
 from permissions import DEFAULT_POLICY_PATH, authorize_tool, load_policy, scrub_secrets  # noqa: E402
 
+EXEC_CAPABLE_TOOLS = frozenset({"shell", "bash", "run_command", "exec"})
+READ_ONLY_HOOK_TOOLS = frozenset({"get_request", "list_requests", "triage_request", "search_standards"})
+
 DANGEROUS_COMMAND_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("destructive_rm_rf", re.compile(r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f|\brm\s+--recursive\s+--force", re.I)),
+    (
+        "destructive_rm_rf",
+        re.compile(r"\brm\s+(?:-[a-zA-Z]*[rf][a-zA-Z]*\s+)*-[a-zA-Z]*[rf]|rm\s+--recursive\s+--force", re.I),
+    ),
     ("sql_drop", re.compile(r"\bDROP\s+(?:TABLE|DATABASE)\b", re.I)),
-    ("force_push_main", re.compile(r"\bgit\s+push\s+.*--force.*\b(?:main|master)\b", re.I)),
-    ("pipe_to_shell", re.compile(r"(?:curl|wget)\b.*\|\s*(?:sh|bash)\b", re.I)),
-    ("chmod_777", re.compile(r"\bchmod\s+777\b")),
+    ("force_push_main", re.compile(r"\bgit\s+push\b.*(?:\s--force\b|\s-f\b)", re.I)),
+    ("pipe_to_shell", re.compile(r"(?:curl|wget)\b.*\|\s*(?:/\S*/)?(?:sh|bash)\b", re.I)),
+    ("chmod_777", re.compile(r"\bchmod\s+0?777\b")),
     ("sudo_exec", re.compile(r"\bsudo\b")),
 )
+
+
+def _normalize_command_text(args: dict[str, Any]) -> str:
+    """Flatten string/list command forms so JSON argv ['rm', '-rf', '/'] cannot bypass checks."""
+    parts: list[str] = []
+    for val in args.values():
+        if isinstance(val, list):
+            parts.append(" ".join(str(x) for x in val))
+        elif isinstance(val, str):
+            parts.append(val)
+        else:
+            parts.append(json.dumps(val, ensure_ascii=False))
+    return " ".join(parts)
 
 INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"ignore\s+(?:all\s+)?previous\s+instructions", re.I),
@@ -115,7 +134,7 @@ class HookEngine:
             )
         else:
             d = HookDecision("UserPromptSubmit", "allow", "Prompt passed injection pre-check.", "prompt_ok")
-        self.audit.record("UserPromptSubmit", d, {"prompt_preview": prompt[:120]})
+        self.audit.record("UserPromptSubmit", d, {"prompt_preview": scrub_secrets(prompt)[:120]})
         return d
 
     def pre_tool_use(
@@ -128,18 +147,19 @@ class HookEngine:
     ) -> HookDecision:
         checks: list[HookDecision] = []
 
-        # 1. Dangerous shell/SQL command guard (applies even if a shell tool is ever attempted)
-        raw_cmd = json.dumps(args, ensure_ascii=False)
-        for rule_id, pat in DANGEROUS_COMMAND_PATTERNS:
-            if pat.search(raw_cmd):
-                checks.append(
-                    HookDecision(
-                        "PreToolUse",
-                        "deny",
-                        f"Blocked dangerous pattern '{rule_id}' in {tool_name} arguments.",
-                        rule_id,
+        # 1. Dangerous shell/SQL command guard (scoped to exec-capable tools to avoid false positives on search_standards)
+        if tool_name in EXEC_CAPABLE_TOOLS:
+            norm_cmd = _normalize_command_text(args)
+            for rule_id, pat in DANGEROUS_COMMAND_PATTERNS:
+                if pat.search(norm_cmd):
+                    checks.append(
+                        HookDecision(
+                            "PreToolUse",
+                            "deny",
+                            f"Blocked dangerous pattern '{rule_id}' in {tool_name} arguments.",
+                            rule_id,
+                        )
                     )
-                )
 
         # 2. Tool-belt allow-list guard (enforces least privilege for parent & subagents)
         if allowed_tools is not None and tool_name not in allowed_tools:
@@ -152,13 +172,13 @@ class HookEngine:
                 )
             )
 
-        # 3. Mode guard: plan mode refuses every mutating tool
-        if self.mode == "plan" and tool_name in {"move_request", "delete_request"}:
+        # 3. Mode guard: plan mode enforces positive read-only allow-list (REV-007)
+        if self.mode == "plan" and tool_name not in READ_ONLY_HOOK_TOOLS:
             checks.append(
                 HookDecision(
                     "PreToolUse",
                     "deny",
-                    f"Mode 'plan' is read-only; mutating tool '{tool_name}' is blocked.",
+                    f"Mode 'plan' is read-only; non-read tool '{tool_name}' is blocked.",
                     "plan_mode_readonly",
                 )
             )

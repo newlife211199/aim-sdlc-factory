@@ -134,23 +134,7 @@ class AgentLoop:
         completed_keys: dict[str, Any],
         step_id: str | None,
     ) -> ToolResult:
-        # Check idempotency ledger before repeating a side-effecting step on resume (AG09)
-        if step_id and self.checkpoint_store is not None:
-            idem_key = self.checkpoint_store.make_idempotency_key(step_id)
-            if call.name == "move_request" and idem_key in completed_keys:
-                cached = completed_keys[idem_key]
-                self.tracer.emit(
-                    kind="tool_call",
-                    parent_span_id=parent_span_id,
-                    prompt_version=self.config.prompt_version,
-                    model_id=self.provider.model_id,
-                    tool_name=call.name,
-                    args=call.input,
-                    result_size=len(cached),
-                    note=f"Skipped duplicate side effect via checkpoint idempotency key {idem_key}",
-                )
-                return ToolResult(tool_use_id=call.id, name=call.name, is_error=False, content=cached)
-
+        # 1. Always enforce PreToolUse hooks FIRST — never return cached results before auth (REV-001)
         hook_decision = self.hooks.pre_tool_use(
             call.name,
             call.input,
@@ -158,11 +142,12 @@ class AgentLoop:
             caller="parent",
         )
         if hook_decision.decision in {"deny", "ask"}:
-            code = "permission_ask" if hook_decision.decision == "ask" else (hook_decision.rule_id or "permission_deny")
-            blocked_actions.append(f"{call.name}:{code}")
+            code = "permission_ask" if hook_decision.decision == "ask" else "permission_deny"
+            rule_code = hook_decision.rule_id or code
+            blocked_actions.append(f"{call.name}:{rule_code}")
             self._record_failure(
                 failure_classes,
-                classify_failure(stop_reason="", error_code="permission_ask" if code == "permission_ask" else "permission_deny"),
+                classify_failure(stop_reason="", error_code=code),
             )
             payload = json.dumps(
                 {
@@ -187,15 +172,48 @@ class AgentLoop:
             )
             return ToolResult(tool_use_id=call.id, name=call.name, is_error=True, content=payload, retryable=False, code=code)
 
+        # 2. Check idempotency ledger WITH canonical argument hash after auth (REV-001, AG09)
+        call_hash = _call_fingerprint(call.name, call.input)
+        idem_key = self.checkpoint_store.make_idempotency_key(step_id) if (step_id and self.checkpoint_store is not None) else None
+        if call.name == "move_request" and idem_key and idem_key in completed_keys:
+            entry = completed_keys[idem_key]
+            stored_hash = entry.get("args_hash") if isinstance(entry, dict) else None
+            stored_content = entry.get("content", "") if isinstance(entry, dict) else str(entry)
+            if stored_hash is not None and stored_hash != call_hash:
+                payload = json.dumps(
+                    {
+                        "error": f"Idempotency conflict for key '{idem_key}': arguments differ from previous execution.",
+                        "code": "idempotency_conflict",
+                        "retryable": False,
+                    },
+                    ensure_ascii=False,
+                )
+                return ToolResult(tool_use_id=call.id, name=call.name, is_error=True, content=payload, retryable=False, code="idempotency_conflict")
+            self.tracer.emit(
+                kind="tool_call",
+                parent_span_id=parent_span_id,
+                prompt_version=self.config.prompt_version,
+                model_id=self.provider.model_id,
+                tool_name=call.name,
+                args=call.input,
+                result_size=len(stored_content),
+                note=f"Skipped duplicate side effect via checkpoint idempotency key {idem_key}",
+            )
+            return ToolResult(tool_use_id=call.id, name=call.name, is_error=False, content=stored_content)
+
         # Tool-level retries ONLY for retryable transient failures, capped at budget.max_tool_retries
         attempts = 0
         result: ToolResult | None = None
         while True:
             result = self.executor.call(call.name, call.input)
             result.tool_use_id = call.id
-            if not result.is_error or result.code != "transient_error" or attempts >= self.config.budget.max_tool_retries:
+            if (
+                not result.is_error
+                or result.code not in {"429", "529", "500", "502", "503", "504", "timeout", "transient_error"}
+                or attempts >= self.config.budget.max_tool_retries
+            ):
                 break
-            _ = compute_backoff_delay(attempts, jitter=0.5)  # deterministic delay value (no slow sleep in offline unit runs)
+            _ = compute_backoff_delay(attempts, jitter=0.5)
             attempts += 1
 
         self.hooks.post_tool_use(call.name, result.is_error, len(result.content))
@@ -204,8 +222,8 @@ class AgentLoop:
                 failure_classes,
                 classify_failure(stop_reason="", error_code=result.code),
             )
-        elif step_id and self.checkpoint_store is not None and call.name == "move_request":
-            completed_keys[self.checkpoint_store.make_idempotency_key(step_id)] = result.content
+        elif idem_key and call.name == "move_request":
+            completed_keys[idem_key] = {"args_hash": call_hash, "content": result.content}
 
         self.tracer.emit(
             kind="tool_call",
@@ -247,11 +265,24 @@ class AgentLoop:
         fp_counts: dict[str, int] = {}
         recent_fps: deque[str] = deque(maxlen=6)
 
+        elapsed_carry = 0.0
         if resume and self.checkpoint_store is not None and self.checkpoint_store.exists():
             cp = self.checkpoint_store.load()
             active_plan = cp["plan"]
             start_turn = cp["next_turn"]
             completed_keys = cp["completed_idempotency_keys"]
+            # Restore cumulative budgets & guards across resumes (REV-002)
+            saved_counters = cp.get("counters", {})
+            tokens_in = int(saved_counters.get("tokens_in", 0))
+            tokens_out = int(saved_counters.get("tokens_out", 0))
+            tool_calls_made = int(saved_counters.get("tool_calls_made", 0))
+            elapsed_carry = float(saved_counters.get("elapsed_seconds", 0.0))
+            completion_revisions = int(saved_counters.get("completion_revisions", 0))
+            fp_counts = {str(k): int(v) for k, v in saved_counters.get("fp_counts", {}).items()}
+            recent_fps = deque(saved_counters.get("recent_fps", []), maxlen=6)
+            evidence = list(saved_counters.get("evidence", []))
+            blocked_actions = list(saved_counters.get("blocked_actions", []))
+            failure_classes = list(saved_counters.get("failure_classes", []))
             evidence.append(f"resumed_from_checkpoint:turn={start_turn}")
 
         session_span = self.tracer.emit(
@@ -300,7 +331,20 @@ class AgentLoop:
         completed_gate = False
 
         while True:
-            elapsed = time.monotonic() - start_time
+            elapsed = elapsed_carry + (time.monotonic() - start_time)
+            def _snapshot_counters() -> dict[str, Any]:
+                return {
+                    "tokens_in": tokens_in,
+                    "tokens_out": tokens_out,
+                    "tool_calls_made": tool_calls_made,
+                    "elapsed_seconds": round(elapsed_carry + (time.monotonic() - start_time), 4),
+                    "completion_revisions": completion_revisions,
+                    "fp_counts": dict(fp_counts),
+                    "recent_fps": list(recent_fps),
+                    "evidence": list(evidence),
+                    "blocked_actions": list(blocked_actions),
+                    "failure_classes": list(failure_classes),
+                }
             if turn >= budget.max_turns:
                 final_stop = StopReason.MAX_TURNS
                 self._record_failure(failure_classes, "budget_exhaustion")
@@ -325,6 +369,7 @@ class AgentLoop:
                         next_turn=turn,
                         status="paused",
                         completed_idempotency_keys=completed_keys,
+                        counters=_snapshot_counters(),
                         notes=[f"Paused cleanly after {turn} turns."],
                     )
                 break
@@ -449,7 +494,7 @@ class AgentLoop:
                     step_id = None
                     if active_plan is not None:
                         step_id = next(
-                            (s.step_id for s in active_plan.steps if s.status in {"pending", "in_progress"}),
+                            (s.step_id for s in active_plan.steps if s.status in {"pending", "in_progress", "failed"}),
                             None,
                         )
                     tr = self._execute_single_tool(
@@ -494,15 +539,28 @@ class AgentLoop:
                         next_turn=turn,
                         status="running",
                         completed_idempotency_keys=completed_keys,
+                        counters=_snapshot_counters(),
                     )
 
-        elapsed_ms = (time.monotonic() - start_time) * 1000.0
+        elapsed_ms = (elapsed_carry + (time.monotonic() - start_time)) * 1000.0
         if self.checkpoint_store is not None and active_plan is not None and final_stop != StopReason.PAUSE_TURN:
             self.checkpoint_store.save(
                 plan=active_plan,
                 next_turn=turn,
                 status="completed" if completed_gate else f"stopped:{final_stop.value}",
                 completed_idempotency_keys=completed_keys,
+                counters={
+                    "tokens_in": tokens_in,
+                    "tokens_out": tokens_out,
+                    "tool_calls_made": tool_calls_made,
+                    "elapsed_seconds": round(elapsed_ms / 1000.0, 4),
+                    "completion_revisions": completion_revisions,
+                    "fp_counts": dict(fp_counts),
+                    "recent_fps": list(recent_fps),
+                    "evidence": list(evidence),
+                    "blocked_actions": list(blocked_actions),
+                    "failure_classes": list(failure_classes),
+                },
             )
         self.tracer.emit(
             kind="stop",

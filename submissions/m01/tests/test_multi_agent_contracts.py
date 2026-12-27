@@ -418,7 +418,8 @@ class CircuitBreakerHalfOpenRecoveryTest(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertEqual(res["error_code"], "circuit_open")
         self.assertEqual(res["attempts"], 1)
-        self.assertEqual(len(res["delays"]), 1)
+        self.assertEqual(res["delays"], [])
+        self.assertEqual(rb.retries_used, 0)
         self.assertEqual(cb.state, "open")
         self.assertEqual(cb.opened_at, 60.0)
 

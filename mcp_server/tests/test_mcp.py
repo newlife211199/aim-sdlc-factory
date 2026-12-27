@@ -193,7 +193,7 @@ class MCPServerTest(unittest.TestCase):
 
             mv_conflict = op.request(
                 "tools/call",
-                {"name": "move_request", "arguments": {"request_id": card["id"], "station": "test", "idempotency_key": "mv-idem-01"}},
+                {"name": "move_request", "arguments": {"request_id": card["id"], "station": "test_gate", "idempotency_key": "mv-idem-01"}},
             )
             self.assertTrue(mv_conflict["result"]["isError"])
             self.assertIn("conflict", mv_conflict["result"]["content"][0]["text"].lower())

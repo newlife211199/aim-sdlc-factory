@@ -5,16 +5,15 @@
     "error_class": "transient",
     "attempts": 2,
     "delays": [
-      1.5,
       1.5
     ]
   },
   "breaker_state_after_2_failures": "open",
   "permanent_403_no_retry": {
     "ok": false,
-    "error_code": "circuit_open",
-    "error_class": "transient",
-    "attempts": 0,
+    "error_code": "403",
+    "error_class": "permanent",
+    "attempts": 1,
     "delays": []
   },
   "write_without_idempotency_key_blocked": {
@@ -29,7 +28,7 @@
     "budget_status": "within_budget",
     "fan_out_cap": 2,
     "tokens_used": 270,
-    "elapsed_ms": 0.11,
+    "elapsed_ms": 0.114,
     "succeeded": [
       "board"
     ],
