@@ -1,9 +1,10 @@
 {
   "run_id": "run-a02-demo",
   "goal": "Inspect REQ-003, verify GATE-01 standards, and move REQ-001 only once with idempotency key.",
-  "replan_count": 0,
+  "replan_count": 1,
   "decisions": [
-    "Use operator role with explicit human_approved=True only to return low-risk REQ-001 to spec for revision."
+    "Use operator role with explicit human_approved=True only to return low-risk REQ-001 to spec for revision.",
+    "Replan #1 after step-3 failed (domain_error): retry or fall back to read-only inspection."
   ],
   "steps": [
     {
@@ -31,7 +32,7 @@
       "status": "done",
       "tool_hint": "move_request",
       "evidence": "{\n  \"id\": \"REQ-001\",\n  \"station\": \"spec\",\n  \"decision\": \"ready-for-spec\",\n  \"gate\": \"auto\",\n  \"idempotent_replay\": false\n}",
-      "attempts": 1
+      "attempts": 2
     }
   ]
 }

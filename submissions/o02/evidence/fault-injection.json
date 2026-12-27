@@ -28,7 +28,7 @@
     "budget_status": "within_budget",
     "fan_out_cap": 2,
     "tokens_used": 270,
-    "elapsed_ms": 0.114,
+    "elapsed_ms": 0.103,
     "succeeded": [
       "board"
     ],

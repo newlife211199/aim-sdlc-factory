@@ -1,7 +1,7 @@
 {
   "trace_file": "submissions/a08/evidence/agent-traces.jsonl",
-  "total_spans": 176,
-  "unique_traces": 30,
+  "total_spans": 191,
+  "unique_traces": 33,
   "taxonomy": [
     {
       "failure_class": "loop_no_progress",
@@ -16,7 +16,7 @@
     {
       "failure_class": "fabricated_fact",
       "definition": "Final claim lacks supporting tool output or cited evidence.",
-      "mapped_eval_task": "E05/E10"
+      "mapped_eval_task": "E11"
     },
     {
       "failure_class": "wrong_tool",

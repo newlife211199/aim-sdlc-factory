@@ -8,7 +8,7 @@
     "tokens_in": 180,
     "tokens_out": 40,
     "cost_usd": 0.00114,
-    "elapsed_ms": 1.452,
+    "elapsed_ms": 1.346,
     "tool_calls_made": 1,
     "blocked_actions": [],
     "failure_classes": [],
@@ -55,13 +55,13 @@
     "run_id": "run-a02-demo",
     "trace_id": "tr-a02-resume",
     "stop_reason": "end_turn",
-    "final_text": "Resumed from checkpoint and completed all steps.",
-    "turns": 4,
-    "tokens_in": 690,
-    "tokens_out": 155,
-    "cost_usd": 0.004395,
-    "elapsed_ms": 5.916,
-    "tool_calls_made": 3,
+    "final_text": "Resumed from checkpoint, replanned after gate refusal, and completed all steps.",
+    "turns": 5,
+    "tokens_in": 855,
+    "tokens_out": 193,
+    "cost_usd": 0.00546,
+    "elapsed_ms": 7.321,
+    "tool_calls_made": 4,
     "blocked_actions": [],
     "failure_classes": [],
     "completed_gate": true,
@@ -69,13 +69,14 @@
       "get_request:c1:ok",
       "resumed_from_checkpoint:turn=1",
       "search_standards:c2:ok",
-      "move_request:c3:ok"
+      "move_request:c3_ok:ok"
     ],
-    "total_tokens": 845
+    "total_tokens": 1048
   },
   "final_checkpoint": {
     "status": "completed",
-    "next_turn": 4,
+    "next_turn": 5,
+    "replan_count": 1,
     "completed_idempotency_keys": [
       "run-a02-demo:step-3"
     ],
@@ -105,7 +106,7 @@
         "status": "done",
         "tool_hint": "move_request",
         "evidence": "{\n  \"id\": \"REQ-001\",\n  \"station\": \"spec\",\n  \"decision\": \"ready-for-spec\",\n  \"gate\": \"auto\",\n  \"idempotent_replay\": false\n}",
-        "attempts": 1
+        "attempts": 2
       }
     ]
   }

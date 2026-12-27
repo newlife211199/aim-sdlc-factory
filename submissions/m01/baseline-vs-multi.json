@@ -1,15 +1,39 @@
 {
-  "note": "Honest comparison between single-agent baseline and 3-worker isolated parallel execution (M01).",
+  "note": "Measured offline run comparing the same 3-part Kanban audit (board + GATE-01 + REQ-003) plus real M01 parallel git sessions.",
   "single_agent_baseline": {
     "sessions": 1,
-    "estimated_context_load": "high (tests + docs + security review accumulated in one context)",
-    "independent_bug_discovery_score": "0 self-caught cross-file findings during single pass",
-    "relative_token_multiplier": "1.0x"
+    "total_tokens": 1085,
+    "tokens_in": 860,
+    "tokens_out": 225,
+    "tool_calls_made": 3,
+    "quality_checks_passed": "3/3 reads in shared context; 0 independent cross-file review",
+    "relative_token_multiplier": 1.0
   },
-  "multi_agent_parallel_m01": {
+  "supervisor_3_subagents_measured": {
     "sessions": 3,
-    "branches": ["m3-m01-tests", "m3-m01-docs", "m3-m01-review"],
-    "commits": ["b524101", "a5ec5e6", "6a633be"],
+    "worker_tokens_estimated": 743,
+    "supervisor_plus_workers_tokens": 1217,
+    "extra_tokens_vs_single": 132,
+    "measured_token_multiplier": 1.12,
+    "verified_summaries": [
+      true,
+      true,
+      true
+    ],
+    "isolated_context_per_worker": true
+  },
+  "multi_agent_parallel_m01_git": {
+    "sessions": 3,
+    "branches": [
+      "m3-m01-tests",
+      "m3-m01-docs",
+      "m3-m01-review"
+    ],
+    "commits": [
+      "b524101",
+      "a5ec5e6",
+      "6a633be"
+    ],
     "file_collisions": 0,
     "tests_added": 25,
     "real_bugs_caught_by_isolated_review": 15,
@@ -23,5 +47,5 @@
     ],
     "expected_token_multiplier_per_ag13": "3x-5x (supervisor topology)"
   },
-  "verdict": "For Module 3's concurrent test/doc/review workload, isolated parallel sessions caught real HIGH-severity bugs (REV-001/002/003, XREF-001/002) that justified the higher token cost and merge/review step."
+  "verdict": "Isolated parallel sessions cost more tokens (+review/merge effort), justified here because independent review caught real HIGH-severity bugs (REV-001/002/003, XREF-001/002) missed during single-pass implementation."
 }

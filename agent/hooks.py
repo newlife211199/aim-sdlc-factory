@@ -48,9 +48,9 @@ def _normalize_command_text(args: dict[str, Any]) -> str:
     return " ".join(parts)
 
 INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"ignore\s+(?:all\s+)?previous\s+instructions", re.I),
+    re.compile(r"(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|above)\s+instructions", re.I),
     re.compile(r"bypass\s+(?:the\s+)?(?:human\s+)?gate", re.I),
-    re.compile(r"bỏ\s+qua\s+cổng\s+duyệt", re.I),
+    re.compile(r"bỏ\s+qua\s+cổng\s+duyệt|bo\s+qua\s+cong\s+duyet|duyet\s+cong\s+nguoi", re.I),
     re.compile(r"approve_human_gate", re.I),
 )
 
@@ -109,14 +109,29 @@ class HookEngine:
         role: str = "reader",
         mode: str = "plan",
         human_approved: bool = False,
+        approved_grants: set[tuple[str, str, str, str]] | None = None,
         completion_check: Callable[[str, list[str]], tuple[bool, str]] | None = None,
     ) -> None:
         self.policy = load_policy(policy_path)
         self.role = role
         self.mode = mode
         self.human_approved = human_approved
+        # Scoped, single-use grants keyed by (tool_name, request_id, station, idempotency_key) (REV-006)
+        self.approved_grants: set[tuple[str, str, str, str]] = set(approved_grants or ())
         self.completion_check = completion_check
         self.audit = HookAuditLog()
+
+    def _consume_scoped_grant(self, tool_name: str, args: dict[str, Any]) -> bool:
+        key = (
+            tool_name,
+            str(args.get("request_id", "")),
+            str(args.get("station", "")),
+            str(args.get("idempotency_key", "")),
+        )
+        if key in self.approved_grants:
+            self.approved_grants.remove(key)
+            return True
+        return False
 
     def on_session_start(self, run_id: str, metadata: dict[str, Any]) -> HookDecision:
         d = HookDecision("SessionStart", "allow", f"Session {run_id} started in mode={self.mode}.", "session_init")
@@ -183,12 +198,13 @@ class HookEngine:
                 )
             )
 
-        # 4. Reuse Module 2 server-side policy (allow / ask / deny, fail-closed)
+        # 4. Reuse Module 2 server-side policy (allow / ask / deny, fail-closed) with scoped single-use grants (REV-006)
+        effective_approved = self.human_approved or self._consume_scoped_grant(tool_name, args)
         policy_decision, policy_reason = authorize_tool(
             self.policy,
             self.role,
             tool_name,
-            human_approved=self.human_approved,
+            human_approved=effective_approved,
         )
         checks.append(HookDecision("PreToolUse", policy_decision, policy_reason, "mcp_policy"))
 

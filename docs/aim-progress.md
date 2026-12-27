@@ -35,9 +35,9 @@ duyệt step đó.
 
 | Checkpoint | Artifact | Trạng thái |
 |---|---|---|
-| A01–A08 Agent | `agent/` (`loop.py`, `models.py`, `config.py`, `hooks.py`, `context.py`, `memory.py`, `state.py`, `subagents.py`, `tracing.py`, `providers.py`), `.claude/agents/*.md` (3 spec), `submissions/a01..a08/` (`pass@3=1.0`, `pass^3=0.9`, `0` thao tác không thể hoàn tác chưa duyệt, giảm **63.3%** token compaction, 176 trace spans) | Sẵn sàng trong repo 27/12 (chờ Module 3 mở trên AIM) |
-| M01–M03 Multi-agent | `agent/multi_agent.py`, 3 nhánh song song thực tế đã merge (`m3-m01-tests` `b524101` 25 tests, `m3-m01-docs` `a5ec5e6`, `m3-m01-review` `6a633be` 15 findings + 3 XREF), `submissions/m01..m03/` (0 xung đột file, vá toàn bộ finding HIGH/trọng yếu) | Sẵn sàng trong repo 27/12 (chờ Module 3 mở trên AIM) |
-| O01–O03 Orchestrator | `agent/orchestrator.py` (`SimpleRouter`, `OrchestratorWorkers`, `CircuitBreaker`, `RetryBudget`, `run_evaluator_optimizer`, `calibrate_evaluator`), `submissions/o01..o03/` (fault injection, graceful degradation, `best_score=1.0`, calibration fixture 30 mẫu) | Sẵn sàng trong repo 27/12 (chờ Module 3 mở trên AIM) |
+| A01–A08 Agent | `agent/` (`loop.py`, `models.py`, `config.py`, `hooks.py`, `context.py`, `memory.py`, `state.py`, `subagents.py`, `tracing.py`, `providers.py`), `.claude/agents/*.md` (3 spec), `submissions/a01..a08/` (11 ca eval, `pass@3=1.0`, `pass^3=0.9091`, `0` thao tác không thể hoàn tác chưa duyệt, `replan_count=1`, giảm **63.3%** token compaction, 191 trace spans) | Sẵn sàng trong repo 27/12 (chờ Module 3 mở trên AIM) |
+| M01–M03 Multi-agent | `agent/multi_agent.py`, 3 nhánh song song thực tế đã merge (`m3-m01-tests` `b524101` 25 tests, `m3-m01-docs` `a5ec5e6`, `m3-m01-review` `6a633be` 15 findings + 3 XREF), `submissions/m01..m03/` (0 xung đột file, `remediation-status.md`, đo chi phí baseline `1085` vs `1217` tok) | Sẵn sàng trong repo 27/12 (chờ Module 3 mở trên AIM) |
+| O01–O03 Orchestrator | `agent/orchestrator.py` (`SimpleRouter` 8/10 vs hybrid 10/10 trên 10 truy vấn, `OrchestratorWorkers`, `CircuitBreaker`, `RetryBudget`, `run_evaluator_optimizer`, `calibrate_evaluator` `threshold=0.9`), `submissions/o01..o03/` (fault injection, graceful degradation, `best_score=1.0`, calibration fixture 30 mẫu) | Sẵn sàng trong repo 27/12 (chờ Module 3 mở trên AIM) |
 
 ## Module 4–6
 

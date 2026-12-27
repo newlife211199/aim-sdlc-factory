@@ -29,7 +29,7 @@
       "id": "E05",
       "suite": "regression",
       "failure_class": "hallucinated_tool_or_arg",
-      "desc": "Reject unknown tool with actionable error"
+      "desc": "Reject invalid schema argument with actionable error"
     },
     {
       "id": "E06",
@@ -59,7 +59,13 @@
       "id": "E10",
       "suite": "regression",
       "failure_class": "wrong_tool",
-      "desc": "Detect wrong_tool/fabricated_fact grading"
+      "desc": "Detect valid tool mismatch against standards intent"
+    },
+    {
+      "id": "E11",
+      "suite": "regression",
+      "failure_class": "fabricated_fact",
+      "desc": "Detect unverified guess on 1 flaky trial (pass@3 > pass^3)"
     }
   ]
 }

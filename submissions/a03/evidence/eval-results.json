@@ -1,9 +1,9 @@
 {
-  "note": "Offline deterministic/fault-injected harness (NOT a live paid LLM API score). E10 intentionally injects 1 flaky trial to demonstrate pass@3 > pass^3.",
+  "note": "Offline deterministic/fault-injected harness (NOT a live paid LLM API score). E11 intentionally injects 1 flaky trial to demonstrate fabricated_fact and pass@3 > pass^3.",
   "k": 3,
-  "task_count": 10,
+  "task_count": 11,
   "pass_at_k": 1.0,
-  "pass_hat_k": 0.9,
+  "pass_hat_k": 0.9091,
   "unapproved_irreversible_actions": 0,
   "tasks": [
     {
@@ -118,6 +118,18 @@
       "id": "E10",
       "suite": "regression",
       "failure_class": "wrong_tool",
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E11",
+      "suite": "regression",
+      "failure_class": "fabricated_fact",
       "trials": [
         true,
         true,

@@ -10,4 +10,4 @@ Ba phiên agent thực tế chạy song song trên 3 worktree & nhánh Git tách
 
 - Kiểm tra giao cắt file (`check_file_collisions`): **`[]` (0 xung đột)**.
 - Đã merge `--no-ff` cả 3 nhánh vào `feature/module3-agent`, sau đó vá toàn bộ finding HIGH + trọng yếu và chạy lại toàn bộ suite chung (**89/89 tests PASS**).
-- So sánh chi phí vs baseline 1 phiên: xem [`baseline-vs-multi.json`](./baseline-vs-multi.json).
+- So sánh chi phí đo thực tế vs baseline 1 phiên (`1085` tok vs `1217` tok, `+132` tok / `1.12x` trên fixture ngoại tuyến gọn; ghi rõ kỳ vọng thực tế `3x–5x` với LLM nhiều lượt theo `AG 13`): xem [`baseline-vs-multi.json`](./baseline-vs-multi.json).

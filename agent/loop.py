@@ -9,7 +9,7 @@ import time
 import uuid
 from collections import deque
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "mcp_server") not in sys.path:
@@ -89,6 +89,20 @@ class MCPToolExecutor:
         )
 
 
+def validate_runtime_parity(config: AgentRuntimeConfig, hooks: HookEngine, server: KanbanMCPServer) -> list[str]:
+    """Check role/mode/approval parity across config, HookEngine, and KanbanMCPServer (REV-015)."""
+    issues: list[str] = []
+    if config.mode != hooks.mode:
+        issues.append(f"mode mismatch: config={config.mode!r} hooks={hooks.mode!r}")
+    if config.role != hooks.role:
+        issues.append(f"role mismatch: config={config.role!r} hooks={hooks.role!r}")
+    if config.role != server.role:
+        issues.append(f"role mismatch: config={config.role!r} server={server.role!r}")
+    if config.mode == "plan" and config.human_approved:
+        issues.append("plan mode must not enable human_approved writes")
+    return issues
+
+
 class AgentLoop:
     """Deterministic loop controller: control flow, caps, and safety live in code."""
 
@@ -102,6 +116,7 @@ class AgentLoop:
         tracer: JSONLTracer,
         system_prompt: str,
         checkpoint_store: CheckpointStore | None = None,
+        sleep_fn: Callable[[float], None] | None = None,
     ) -> None:
         self.config = config
         self.provider = provider
@@ -110,6 +125,7 @@ class AgentLoop:
         self.tracer = tracer
         self.system_prompt = system_prompt
         self.checkpoint_store = checkpoint_store
+        self.sleep_fn = sleep_fn or (lambda _s: None)
         effective = set(config.effective_tools())
         self.tools = [t for t in TOOLS if t["name"] in effective]
         self.context = ContextManager(
@@ -213,7 +229,8 @@ class AgentLoop:
                 or attempts >= self.config.budget.max_tool_retries
             ):
                 break
-            _ = compute_backoff_delay(attempts, jitter=0.5)
+            delay = compute_backoff_delay(attempts, jitter=0.5)
+            self.sleep_fn(delay)
             attempts += 1
 
         self.hooks.post_tool_use(call.name, result.is_error, len(result.content))
@@ -414,7 +431,7 @@ class AgentLoop:
                 note=f"turn={turn}",
             )
             turn += 1
-            last_text = resp.text
+            last_text = str(scrub_secrets(resp.text))
 
             # Enforce post-turn token/cost budget right away
             if tokens_in + tokens_out > budget.max_tokens:
@@ -478,17 +495,36 @@ class AgentLoop:
 
                 result_blocks: list[dict[str, Any]] = []
                 loop_tripped: StopReason | None = None
-                for call in resp.tool_calls:
+                for idx_c, call in enumerate(resp.tool_calls):
                     fp = _call_fingerprint(call.name, call.input)
                     fp_counts[fp] = fp_counts.get(fp, 0) + 1
                     recent_fps.append(fp)
                     if fp_counts[fp] > budget.repeat_limit:
                         loop_tripped = StopReason.NO_PROGRESS
                         self._record_failure(failure_classes, "loop_no_progress")
-                        break
-                    if _is_oscillating(recent_fps):
+                    elif _is_oscillating(recent_fps):
                         loop_tripped = StopReason.OSCILLATION
                         self._record_failure(failure_classes, "loop_no_progress")
+                    if loop_tripped is not None:
+                        # Append error tombstones for skipped calls so tool_use -> tool_result pairing stays intact (REV-012, AG03)
+                        for skipped in resp.tool_calls[idx_c:]:
+                            result_blocks.append(
+                                ToolResult(
+                                    tool_use_id=skipped.id,
+                                    name=skipped.name,
+                                    is_error=True,
+                                    content=json.dumps(
+                                        {
+                                            "error": f"Stopped by loop guard: {loop_tripped.value}",
+                                            "code": loop_tripped.value,
+                                            "retryable": False,
+                                        },
+                                        ensure_ascii=False,
+                                    ),
+                                    retryable=False,
+                                    code=loop_tripped.value,
+                                ).to_message_block()
+                            )
                         break
 
                     step_id = None
@@ -522,15 +558,31 @@ class AgentLoop:
                             for st in active_plan.steps:
                                 if st.step_id == step_id:
                                     st.attempts += 1
-                                    st.status = "blocked" if tr.code in {"permission_deny", "permission_ask"} else "failed"
+                                    blocked_codes = {
+                                        "permission_deny",
+                                        "permission_ask",
+                                        "tool_belt_deny",
+                                        "plan_mode_readonly",
+                                        "destructive_rm_rf",
+                                        "sql_drop",
+                                        "force_push_main",
+                                        "pipe_to_shell",
+                                        "chmod_777",
+                                        "sudo_exec",
+                                    }
+                                    st.status = "blocked" if tr.code in blocked_codes else "failed"
+                                    if st.status == "failed" and active_plan.replan_count < 2:
+                                        active_plan.replan_count += 1
+                                        active_plan.decisions.append(
+                                            f"Replan #{active_plan.replan_count} after {st.step_id} failed ({tr.code}): retry or fall back to read-only inspection."
+                                        )
                                     break
 
+                # AG03: return ALL parallel tool_result blocks together with matching tool_use_id (even on loop trip)
+                messages.append({"role": "user", "content": result_blocks})
                 if loop_tripped is not None:
                     final_stop = loop_tripped
                     break
-
-                # AG03: return ALL parallel tool_result blocks together with matching tool_use_id
-                messages.append({"role": "user", "content": result_blocks})
 
                 # AG09: checkpoint after every step
                 if self.checkpoint_store is not None and active_plan is not None:

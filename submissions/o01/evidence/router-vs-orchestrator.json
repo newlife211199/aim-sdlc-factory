@@ -1,12 +1,12 @@
 {
-  "queries_tested": 4,
+  "queries_tested": 10,
   "simple_router": {
-    "accuracy": "3/4",
-    "total_tokens": 600
+    "accuracy": "8/10",
+    "total_tokens": 1500
   },
   "hybrid_router_plus_orchestrator": {
-    "accuracy": "4/4",
-    "total_tokens": 990
+    "accuracy": "10/10",
+    "total_tokens": 2280
   },
   "justification": "Use SimpleRouter for single-domain tasks (150 tok); escalate to OrchestratorWorkers (cap=3) only for multi-system queries requiring combined evidence."
 }
