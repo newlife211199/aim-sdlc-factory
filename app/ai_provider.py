@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import subprocess
 import tempfile
 import urllib.error
@@ -123,6 +124,52 @@ class MockAIProvider(AIProvider):
         return self._responses.pop(0)
 
 
+def _run_cli_envelope(
+    cmd: list[str],
+    stdin_text: str,
+    timeout: int,
+    label: str,
+) -> dict[str, Any]:
+    try:
+        proc = subprocess.run(
+            cmd,
+            input=stdin_text,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=timeout,
+            cwd=tempfile.gettempdir(),
+            shell=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise AIProviderError(f"{label} quá thời gian chờ ({timeout}s).", code="timeout") from exc
+    except OSError as exc:
+        raise AIProviderError(f"Không chạy được {label}: {exc}", code="cli_error") from exc
+
+    if proc.returncode != 0:
+        if proc.stdout.strip():
+            try:
+                envelope = strip_json_fence(proc.stdout)
+            except AIProviderError:
+                envelope = None
+            if envelope is not None and (
+                envelope.get("is_error") or str(envelope.get("status") or "").lower() in ("error", "failed")
+            ):
+                err_msg = scrub_text(str(envelope.get("error") or envelope.get("result") or ""))[:300]
+                raise AIProviderError(f"{label} báo lỗi: {err_msg}", code="cli_error")
+        detail = scrub_text((proc.stderr or proc.stdout or "").strip())[-300:]
+        raise AIProviderError(
+            f"{label} lỗi (mã {proc.returncode}): {detail}",
+            code="cli_error",
+        )
+
+    envelope = strip_json_fence(proc.stdout)
+    if envelope.get("is_error") or str(envelope.get("status") or "").lower() in ("error", "failed"):
+        err_msg = scrub_text(str(envelope.get("error") or envelope.get("result") or ""))[:300]
+        raise AIProviderError(f"{label} báo lỗi: {err_msg}", code="cli_error")
+    return envelope
+
+
 class ClaudeCLIProvider(AIProvider):
     """Calls local `claude -p` CLI without requiring paid API keys."""
 
@@ -153,33 +200,7 @@ class ClaudeCLIProvider(AIProvider):
             json.dumps(schema),
             "--no-session-persistence",
         ]
-        try:
-            proc = subprocess.run(
-                cmd,
-                input=prompt,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=timeout,
-                cwd=tempfile.gettempdir(),
-                shell=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise AIProviderError(f"Claude CLI quá thời gian chờ ({timeout}s).", code="timeout") from exc
-        except OSError as exc:
-            raise AIProviderError(f"Không chạy được Claude CLI: {exc}", code="cli_error") from exc
-
-        if proc.returncode != 0 and not proc.stdout.strip():
-            raise AIProviderError(
-                f"Claude CLI lỗi (mã {proc.returncode}): {(proc.stderr or '')[-300:].strip()}",
-                code="cli_error",
-            )
-        envelope = strip_json_fence(proc.stdout)
-        if envelope.get("is_error"):
-            raise AIProviderError(
-                f"Claude CLI báo lỗi: {str(envelope.get('result') or '')[:300]}",
-                code="cli_error",
-            )
+        envelope = _run_cli_envelope(cmd, prompt, timeout, "Claude CLI")
         if isinstance(envelope.get("structured_output"), dict):
             return envelope["structured_output"]
         if isinstance(envelope.get("result"), str):
@@ -217,33 +238,7 @@ class AgyCLIProvider(AIProvider):
         if self.model:
             cmd.extend(["--model", self.model])
         full_prompt = wrap_xml_prompt(system, prompt, schema)
-        try:
-            proc = subprocess.run(
-                cmd,
-                input=full_prompt,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=timeout,
-                cwd=tempfile.gettempdir(),
-                shell=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise AIProviderError(f"Antigravity CLI quá thời gian chờ ({timeout}s).", code="timeout") from exc
-        except OSError as exc:
-            raise AIProviderError(f"Không chạy được Antigravity CLI: {exc}", code="cli_error") from exc
-
-        if proc.returncode != 0 and not proc.stdout.strip():
-            raise AIProviderError(
-                f"Antigravity CLI lỗi (mã {proc.returncode}): {(proc.stderr or '')[-300:].strip()}",
-                code="cli_error",
-            )
-        envelope = strip_json_fence(proc.stdout)
-        if envelope.get("is_error") or str(envelope.get("status") or "").lower() in ("error", "failed"):
-            raise AIProviderError(
-                f"Antigravity CLI báo lỗi: {str(envelope.get('error') or envelope.get('result') or '')[:300]}",
-                code="cli_error",
-            )
+        envelope = _run_cli_envelope(cmd, full_prompt, timeout, "Antigravity CLI")
         if isinstance(envelope.get("structured_output"), dict):
             return envelope["structured_output"]
         for key in ("response", "result", "output", "text"):
@@ -274,7 +269,7 @@ class GeminiHTTPProvider(AIProvider):
     ) -> dict[str, Any]:
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.model}:generateContent?key={self.api_key}"
+            f"{self.model}:generateContent"
         )
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
@@ -284,7 +279,7 @@ class GeminiHTTPProvider(AIProvider):
         req = urllib.request.Request(
             url,
             data=json.dumps(body).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key},
             method="POST",
         )
         try:
@@ -292,7 +287,7 @@ class GeminiHTTPProvider(AIProvider):
                 data = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             raise AIProviderError(f"Gemini API HTTP {exc.code}.", code="http_error") from exc
-        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        except (urllib.error.URLError, TimeoutError, socket.timeout, ValueError) as exc:
             raise AIProviderError(f"Lỗi kết nối Gemini API: {exc}", code="http_error") from exc
         try:
             text = data["candidates"][0]["content"]["parts"][0]["text"]
@@ -342,7 +337,7 @@ class OpenAICompatProvider(AIProvider):
                 data = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             raise AIProviderError(f"OpenAI-compatible API HTTP {exc.code}.", code="http_error") from exc
-        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        except (urllib.error.URLError, TimeoutError, socket.timeout, ValueError) as exc:
             raise AIProviderError(f"Lỗi kết nối OpenAI-compatible API: {exc}", code="http_error") from exc
         try:
             text = data["choices"][0]["message"]["content"]
@@ -352,12 +347,17 @@ class OpenAICompatProvider(AIProvider):
 
 
 def resolve_provider(
-    name: str = "auto",
+    name: str | None = None,
     env: Mapping[str, str] | None = None,
 ) -> AIProvider:
     """Resolve an AIProvider instance by name or auto-detect from environment/local CLIs."""
     source_env = os.environ if env is None else env
-    choice = (name or source_env.get("VIDEO_FACTORY_AI_PROVIDER") or "auto").strip().lower()
+    raw_name = (name or "").strip().lower()
+    if not raw_name or raw_name == "auto":
+        env_choice = (source_env.get("VIDEO_FACTORY_AI_PROVIDER") or "").strip().lower()
+        choice = env_choice if env_choice and env_choice != "auto" else "auto"
+    else:
+        choice = raw_name
     if choice == "mock":
         return MockAIProvider()
     if choice == "auto":

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import subprocess
 import unittest
 from typing import Any
@@ -115,17 +116,62 @@ class TestAIProvider(unittest.TestCase):
             def __exit__(self, *args: object) -> None:
                 return None
 
-        with mock.patch("app.ai_provider.urllib.request.urlopen", return_value=_FakeResp(gemini_resp)):
+        with mock.patch("app.ai_provider.urllib.request.urlopen", return_value=_FakeResp(gemini_resp)) as open_mock:
             gp = GeminiHTTPProvider(api_key="AIzaFakeKey123456", model="gemini-2.0-flash")
             self.assertEqual(gp.generate_json("sys", "p", {"type": "object"}), {"ok": 1})
+            req = open_mock.call_args.args[0]
+            self.assertNotIn("AIzaFakeKey123456", req.full_url)
+            self.assertNotIn("key=", req.full_url)
+            headers_lower = {k.lower(): v for k, v in req.header_items()}
+            self.assertEqual(headers_lower.get("x-goog-api-key"), "AIzaFakeKey123456")
 
         with mock.patch("app.ai_provider.urllib.request.urlopen", return_value=_FakeResp(openai_resp)):
             op = OpenAICompatProvider(base_url="http://localhost:11434/v1", model="llama3", api_key="")
             self.assertEqual(op.generate_json("sys", "p", {"type": "object"}), {"ok": 2})
 
+    def test_http_providers_wrap_socket_timeout_as_http_error(self) -> None:
+        gp = GeminiHTTPProvider(api_key="AIzaFakeKey123456", model="gemini-2.0-flash")
+        op = OpenAICompatProvider(base_url="http://localhost:11434/v1", model="llama3", api_key="")
+        with mock.patch("app.ai_provider.urllib.request.urlopen", side_effect=socket.timeout("timed out")):
+            with self.assertRaises(AIProviderError) as g_ctx:
+                gp.generate_json("sys", "p", {"type": "object"})
+            self.assertEqual(g_ctx.exception.code, "http_error")
+            with self.assertRaises(AIProviderError) as o_ctx:
+                op.generate_json("sys", "p", {"type": "object"})
+            self.assertEqual(o_ctx.exception.code, "http_error")
+
+    def test_cli_stderr_secret_split_across_300_char_boundary_is_scrubbed(self) -> None:
+        token = "sk-splitboundary998877"
+        stderr = f"auth failed {token} " + ("x" * 285)
+        completed = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr=stderr)
+        provider = ClaudeCLIProvider(binary="/usr/local/bin/claude")
+        with mock.patch("app.ai_provider.subprocess.run", return_value=completed):
+            with self.assertRaises(AIProviderError) as ctx:
+                provider.generate_json("sys", "prompt", {"type": "object"})
+        self.assertEqual(ctx.exception.code, "cli_error")
+        self.assertNotIn("splitboundary998877", str(ctx.exception))
+        self.assertIn("[REDACTED]", str(ctx.exception))
+
+    def test_nonzero_cli_exit_with_plaintext_stdout_raises_cli_error_without_retry(self) -> None:
+        completed = subprocess.CompletedProcess(
+            args=[], returncode=2, stdout="CLI plain text failure", stderr=""
+        )
+        provider = AgyCLIProvider(binary="/usr/local/bin/agy")
+        with mock.patch("app.ai_provider.subprocess.run", return_value=completed) as run_mock:
+            with self.assertRaises(AIProviderError) as ctx:
+                generate_validated_json(
+                    provider, "sys", "prompt", {"type": "object"}, lambda d: [], max_retries=2
+                )
+        self.assertEqual(ctx.exception.code, "cli_error")
+        self.assertIn("CLI plain text failure", str(ctx.exception))
+        self.assertEqual(run_mock.call_count, 1)
+
     def test_resolve_provider_explicit_and_missing(self) -> None:
         p = resolve_provider("mock", env={})
         self.assertEqual(p.name, "mock")
+        p_env = resolve_provider("auto", env={"VIDEO_FACTORY_AI_PROVIDER": "mock"})
+        self.assertIsInstance(p_env, MockAIProvider)
+        self.assertEqual(p_env.name, "mock")
         with self.assertRaises(AIProviderError):
             resolve_provider("gemini", env={})
         with self.assertRaises(AIProviderError):
