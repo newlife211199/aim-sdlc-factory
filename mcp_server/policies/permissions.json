@@ -1,6 +1,6 @@
 {
-  "policy_version": "1.0.0",
-  "server_name": "aim-sdlc-factory-mcp",
+  "policy_version": "2.0.0",
+  "server_name": "mini-video-factory-mcp",
   "transport": "stdio",
   "default_role": "reader",
   "tool_choice_policy": "auto",
@@ -9,40 +9,35 @@
   "max_retries_transient": 3,
   "max_retries_validation": 2,
   "max_retries_auth": 0,
-  "oauth_remote_guidance": {
-    "protocol": "OAuth 2.1",
-    "audience_binding_required": true,
-    "token_passthrough_allowed": false,
-    "confused_deputy_mitigation": "Validate token audience strictly matches this MCP server resource URI; never forward caller tokens to downstream APIs."
-  },
   "roles": {
     "reader": {
-      "description": "Default least-privilege role for inspecting board state, standards, and running deterministic triage.",
+      "description": "Default least-privilege role for inspecting video sub-projects, QC reports, and environment health.",
       "allow": [
-        "triage_request",
-        "get_request",
-        "list_requests",
-        "search_standards"
+        "list_video_projects",
+        "get_video_project"
       ],
       "ask": [
-        "move_request"
+        "create_video_batch",
+        "run_video_pipeline"
       ],
       "deny": [
-        "delete_request"
+        "review_video_project",
+        "delete_video_project"
       ]
     },
     "operator": {
-      "description": "Elevated role that can move cards through backend-validated gates when explicitly approved; deletion remains denied.",
+      "description": "Operator role requiring explicit human approval for writes and human review recording; deletion stays denied.",
       "allow": [
-        "triage_request",
-        "get_request",
-        "list_requests",
-        "search_standards",
-        "move_request"
+        "list_video_projects",
+        "get_video_project"
       ],
-      "ask": [],
+      "ask": [
+        "create_video_batch",
+        "run_video_pipeline",
+        "review_video_project"
+      ],
       "deny": [
-        "delete_request"
+        "delete_video_project"
       ]
     }
   },
@@ -51,14 +46,15 @@
     "bypass_human_gate",
     "merge_pull_request",
     "execute_migration",
-    "drop_database"
+    "drop_database",
+    "delete_video_project"
   ],
   "tool_scopes": {
-    "triage_request": "triage:run",
-    "get_request": "board:read",
-    "list_requests": "board:read",
-    "search_standards": "standards:read",
-    "move_request": "board:write",
-    "delete_request": "board:delete"
+    "list_video_projects": "videos:read",
+    "get_video_project": "videos:read",
+    "create_video_batch": "videos:write",
+    "run_video_pipeline": "videos:run",
+    "review_video_project": "videos:review",
+    "delete_video_project": "videos:delete"
   }
 }

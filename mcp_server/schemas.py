@@ -1,243 +1,158 @@
-"""Strict JSON schemas and deterministic argument validation for MCP tools (T01)."""
+"""Strict JSON Schemas and validator for the Mini Video Factory MCP server."""
 
 from __future__ import annotations
 
 from typing import Any
 
-VALID_TYPES = ("feature", "bug", "chore")
-VALID_STATIONS = (
-    "intake",
-    "spec",
-    "spec_gate",
-    "build",
-    "test",
-    "review",
-    "release_gate",
-    "released",
-)
-
 TOOLS: list[dict[str, Any]] = [
     {
-        "name": "triage_request",
-        "description": (
-            "Score a software feature, bug, or chore request deterministically using "
-            "the request-triage script. Returns completeness_score, risk_score, "
-            "estimate_points, decision (needs-info, spec-review, ready-for-spec), "
-            "next_station, gate (auto/human), missing_information, and risk_reasons. "
-            "Read-only; never modifies board state."
-        ),
+        "name": "list_video_projects",
+        "description": "List video sub-projects in Mini Video Factory with optional status/batch filter and pagination.",
         "inputSchema": {
             "type": "object",
             "additionalProperties": False,
-            "required": ["id", "title", "type"],
             "properties": {
-                "id": {"type": "string", "minLength": 1, "description": "Request ID, e.g. REQ-001."},
-                "title": {"type": "string", "minLength": 1, "description": "Concise request title."},
-                "type": {"type": "string", "enum": list(VALID_TYPES), "description": "Work item type."},
-                "description": {"type": "string", "description": "Problem statement and goal."},
-                "user_value": {"type": "string", "description": "Who benefits and how."},
-                "acceptance_criteria": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": "Verifiable acceptance criteria strings.",
-                },
-                "constraints": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": "Scope, deadline, compatibility, or rollback constraints.",
-                },
-                "affected_areas": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": "Affected code/system components.",
-                },
-            },
-        },
-        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True},
-    },
-    {
-        "name": "get_request",
-        "description": (
-            "Fetch one Kanban request card by ID (e.g. REQ-003), including its current "
-            "station, priority, assignee, deterministic triage result, gate status, and "
-            "recent history count. Read-only."
-        ),
-        "inputSchema": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": ["request_id"],
-            "properties": {
-                "request_id": {
+                "batch_id": {"type": "string", "minLength": 1},
+                "status": {
                     "type": "string",
-                    "pattern": r"^[A-Za-z0-9_-]{1,32}$",
-                    "description": "Card identifier such as REQ-001.",
-                }
-            },
-        },
-        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True},
-    },
-    {
-        "name": "list_requests",
-        "description": (
-            "List Kanban request cards with pagination (limit 1-20, offset >= 0) and "
-            "optional station or type filters. Returns readable IDs, titles, stations, "
-            "triage decisions, and has_more flag. Read-only."
-        ),
-        "inputSchema": {
-            "type": "object",
-            "additionalProperties": False,
-            "properties": {
-                "station": {"type": "string", "enum": list(VALID_STATIONS), "description": "Optional column filter."},
-                "type": {"type": "string", "enum": list(VALID_TYPES), "description": "Optional request type filter."},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 20, "description": "Max items per page (default 5)."},
-                "offset": {"type": "integer", "minimum": 0, "description": "Zero-based pagination offset (default 0)."},
-            },
-        },
-        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True},
-    },
-    {
-        "name": "search_standards",
-        "description": (
-            "Search the board's engineering standards (data/seed/standards.md, e.g. "
-            "SPEC-01, GATE-01, TEST-01, REL-01) by keyword query. Returns matching "
-            "section headings and concise excerpts. Read-only."
-        ),
-        "inputSchema": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": ["query"],
-            "properties": {
-                "query": {"type": "string", "minLength": 1, "maxLength": 120, "description": "Keyword or standard ID."},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 10, "description": "Max matching sections (default 3)."},
-            },
-        },
-        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True},
-    },
-    {
-        "name": "move_request",
-        "description": (
-            "Move an existing Kanban request card to an adjacent station through the "
-            "backend gate checker. Requires an idempotency_key. Cannot skip columns or "
-            "bypass human approval gates. Host approval required for reader role."
-        ),
-        "inputSchema": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": ["request_id", "station", "idempotency_key"],
-            "properties": {
-                "request_id": {"type": "string", "pattern": r"^[A-Za-z0-9_-]{1,32}$", "description": "Card ID."},
-                "station": {"type": "string", "enum": list(VALID_STATIONS), "description": "Target adjacent station."},
-                "idempotency_key": {
-                    "type": "string",
-                    "minLength": 4,
-                    "maxLength": 80,
-                    "description": "Caller-supplied unique key preventing duplicate writes on retry.",
+                    "enum": [
+                        "queued",
+                        "scripting",
+                        "scenes",
+                        "voicing",
+                        "rendering",
+                        "qc",
+                        "in_review",
+                        "approved",
+                        "rework",
+                        "failed",
+                    ],
                 },
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+                "offset": {"type": "integer", "minimum": 0, "maximum": 1000},
             },
         },
-        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
     },
     {
-        "name": "delete_request",
-        "description": (
-            "Permanently delete a Kanban request card by ID. Destructive operation: "
-            "denied by default least-privilege policies and requires an idempotency_key "
-            "when explicitly permitted out-of-band."
-        ),
+        "name": "get_video_project",
+        "description": "Fetch full details of one video sub-project including brief, script, scenes, qc.json, and events.",
         "inputSchema": {
             "type": "object",
+            "required": ["project_id"],
             "additionalProperties": False,
-            "required": ["request_id", "idempotency_key"],
             "properties": {
-                "request_id": {"type": "string", "pattern": r"^[A-Za-z0-9_-]{1,32}$", "description": "Card ID."},
-                "idempotency_key": {"type": "string", "minLength": 4, "maxLength": 80, "description": "Unique write key."},
+                "project_id": {"type": "string", "minLength": 1},
             },
         },
-        "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": True},
+    },
+    {
+        "name": "create_video_batch",
+        "description": "Decompose one user prompt into 1..5 video sub-projects (requires approval + idempotency_key).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["prompt", "idempotency_key"],
+            "additionalProperties": False,
+            "properties": {
+                "prompt": {"type": "string", "minLength": 1},
+                "render_mode": {"type": "string", "enum": ["card", "svg"]},
+                "palette": {"type": "string", "enum": ["cream", "chalkboard", "studio"]},
+                "voice": {"type": "string", "minLength": 1},
+                "ai_provider": {
+                    "type": "string",
+                    "enum": ["auto", "claude", "agy", "gemini", "openai-compat", "mock"],
+                },
+                "max_videos": {"type": "integer", "minimum": 1, "maximum": 5},
+                "auto_run": {"type": "boolean"},
+                "idempotency_key": {"type": "string", "minLength": 1},
+            },
+        },
+    },
+    {
+        "name": "run_video_pipeline",
+        "description": "Enqueue pipeline execution for a video sub-project from a chosen step (requires approval + idempotency_key).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["project_id", "idempotency_key"],
+            "additionalProperties": False,
+            "properties": {
+                "project_id": {"type": "string", "minLength": 1},
+                "from_step": {"type": "string", "enum": ["script", "scenes", "voice", "render", "qc"]},
+                "idempotency_key": {"type": "string", "minLength": 1},
+            },
+        },
+    },
+    {
+        "name": "review_video_project",
+        "description": "Record a human review decision (approve/rework) with reviewer and note (operator + approval required).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["project_id", "decision", "reviewer", "note", "idempotency_key"],
+            "additionalProperties": False,
+            "properties": {
+                "project_id": {"type": "string", "minLength": 1},
+                "decision": {"type": "string", "enum": ["approve", "rework"]},
+                "reviewer": {"type": "string", "minLength": 1},
+                "note": {"type": "string", "minLength": 1},
+                "idempotency_key": {"type": "string", "minLength": 1},
+            },
+        },
+    },
+    {
+        "name": "delete_video_project",
+        "description": "Delete a video sub-project and its artifacts (permanently denied by default server policy).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["project_id", "idempotency_key"],
+            "additionalProperties": False,
+            "properties": {
+                "project_id": {"type": "string", "minLength": 1},
+                "idempotency_key": {"type": "string", "minLength": 1},
+            },
+        },
     },
 ]
 
 TOOL_MAP: dict[str, dict[str, Any]] = {tool["name"]: tool for tool in TOOLS}
 
 
-def _check_type(expected: str, value: Any) -> bool:
-    if expected == "string":
-        return isinstance(value, str)
-    if expected == "integer":
-        return isinstance(value, int) and not isinstance(value, bool)
-    if expected == "array":
-        return isinstance(value, list)
-    if expected == "object":
-        return isinstance(value, dict)
-    if expected == "boolean":
-        return isinstance(value, bool)
-    return False
-
-
 def validate_tool_args(tool_name: str, args: Any) -> list[str]:
-    """Validate tool name and arguments against strict JSON Schema rules."""
-    import re
-
     tool = TOOL_MAP.get(tool_name)
     if tool is None:
-        return [
-            f"Unknown tool '{tool_name}'. Valid tools: {', '.join(sorted(TOOL_MAP))}."
-        ]
-
+        return [f"Unknown tool: {tool_name}"]
     if not isinstance(args, dict):
-        return [f"Arguments for '{tool_name}' must be a JSON object."]
-
+        return ["Arguments must be a JSON object."]
     schema = tool["inputSchema"]
-    props: dict[str, Any] = schema.get("properties", {})
-    required: list[str] = schema.get("required", [])
     errors: list[str] = []
-
+    props = schema.get("properties", {})
+    for key in schema.get("required", []):
+        if key not in args:
+            errors.append(f"Missing required argument '{key}'.")
     if schema.get("additionalProperties") is False:
-        extras = sorted(set(args.keys()) - set(props.keys()))
-        if extras:
-            errors.append(
-                f"Unexpected argument(s) for '{tool_name}': {', '.join(extras)}. "
-                f"Allowed: {', '.join(sorted(props))}."
-            )
-
-    for field in required:
-        if field not in args or args[field] is None:
-            errors.append(f"Missing required argument '{field}'.")
-
-    for field, value in args.items():
-        if field not in props or value is None:
+        extra = sorted(k for k in args.keys() if k not in props)
+        if extra:
+            errors.append(f"Unexpected argument(s): {', '.join(extra)}.")
+    for key, val in args.items():
+        if key not in props:
             continue
-        spec = props[field]
+        spec = props[key]
         expected_type = spec.get("type")
-        if expected_type and not _check_type(expected_type, value):
-            errors.append(f"Argument '{field}' must be of type {expected_type}.")
-            continue
-
         if expected_type == "string":
-            if "minLength" in spec and len(value.strip()) < spec["minLength"]:
-                errors.append(
-                    f"Argument '{field}' must be a non-empty string (minLength {spec['minLength']})."
-                )
-            if "maxLength" in spec and len(value) > spec["maxLength"]:
-                errors.append(
-                    f"Argument '{field}' exceeds maxLength {spec['maxLength']}."
-                )
-            if "pattern" in spec and not re.fullmatch(spec["pattern"], value):
-                errors.append(
-                    f"Argument '{field}' does not match required pattern {spec['pattern']}."
-                )
-            if "enum" in spec and value not in spec["enum"]:
-                errors.append(
-                    f"Argument '{field}' must be one of: {', '.join(spec['enum'])}."
-                )
+            if not isinstance(val, str):
+                errors.append(f"Argument '{key}' must be a string.")
+                continue
+            if spec.get("minLength") and len(val.strip()) < int(spec["minLength"]):
+                errors.append(f"Argument '{key}' must be non-empty.")
         elif expected_type == "integer":
-            if "minimum" in spec and value < spec["minimum"]:
-                errors.append(f"Argument '{field}' must be >= {spec['minimum']}.")
-            if "maximum" in spec and value > spec["maximum"]:
-                errors.append(f"Argument '{field}' must be <= {spec['maximum']}.")
-        elif expected_type == "array":
-            item_type = (spec.get("items") or {}).get("type")
-            if item_type and any(not _check_type(item_type, item) for item in value):
-                errors.append(f"All items in '{field}' must be of type {item_type}.")
-
+            if isinstance(val, bool) or not isinstance(val, int):
+                errors.append(f"Argument '{key}' must be an integer.")
+                continue
+            if "minimum" in spec and val < int(spec["minimum"]):
+                errors.append(f"Argument '{key}' must be >= {spec['minimum']}.")
+            if "maximum" in spec and val > int(spec["maximum"]):
+                errors.append(f"Argument '{key}' must be <= {spec['maximum']}.")
+        elif expected_type == "boolean":
+            if not isinstance(val, bool):
+                errors.append(f"Argument '{key}' must be a boolean.")
+        if "enum" in spec and val not in spec["enum"]:
+            errors.append(f"Argument '{key}' must be one of: {', '.join(str(x) for x in spec['enum'])}.")
     return errors

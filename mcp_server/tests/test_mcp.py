@@ -7,306 +7,337 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "mcp_server"))
-sys.path.insert(0, str(REPO_ROOT / "app"))
 
-from client import MCPStdioClient  # noqa: E402
-from permissions import (  # noqa: E402
-    LoopGuard,
-    authorize_tool,
-    compute_backoff_delay,
-    load_policy,
-    scrub_secrets,
-)
-from schemas import validate_tool_args  # noqa: E402
+from app.ai_provider import MockAIProvider  # noqa: E402
+from mcp_server.client import MCPStdioClient  # noqa: E402
+from mcp_server.permissions import LoopGuard, compute_backoff_delay  # noqa: E402
+from mcp_server.schemas import TOOL_MAP, validate_tool_args  # noqa: E402
+from mcp_server.server import VideoFactoryMCPServer  # noqa: E402
 
 
-class MCPServerTest(unittest.TestCase):
-    def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory()
-        self.tmp = Path(self._tmp.name)
-        self.db_path = self.tmp / "factory.db"
-        self.trace_path = self.tmp / "trace.jsonl"
+class TestVideoFactoryMCP(unittest.TestCase):
+    def _make_server(self, tmp: str, *, role: str = "reader", human_approved: bool = False) -> VideoFactoryMCPServer:
+        root = Path(tmp)
+        trace = root / "trace.jsonl"
+        return VideoFactoryMCPServer(
+            data_dir=root / "data",
+            role=role,
+            human_approved=human_approved,
+            trace_file=trace,
+            provider_factory=lambda _: MockAIProvider(
+                responses=[
+                    {"videos": [{"title": "MCP Video", "topic": "MCP", "audience": "Dev", "goal": "Demo"}]}
+                ]
+            ),
+            cairo_checker=lambda: False,
+        )
 
-    def tearDown(self) -> None:
-        self._tmp.cleanup()
-
-    def _client(self, *, role: str = "reader", human_approved: bool = False) -> MCPStdioClient:
-        args = ["--db", str(self.db_path), "--trace-file", str(self.trace_path), "--role", role]
-        if human_approved:
-            args.append("--human-approved")
-        return MCPStdioClient(server_args=args)
-
-    def test_schema_validation_accepts_valid_and_rejects_bad_args(self):
+    def test_schema_has_six_strict_tools(self) -> None:
         self.assertEqual(
-            validate_tool_args("triage_request", {"id": "REQ-1", "title": "Hi", "type": "feature"}),
-            [],
+            set(TOOL_MAP.keys()),
+            {
+                "list_video_projects",
+                "get_video_project",
+                "create_video_batch",
+                "run_video_pipeline",
+                "review_video_project",
+                "delete_video_project",
+            },
         )
-        self.assertTrue(validate_tool_args("unknown_tool", {}))
-        self.assertTrue(validate_tool_args("get_request", {"request_id": "REQ-001", "extra": 1}))
-        self.assertTrue(validate_tool_args("list_requests", {"limit": 99}))
-        self.assertTrue(validate_tool_args("move_request", {"request_id": "REQ-001", "station": "spec"}))
-        self.assertTrue(
-            validate_tool_args("triage_request", {"id": "REQ-1", "title": "Hi", "type": "epic"})
-        )
+        errs = validate_tool_args("list_video_projects", {"limit": 100})
+        self.assertTrue(errs)
+        errs2 = validate_tool_args("get_video_project", {"project_id": "VID-001", "extra": 1})
+        self.assertTrue(errs2)
 
-    def test_stdio_initialize_list_primitives_and_errors(self):
-        with self._client() as client:
-            init = client.initialize()
-            self.assertEqual(init["result"]["protocolVersion"], "2024-11-05")
-            self.assertIn("tools", init["result"]["capabilities"])
-            self.assertIn("resources", init["result"]["capabilities"])
-            self.assertIn("prompts", init["result"]["capabilities"])
-
-            ping = client.request("ping")
-            self.assertEqual(ping["result"], {})
-
-            tools = client.request("tools/list")["result"]["tools"]
-            tool_names = [t["name"] for t in tools]
-            for expected in (
-                "triage_request",
-                "get_request",
-                "list_requests",
-                "search_standards",
-                "move_request",
-                "delete_request",
-            ):
-                self.assertIn(expected, tool_names)
-
-            resources = client.request("resources/list")["result"]["resources"]
-            uris = [r["uri"] for r in resources]
-            self.assertIn("aim://board/state", uris)
-            self.assertIn("aim://standards/all", uris)
-
-            std_res = client.request("resources/read", {"uri": "aim://standards/all"})
-            self.assertIn("GATE-01", std_res["result"]["contents"][0]["text"])
-
-            prompts = client.request("prompts/list")["result"]["prompts"]
-            self.assertEqual({p["name"] for p in prompts}, {"triage-card", "p01-extract-ac"})
-            prompt_msg = client.request(
-                "prompts/get", {"name": "triage-card", "arguments": {"request_id": "REQ-003"}}
+    def test_permissions_idempotency_and_secret_scrubbing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # reader cannot create without approval, cannot review, cannot delete
+            reader = self._make_server(tmp, role="reader", human_approved=False)
+            reader.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+            ask_resp = reader.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "create_video_batch",
+                        "arguments": {"prompt": "Demo gho_FAKE_CANARY_1234", "idempotency_key": "k1", "ai_provider": "mock"},
+                    },
+                }
             )
-            self.assertIn("REQ-003", prompt_msg["result"]["messages"][0]["content"]["text"])
+            self.assertTrue(ask_resp["result"]["isError"])
+            self.assertIn("permission_ask", ask_resp["result"]["content"][0]["text"])
 
-            unknown_method = client.request("does/not/exist")
-            self.assertEqual(unknown_method["error"]["code"], -32601)
+            deny_resp = reader.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "delete_video_project",
+                        "arguments": {"project_id": "VID-001", "idempotency_key": "d1"},
+                    },
+                }
+            )
+            self.assertTrue(deny_resp["result"]["isError"])
+            self.assertIn("permission_deny", deny_resp["result"]["content"][0]["text"])
 
-    def test_read_tools_pagination_and_actionable_is_error(self):
-        with self._client() as client:
-            client.initialize()
-            page1 = client.request("tools/call", {"name": "list_requests", "arguments": {"limit": 2, "offset": 0}})
-            self.assertFalse(page1["result"]["isError"])
-            data = json.loads(page1["result"]["content"][0]["text"])
-            self.assertEqual(len(data["items"]), 2)
-            self.assertTrue(data["has_more"])
-            self.assertEqual(data["total"], 6)
+            # operator with human_approved can create once and replay idempotently across restart
+            op1 = self._make_server(tmp, role="operator", human_approved=True)
+            op1.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+            c1 = op1.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "create_video_batch",
+                        "arguments": {"prompt": "Demo gho_FAKE_CANARY_1234", "idempotency_key": "idem-1", "ai_provider": "mock", "max_videos": 1},
+                    },
+                }
+            )
+            self.assertFalse(c1["result"]["isError"])
+            c1_text = c1["result"]["content"][0]["text"]
+            self.assertNotIn("gho_FAKE_CANARY_1234", c1_text)
+            payload1 = json.loads(c1_text)
 
-            std = client.request("tools/call", {"name": "search_standards", "arguments": {"query": "GATE-01"}})
-            self.assertFalse(std["result"]["isError"])
-            std_data = json.loads(std["result"]["content"][0]["text"])
-            self.assertGreaterEqual(std_data["total_matches"], 1)
-            self.assertIn("GATE-01", std_data["matches"][0]["heading"])
+            op2 = self._make_server(tmp, role="operator", human_approved=True)
+            op2.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+            c2 = op2.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "create_video_batch",
+                        "arguments": {"prompt": "Demo gho_FAKE_CANARY_1234", "idempotency_key": "idem-1", "ai_provider": "mock", "max_videos": 1},
+                    },
+                }
+            )
+            payload2 = json.loads(c2["result"]["content"][0]["text"])
+            self.assertEqual(payload1["batch_id"], payload2["batch_id"])
 
-            bad = client.request("tools/call", {"name": "triage_request", "arguments": {"id": "X", "title": "T", "type": "epic"}})
-            self.assertTrue(bad["result"]["isError"])
-            err = json.loads(bad["result"]["content"][0]["text"])
-            self.assertEqual(err["code"], "validation_error")
-            self.assertTrue(err["retryable"])
-            self.assertIn("enum", " ".join(err["errors"]).lower() + " ".join(err["errors"]).lower().replace("one of", "enum"))
+            # operator STILL denied delete_video_project
+            d_op = op2.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "delete_video_project",
+                        "arguments": {"project_id": payload1["project_ids"][0], "idempotency_key": "del-1"},
+                    },
+                }
+            )
+            self.assertTrue(d_op["result"]["isError"])
+            self.assertIn("permission_deny", d_op["result"]["content"][0]["text"])
 
-            unk = client.request("tools/call", {"name": "hack_board", "arguments": {}})
+            trace_text = (Path(tmp) / "trace.jsonl").read_text(encoding="utf-8")
+            self.assertNotIn("gho_FAKE_CANARY_1234", trace_text)
+
+    def test_stdio_client_lists_tools_resources_prompts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with MCPStdioClient(server_args=["--data-dir", tmp, "--role", "reader"]) as client:
+                init = client.initialize()
+                self.assertEqual(init["result"]["serverInfo"]["name"], "mini-video-factory-mcp")
+                tools = client.request("tools/list")["result"]["tools"]
+                self.assertEqual(len(tools), 6)
+                resources = client.request("resources/list")["result"]["resources"]
+                self.assertGreaterEqual(len(resources), 2)
+                prompts = client.request("prompts/list")["result"]["prompts"]
+                self.assertEqual(len(prompts), 2)
+                health = client.request("resources/read", {"uri": "vf://factory/health"})
+                self.assertIn("ffmpeg", health["result"]["contents"][0]["text"])
+
+    def test_loop_guard_and_backoff(self) -> None:
+        guard = LoopGuard(max_identical=3)
+        self.assertIsNone(guard.check_and_record("list_video_projects", {}))
+        self.assertIsNone(guard.check_and_record("list_video_projects", {}))
+        self.assertIsNone(guard.check_and_record("list_video_projects", {}))
+        self.assertIsNotNone(guard.check_and_record("list_video_projects", {}))
+        self.assertEqual(compute_backoff_delay(0, retry_after=3.5), 3.5)
+
+    def test_review_gate_conflict_unknown_loop_guard_and_scrubbing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            canary = "gho_REVIEW_CANARY_5678"
+
+            # reader with human_approved=True is STILL denied review_video_project
+            reader_approved = self._make_server(tmp, role="reader", human_approved=True)
+            r_rev = reader_approved.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "review_video_project",
+                        "arguments": {
+                            "project_id": "VID-001",
+                            "decision": "rework",
+                            "reviewer": "Alice",
+                            "note": "Needs changes",
+                            "idempotency_key": "rev-r1",
+                        },
+                    },
+                }
+            )
+            self.assertTrue(r_rev["result"]["isError"])
+            self.assertEqual(json.loads(r_rev["result"]["content"][0]["text"])["code"], "permission_deny")
+
+            # operator without human_approved gets permission_ask on review_video_project
+            op_no_approval = self._make_server(tmp, role="operator", human_approved=False)
+            o_ask = op_no_approval.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "review_video_project",
+                        "arguments": {
+                            "project_id": "VID-001",
+                            "decision": "rework",
+                            "reviewer": "Alice",
+                            "note": "Needs changes",
+                            "idempotency_key": "rev-o1",
+                        },
+                    },
+                }
+            )
+            self.assertTrue(o_ask["result"]["isError"])
+            self.assertEqual(json.loads(o_ask["result"]["content"][0]["text"])["code"], "permission_ask")
+
+            # operator with human_approved=True: verify safe create_batch args, conflict, review, resources, prompts
+            op = self._make_server(tmp, role="operator", human_approved=True)
+            captured_payloads: list[dict[str, object]] = []
+            orig_create = op.factory.create_batch
+
+            def spy_create(payload: dict[str, object], **kwargs: object) -> dict[str, object]:
+                captured_payloads.append(dict(payload))
+                return orig_create(payload, **kwargs)  # type: ignore[arg-type]
+
+            op.factory.create_batch = spy_create  # type: ignore[method-assign]
+
+            c_ok = op.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "create_video_batch",
+                        "arguments": {
+                            "prompt": f"Demo {canary}",
+                            "idempotency_key": "batch-key-1",
+                            "ai_provider": "mock",
+                            "max_videos": 1,
+                        },
+                    },
+                }
+            )
+            self.assertFalse(c_ok["result"]["isError"])
+            self.assertNotIn(canary, c_ok["result"]["content"][0]["text"])
+            self.assertEqual(len(captured_payloads), 1)
+            self.assertNotIn("idempotency_key", captured_payloads[0])
+            self.assertNotIn("auto_run", captured_payloads[0])
+            pid = json.loads(c_ok["result"]["content"][0]["text"])["project_ids"][0]
+
+            # Reusing idempotency key with different args -> idempotency_conflict
+            c_conflict = op.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "create_video_batch",
+                        "arguments": {
+                            "prompt": "Different prompt",
+                            "idempotency_key": "batch-key-1",
+                            "ai_provider": "mock",
+                            "max_videos": 1,
+                        },
+                    },
+                }
+            )
+            self.assertTrue(c_conflict["result"]["isError"])
+            self.assertEqual(json.loads(c_conflict["result"]["content"][0]["text"])["code"], "idempotency_conflict")
+
+            # review_video_project rework succeeds for operator + human_approved
+            rev_ok = op.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 4,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "review_video_project",
+                        "arguments": {
+                            "project_id": pid,
+                            "decision": "rework",
+                            "reviewer": "Alice",
+                            "note": "Adjust pacing",
+                            "idempotency_key": "rev-ok-1",
+                        },
+                    },
+                }
+            )
+            self.assertFalse(rev_ok["result"]["isError"])
+            self.assertEqual(json.loads(rev_ok["result"]["content"][0]["text"])["status"], "rework")
+
+            # Resources and prompts work and scrub secrets
+            state_res = op.handle_message(
+                {"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "vf://factory/state"}}
+            )
+            self.assertIn("total_projects", state_res["result"]["contents"][0]["text"])
+            proj_res = op.handle_message(
+                {"jsonrpc": "2.0", "id": 6, "method": "resources/read", "params": {"uri": f"vf://projects/{pid}"}}
+            )
+            self.assertIn(pid, proj_res["result"]["contents"][0]["text"])
+            qc_res = op.handle_message(
+                {"jsonrpc": "2.0", "id": 7, "method": "resources/read", "params": {"uri": f"vf://projects/{pid}/qc"}}
+            )
+            self.assertIn(pid, qc_res["result"]["contents"][0]["text"])
+            pr_decomp = op.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 8,
+                    "method": "prompts/get",
+                    "params": {"name": "video-brief-decompose", "arguments": {"prompt": f"Make {canary}"}},
+                }
+            )
+            pr_text = pr_decomp["result"]["messages"][0]["content"]["text"]
+            self.assertNotIn(canary, pr_text)
+            self.assertIn("[REDACTED]", pr_text)
+
+            # unknown_tool
+            unk = op.handle_message(
+                {"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "bogus_tool", "arguments": {}}}
+            )
             self.assertTrue(unk["result"]["isError"])
             self.assertEqual(json.loads(unk["result"]["content"][0]["text"])["code"], "unknown_tool")
 
-    def test_permissions_allow_ask_deny_and_idempotency(self):
-        policy = load_policy()
-        self.assertEqual(authorize_tool(policy, "reader", "get_request")[0], "allow")
-        self.assertEqual(authorize_tool(policy, "reader", "move_request")[0], "ask")
-        self.assertEqual(authorize_tool(policy, "reader", "move_request", human_approved=True)[0], "allow")
-        self.assertEqual(authorize_tool(policy, "reader", "delete_request")[0], "deny")
-        self.assertEqual(authorize_tool(policy, "operator", "delete_request")[0], "deny")
-        self.assertEqual(authorize_tool(policy, "reader", "bypass_human_gate")[0], "deny")
-        self.assertEqual(authorize_tool(policy, "unknown", "get_request")[0], "deny")
-
-        with self._client(role="reader") as reader:
-            reader.initialize()
-            denied = reader.request(
-                "tools/call",
-                {"name": "delete_request", "arguments": {"request_id": "REQ-001", "idempotency_key": "del-1"}},
-            )
-            self.assertTrue(denied["result"]["isError"])
-            self.assertEqual(json.loads(denied["result"]["content"][0]["text"])["code"], "permission_deny")
-
-            asked = reader.request(
-                "tools/call",
-                {"name": "move_request", "arguments": {"request_id": "REQ-001", "station": "build", "idempotency_key": "mv-1"}},
-            )
-            self.assertTrue(asked["result"]["isError"])
-            self.assertEqual(json.loads(asked["result"]["content"][0]["text"])["code"], "permission_ask")
-
-        with self._client(role="operator") as op:
-            op.initialize()
-            # REQ-001 is low-risk in 'spec' -> can move to 'build' if spec saved, or returns domain_error;
-            # let's move REQ-002 (vague in intake) -> fails gate cleanly; instead create or test delete denied.
-            del_op = op.request(
-                "tools/call",
-                {"name": "delete_request", "arguments": {"request_id": "REQ-001", "idempotency_key": "del-op-1"}},
-            )
-            self.assertTrue(del_op["result"]["isError"])
-            self.assertEqual(json.loads(del_op["result"]["content"][0]["text"])["code"], "permission_deny")
-
-            # Use a card that passes adjacent move: REQ-001 starts in 'build' or 'spec' depending on seed;
-            # check its actual station first.
-            from factory import Factory
-
-            f = Factory(self.db_path)
-            card = f.create(
+            # loop_guard through server
+            for idx in range(3):
+                ok = op.handle_message(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 10 + idx,
+                        "method": "tools/call",
+                        "params": {"name": "list_video_projects", "arguments": {"limit": 5}},
+                    }
+                )
+                self.assertFalse(ok["result"]["isError"])
+            blocked = op.handle_message(
                 {
-                    "title": "Thêm tooltip nhỏ cho nút lưu",
-                    "type": "feature",
-                    "description": "Người dùng muốn thấy tooltip giải thích phím tắt Ctrl+S khi di chuột vào nút lưu.",
-                    "user_value": "Thao tác nhanh hơn trên giao diện.",
-                    "acceptance_criteria": [
-                        "Di chuột vào nút lưu thì hiện tooltip Ctrl+S",
-                        "Rời chuột khỏi nút thì tooltip biến mất",
-                    ],
-                    "constraints": ["Không đổi API hiện có"],
-                    "affected_areas": ["web-ui"],
+                    "jsonrpc": "2.0",
+                    "id": 13,
+                    "method": "tools/call",
+                    "params": {"name": "list_video_projects", "arguments": {"limit": 5}},
                 }
             )
-            f.update(card["id"], {"spec": "Spec đã chốt: thêm thuộc tính title/tooltip phía frontend."})
-            mv1 = op.request(
-                "tools/call",
-                {"name": "move_request", "arguments": {"request_id": card["id"], "station": "build", "idempotency_key": "mv-idem-01"}},
-            )
-            self.assertFalse(mv1["result"]["isError"], mv1)
-            d1 = json.loads(mv1["result"]["content"][0]["text"])
-            self.assertFalse(d1["idempotent_replay"])
+            self.assertTrue(blocked["result"]["isError"])
+            self.assertEqual(json.loads(blocked["result"]["content"][0]["text"])["code"], "loop_guard")
 
-            mv2 = op.request(
-                "tools/call",
-                {"name": "move_request", "arguments": {"request_id": card["id"], "station": "build", "idempotency_key": "mv-idem-01"}},
-            )
-            self.assertFalse(mv2["result"]["isError"])
-            d2 = json.loads(mv2["result"]["content"][0]["text"])
-            self.assertTrue(d2["idempotent_replay"])
-
-            mv_conflict = op.request(
-                "tools/call",
-                {"name": "move_request", "arguments": {"request_id": card["id"], "station": "test", "idempotency_key": "mv-idem-01"}},
-            )
-            self.assertTrue(mv_conflict["result"]["isError"])
-            self.assertIn("conflict", mv_conflict["result"]["content"][0]["text"].lower())
-
-    def test_secret_scrubbing_and_loop_guard_and_parallel_tool_results(self):
-        fake_gh = "gho_FAKE_CANARY_TOKEN_987654"
-        fake_bearer = "Bearer super_secret_token_xyz"
-        self.assertEqual(scrub_secrets({"api_key": "abc", "note": fake_gh, "hdr": fake_bearer}), {"api_key": "[REDACTED]", "note": "[REDACTED]", "hdr": "[REDACTED]"})
-
-        with self._client() as client:
-            client.initialize()
-            batch = client.execute_tool_uses(
-                [
-                    {"id": "tu_1", "name": "get_request", "input": {"request_id": "REQ-003"}},
-                    {"id": "tu_2", "name": "search_standards", "input": {"query": f"GATE-01 {fake_gh}"}},
-                    {"id": "tu_3", "name": "delete_request", "input": {"request_id": "REQ-001", "idempotency_key": "d1"}},
-                ]
-            )
-            self.assertEqual([b["tool_use_id"] for b in batch], ["tu_1", "tu_2", "tu_3"])
-            self.assertEqual([b["is_error"] for b in batch], [False, False, True])
-
-            # Trigger infinite-loop guard (4th identical call exceeds max_identical_calls=3)
-            for _ in range(3):
-                r = client.request("tools/call", {"name": "search_standards", "arguments": {"query": "SPEC-01"}})
-                self.assertFalse(r["result"]["isError"])
-            fourth = client.request("tools/call", {"name": "search_standards", "arguments": {"query": "SPEC-01"}})
-            self.assertTrue(fourth["result"]["isError"])
-            self.assertEqual(json.loads(fourth["result"]["content"][0]["text"])["code"], "loop_guard")
-
-        trace_text = self.trace_path.read_text(encoding="utf-8")
-        self.assertNotIn(fake_gh, trace_text)
-        self.assertIn("[REDACTED]", trace_text)
-
-    def test_resource_read_scrubs_secrets_and_logs_trace(self):
-        from factory import Factory
-
-        fake_tok = "gho_RESOURCE_SECRET_55555"
-        f = Factory(self.db_path)
-        card = f.create(
-            {
-                "title": "Kiểm tra ẩn token",
-                "type": "chore",
-                "description": f"Chú thích vô tình dính {fake_tok} trong dữ liệu thẻ.",
-                "user_value": "Đảm bảo không rò rỉ token qua resource.",
-                "acceptance_criteria": ["Resource không trả token thật", "Trace ghi nhận event resource_read"],
-                "constraints": ["Chỉ kiểm thử cục bộ"],
-                "affected_areas": ["mcp-server"],
-            }
-        )
-        with self._client() as client:
-            client.initialize()
-            res = client.request("resources/read", {"uri": f"aim://requests/{card['id']}"})
-            text = res["result"]["contents"][0]["text"]
-            self.assertNotIn(fake_tok, text)
-            self.assertIn("[REDACTED]", text)
-            pr = client.request("prompts/get", {"name": "p01-extract-ac", "arguments": {"request_id": card["id"]}})
-            pr_text = pr["result"]["messages"][0]["content"]["text"]
-            self.assertNotIn(fake_tok, pr_text)
-            self.assertIn("[REDACTED]", pr_text)
-        trace_text = self.trace_path.read_text(encoding="utf-8")
-        self.assertNotIn(fake_tok, trace_text)
-        self.assertIn('"event": "resource_read"', trace_text)
-        self.assertIn('"event": "prompt_get"', trace_text)
-
-    def test_loop_guard_blocks_alternating_ab_loop_and_backoff_honors_retry_after(self):
-        guard = LoopGuard(max_identical=3, window_size=10)
-        for _ in range(3):
-            self.assertIsNone(guard.check_and_record("get_request", {"request_id": "REQ-001"}))
-            self.assertIsNone(guard.check_and_record("search_standards", {"query": "GATE-01"}))
-        err = guard.check_and_record("get_request", {"request_id": "REQ-001"})
-        self.assertIsNotNone(err)
-        self.assertIn("Infinite-loop guard", err or "")
-
-        self.assertEqual(compute_backoff_delay(0, jitter=1.0), 0.5)
-        self.assertEqual(compute_backoff_delay(2, jitter=1.0), 2.0)
-        self.assertEqual(compute_backoff_delay(10, max_seconds=8.0, jitter=1.0), 8.0)
-        self.assertEqual(compute_backoff_delay(0, retry_after=3.5), 3.5)
-
-    def test_idempotency_persists_across_mcp_server_restart(self):
-        from factory import Factory
-
-        f = Factory(self.db_path)
-        card = f.create(
-            {
-                "title": "Thêm phím tắt tìm kiếm",
-                "type": "feature",
-                "description": "Người dùng muốn bấm phím / để đưa con trỏ vào ô tìm kiếm trên bảng.",
-                "user_value": "Tìm thẻ nhanh hơn.",
-                "acceptance_criteria": ["Bấm / thì focus ô tìm kiếm", "Không ảnh hưởng khi đang gõ trong ô nhập"],
-                "constraints": ["Chỉ sửa phía frontend"],
-                "affected_areas": ["web-ui"],
-            }
-        )
-        f.update(card["id"], {"spec": "Spec đã lưu cho kiểm thử restart idempotency."})
-
-        with self._client(role="operator") as op1:
-            op1.initialize()
-            first = op1.request(
-                "tools/call",
-                {"name": "move_request", "arguments": {"request_id": card["id"], "station": "build", "idempotency_key": "restart-key-1"}},
-            )
-            self.assertFalse(first["result"]["isError"])
-            self.assertFalse(json.loads(first["result"]["content"][0]["text"])["idempotent_replay"])
-
-        # New server subprocess -> must still replay from SQLite!
-        with self._client(role="operator") as op2:
-            op2.initialize()
-            replay = op2.request(
-                "tools/call",
-                {"name": "move_request", "arguments": {"request_id": card["id"], "station": "build", "idempotency_key": "restart-key-1"}},
-            )
-            self.assertFalse(replay["result"]["isError"])
-            self.assertTrue(json.loads(replay["result"]["content"][0]["text"])["idempotent_replay"])
+            trace_text = (Path(tmp) / "trace.jsonl").read_text(encoding="utf-8")
+            self.assertNotIn(canary, trace_text)
 
 
 if __name__ == "__main__":
