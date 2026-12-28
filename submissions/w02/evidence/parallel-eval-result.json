@@ -1,0 +1,145 @@
+{
+  "agreed_parallel_sectioning_plus_voting": {
+    "pattern": "sectioning_plus_reconcile_evaluator",
+    "branches": [
+      {
+        "branch": "standards_review",
+        "ok": true,
+        "verdict": "approve",
+        "findings": [
+          "SPEC-01 & REL-01 present"
+        ],
+        "tokens_used": 150
+      },
+      {
+        "branch": "test_review",
+        "ok": true,
+        "verdict": "approve",
+        "findings": [
+          "27/27 unit tests pass"
+        ],
+        "tokens_used": 180
+      },
+      {
+        "branch": "security_review",
+        "ok": true,
+        "verdict": "approve",
+        "findings": [
+          "0 AST findings, GATE-01 enforced"
+        ],
+        "tokens_used": 210
+      }
+    ],
+    "timed_out_branches": [],
+    "errored_branches": [],
+    "conflict_detected": false,
+    "security_approved": true,
+    "reconciled_verdict": "approve",
+    "reconciliation_rationale": "All completed branches (including security_review) agree on 'approve'.",
+    "voting_check": {
+      "votes": {
+        "approve": 2,
+        "block": 1
+      },
+      "majority_winner": "approve",
+      "tie": false,
+      "tokens_used": 330
+    },
+    "rubric_version": "w02-review-rubric-v2",
+    "quality_score": 1.0,
+    "passed_rubric": true,
+    "total_tokens": 870,
+    "estimated_cost_usd": 0.00696,
+    "elapsed_ms": 0.17
+  },
+  "conflicting_verdicts_reconciled": {
+    "pattern": "sectioning_plus_reconcile_evaluator",
+    "branches": [
+      {
+        "branch": "test_review",
+        "ok": true,
+        "verdict": "approve",
+        "findings": [
+          "Unit tests green"
+        ],
+        "tokens_used": 160
+      },
+      {
+        "branch": "security_review",
+        "ok": true,
+        "verdict": "block",
+        "findings": [
+          "Missing rollback note on payment change"
+        ],
+        "tokens_used": 220
+      }
+    ],
+    "timed_out_branches": [],
+    "errored_branches": [],
+    "conflict_detected": true,
+    "security_approved": false,
+    "reconciled_verdict": "hold_for_human_review",
+    "reconciliation_rationale": "Held for human review: conflicting verdicts {'test_review': 'approve', 'security_review': 'block'}; security_review missing or did not approve.",
+    "voting_check": null,
+    "rubric_version": "w02-review-rubric-v2",
+    "quality_score": 0.605,
+    "passed_rubric": false,
+    "total_tokens": 380,
+    "estimated_cost_usd": 0.00304,
+    "elapsed_ms": 0.148
+  },
+  "branch_timeout_isolated": {
+    "pattern": "sectioning_plus_reconcile_evaluator",
+    "branches": [
+      {
+        "branch": "security_review",
+        "ok": true,
+        "verdict": "approve",
+        "findings": [
+          "Fast check OK"
+        ],
+        "tokens_used": 120
+      },
+      {
+        "branch": "test_review",
+        "ok": false,
+        "error": "branch_timeout",
+        "tokens_used": 0,
+        "verdict": "unknown",
+        "findings": []
+      }
+    ],
+    "timed_out_branches": [
+      "test_review"
+    ],
+    "errored_branches": [],
+    "conflict_detected": false,
+    "security_approved": true,
+    "reconciled_verdict": "hold_for_human_review",
+    "reconciliation_rationale": "Held for human review: timed out branches ['test_review'].",
+    "voting_check": null,
+    "rubric_version": "w02-review-rubric-v2",
+    "quality_score": 0.675,
+    "passed_rubric": false,
+    "total_tokens": 120,
+    "estimated_cost_usd": 0.00096,
+    "elapsed_ms": 52.753
+  },
+  "quality_vs_cost_comparison": {
+    "single_pass_baseline": {
+      "quality_score": 0.65,
+      "tokens": 220,
+      "cost_usd": 0.00176
+    },
+    "parallel_sectioning_3_branches": {
+      "quality_score": 1.0,
+      "tokens": 540,
+      "cost_usd": 0.00432
+    },
+    "sectioning_plus_3x_voting": {
+      "quality_score": 1.0,
+      "tokens": 870,
+      "cost_usd": 0.00696
+    }
+  }
+}

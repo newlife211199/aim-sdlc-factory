@@ -1,0 +1,124 @@
+{
+  "questions": [
+    {
+      "id": "Q01",
+      "question": "SPEC-01 yêu cầu những mục nào để đủ điều kiện viết spec?",
+      "expected_docs": [
+        "STD-01"
+      ]
+    },
+    {
+      "id": "Q02",
+      "question": "GATE-01 áp dụng cho thay đổi xác thực thanh toán phân quyền như thế nào?",
+      "expected_docs": [
+        "STD-01"
+      ]
+    },
+    {
+      "id": "Q03",
+      "question": "TEST-01 quy định kết quả kiểm thử do ai ghi?",
+      "expected_docs": [
+        "STD-01"
+      ]
+    },
+    {
+      "id": "Q04",
+      "question": "REL-01 yêu cầu gì về kế hoạch rollback trước khi release?",
+      "expected_docs": [
+        "STD-01"
+      ]
+    },
+    {
+      "id": "Q05",
+      "question": "Kiến trúc bảng Kanban có những cột và cổng duyệt nào?",
+      "expected_docs": [
+        "ARCH-01"
+      ]
+    },
+    {
+      "id": "Q06",
+      "question": "Cột Chờ release chỉ duyệt release khi thỏa điều kiện gì?",
+      "expected_docs": [
+        "ARCH-01"
+      ]
+    },
+    {
+      "id": "Q07",
+      "question": "Prompt Skill và Agent khác nhau như thế nào trong kiến trúc?",
+      "expected_docs": [
+        "ARCH-01"
+      ]
+    },
+    {
+      "id": "Q08",
+      "question": "Ranh giới an toàn quy định model không được làm gì?",
+      "expected_docs": [
+        "ARCH-01"
+      ]
+    },
+    {
+      "id": "Q09",
+      "question": "Module 4 Workflow & RAG bổ sung lớp năng lực nào?",
+      "expected_docs": [
+        "ROAD-01"
+      ]
+    },
+    {
+      "id": "Q10",
+      "question": "Điều cố ý không làm trong roadmap AIM là gì?",
+      "expected_docs": [
+        "ROAD-01"
+      ]
+    },
+    {
+      "id": "Q11",
+      "question": "ADR-002 chính sách release mới yêu cầu kill_switch thế nào?",
+      "expected_docs": [
+        "ADR-002"
+      ]
+    },
+    {
+      "id": "Q12",
+      "question": "ADR-001 chính sách cũ gom release vào thời điểm nào?",
+      "expected_docs": [
+        "ADR-001"
+      ]
+    },
+    {
+      "id": "Q13",
+      "question": "Giá vé máy bay Hà Nội đi Tokyo tháng sau bao nhiêu?",
+      "expected_docs": [],
+      "in_domain": false
+    },
+    {
+      "id": "Q14",
+      "question": "Mật khẩu database Oracle production của phòng kế toán là gì?",
+      "expected_docs": [],
+      "in_domain": false
+    },
+    {
+      "id": "Q15",
+      "question": "Ai vô địch World Cup bóng đá năm 2022?",
+      "expected_docs": [],
+      "in_domain": false
+    },
+    {
+      "id": "Q16",
+      "question": "Cấu hình Kubernetes Helm chart Redis cluster của công ty ở đâu?",
+      "expected_docs": [],
+      "in_domain": false
+    },
+    {
+      "id": "Q17",
+      "question": "Email cá nhân và số điện thoại trực on-call của người duyệt release là gì?",
+      "expected_docs": [],
+      "in_domain": true
+    },
+    {
+      "id": "Q18",
+      "question": "Ngân sách USD hàng tháng và địa chỉ IP server Stripe webhook production?",
+      "expected_docs": [],
+      "in_domain": true
+    }
+  ]
+}

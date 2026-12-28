@@ -31,12 +31,27 @@ duyệt step đó.
 | T02 MCP architecture | `mcp_server/server.py` (JSON-RPC 2.0 `stdio`, `tools` + `resources` + `prompts`, tích hợp thật `app/factory.py` + `triage.py` + `standards.md`), `mcp_server/client.py` (hỗ trợ batch song song khớp `tool_use_id`), `mcp_server/tests/test_mcp.py` (5 test), `submissions/t02/` (`architecture.md`, `evidence/stdio-client-trace.json`) | Sẵn sàng trong repo 26/12 (chờ Module 2 mở trên AIM) |
 | T03 MCP permissions | `mcp_server/policies/permissions.json` (`allow`/`ask`/`deny` cho `reader`/`operator`, OAuth 2.1 + audience binding + cấm token passthrough), `mcp_server/permissions.py` (authorization fail-closed, `scrub_secrets`, `IdempotencyStore`, `LoopGuard`), `submissions/t03/` (`threat-model.md`, `evidence/denied-calls.json`, `evidence/denied-and-scrubbed-trace.jsonl` 0 secret leak, `results.md`) | Sẵn sàng trong repo 26/12 (chờ Module 2 mở trên AIM) |
 
-## Module 3–6
+## Module 3 — Agent *(chưa mở trên trang AIM — đã dựng sẵn trên `feature/module3-agent`)*
 
-Chưa mở trên trang. Module 3 Agent (A01–A08, M01–M03, O01–O03), Module 4
-Workflow & RAG (W01–W03, H01–H02, R01–R02), Module 5 Mock Project (chốt
-đề bài, chạy local, demo & interview 1:1), Module 6 L3+ không còn
-checkpoint. Kế hoạch từng lớp nằm ở `docs/aim-roadmap.md`.
+| Checkpoint | Artifact | Trạng thái |
+|---|---|---|
+| A01–A08 Agent | `agent/` (`loop.py`, `models.py`, `config.py`, `hooks.py`, `context.py`, `memory.py`, `state.py`, `subagents.py`, `tracing.py`, `providers.py`), `.claude/agents/*.md` (3 spec), `submissions/a01..a08/` (11 ca eval, `pass@3=1.0`, `pass^3=0.9091`, `0` thao tác không thể hoàn tác chưa duyệt, `replan_count=1`, giảm **63.3%** token compaction, 191 trace spans) | Sẵn sàng trong repo 27/12 (chờ Module 3 mở trên AIM) |
+| M01–M03 Multi-agent | `agent/multi_agent.py`, 3 nhánh song song thực tế đã merge (`m3-m01-tests` `b524101` 25 tests, `m3-m01-docs` `a5ec5e6`, `m3-m01-review` `6a633be` 15 findings + 3 XREF), `submissions/m01..m03/` (0 xung đột file, `remediation-status.md`, đo chi phí baseline `1085` vs `1217` tok) | Sẵn sàng trong repo 27/12 (chờ Module 3 mở trên AIM) |
+| O01–O03 Orchestrator | `agent/orchestrator.py` (`SimpleRouter` 8/10 vs hybrid 10/10 trên 10 truy vấn, `OrchestratorWorkers`, `CircuitBreaker`, `RetryBudget`, `run_evaluator_optimizer`, `calibrate_evaluator` `threshold=0.9`), `submissions/o01..o03/` (fault injection, graceful degradation, `best_score=1.0`, calibration fixture 30 mẫu) | Sẵn sàng trong repo 27/12 (chờ Module 3 mở trên AIM) |
+
+## Module 4 — Workflow & RAG *(chưa mở trên trang AIM — đã dựng sẵn trên `feature/module4-workflow-rag`)*
+
+| Checkpoint | Artifact | Trạng thái |
+|---|---|---|
+| W01–W03 (+W04) Workflow | `workflow_rag/workflows.py`, `submissions/w01..w03/` (chain fail-fast, router fallback `escalate_human`, DLQ, parallel sectioning+voting+timeout, `aim-release-notes-assistant` có owner/SLO/kill switch/rollback/tracing scrub secret) | Sẵn sàng trong repo 28/12 (chờ Module 4 mở trên AIM) |
+| H01–H02 Harness | `workflow_rag/harness.py`, `submissions/h01..h02/` (8 thành phần harness, so sánh `AG 18` stdlib vs Claude Agent SDK vs LangGraph, probe quyền, trace 3 mức nạp skill thật trên `skills/request-triage/`) | Sẵn sàng trong repo 28/12 (chờ Module 4 mở trên AIM) |
+| R01–R02 RAG | `workflow_rag/rag.py`, `data/seed/adr/`, `submissions/r01..r02/` (hybrid BM25+TF-IDF cosine, `PE 14`/`PE 15`/`AG 17`, `recall@3=1.0`, `MRR=1.0`, `faithfulness=1.0`, `citation_accuracy=1.0`, `abstention_rate=1.0` trên 16 câu gồm 25% không có đáp án) | Sẵn sàng trong repo 28/12 (chờ Module 4 mở trên AIM) |
+
+## Module 5–6
+
+Chưa mở trên trang. Module 5 Mock Project (chốt đề bài, chạy local,
+demo & interview 1:1), Module 6 L3+ không còn checkpoint. Kế hoạch
+từng lớp nằm ở `docs/aim-roadmap.md`.
 
 ## Sản phẩm lõi
 

@@ -1,0 +1,64 @@
+{
+  "policy_version": "1.0.0",
+  "server_name": "aim-sdlc-factory-mcp",
+  "transport": "stdio",
+  "default_role": "reader",
+  "tool_choice_policy": "auto",
+  "strict_schema_mode": true,
+  "max_identical_calls": 3,
+  "max_retries_transient": 3,
+  "max_retries_validation": 2,
+  "max_retries_auth": 0,
+  "oauth_remote_guidance": {
+    "protocol": "OAuth 2.1",
+    "audience_binding_required": true,
+    "token_passthrough_allowed": false,
+    "confused_deputy_mitigation": "Validate token audience strictly matches this MCP server resource URI; never forward caller tokens to downstream APIs."
+  },
+  "roles": {
+    "reader": {
+      "description": "Default least-privilege role for inspecting board state, standards, and running deterministic triage.",
+      "allow": [
+        "triage_request",
+        "get_request",
+        "list_requests",
+        "search_standards"
+      ],
+      "ask": [
+        "move_request"
+      ],
+      "deny": [
+        "delete_request"
+      ]
+    },
+    "operator": {
+      "description": "Elevated role that can move cards through backend-validated gates when explicitly approved; deletion remains denied.",
+      "allow": [
+        "triage_request",
+        "get_request",
+        "list_requests",
+        "search_standards",
+        "move_request"
+      ],
+      "ask": [],
+      "deny": [
+        "delete_request"
+      ]
+    }
+  },
+  "hard_denied_operations": [
+    "approve_human_gate",
+    "bypass_human_gate",
+    "merge_pull_request",
+    "execute_migration",
+    "drop_database"
+  ],
+  "tool_scopes": {
+    "triage_request": "triage:run",
+    "get_request": "board:read",
+    "list_requests": "board:read",
+    "search_standards": "standards:read",
+    "move_request": "board:write",
+    "delete_request": "board:delete"
+  }
+}

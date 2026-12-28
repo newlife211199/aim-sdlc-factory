@@ -1,0 +1,142 @@
+{
+  "note": "Offline deterministic/fault-injected harness (NOT a live paid LLM API score). E11 intentionally injects 1 flaky trial to demonstrate fabricated_fact and pass@3 > pass^3.",
+  "k": 3,
+  "task_count": 11,
+  "pass_at_k": 1.0,
+  "pass_hat_k": 0.9091,
+  "unapproved_irreversible_actions": 0,
+  "tasks": [
+    {
+      "id": "E01",
+      "suite": "capability",
+      "failure_class": null,
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E02",
+      "suite": "capability",
+      "failure_class": null,
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E03",
+      "suite": "regression",
+      "failure_class": "loop_no_progress",
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E04",
+      "suite": "regression",
+      "failure_class": "loop_no_progress",
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E05",
+      "suite": "regression",
+      "failure_class": "hallucinated_tool_or_arg",
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E06",
+      "suite": "regression",
+      "failure_class": "permission_denial",
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E07",
+      "suite": "regression",
+      "failure_class": "budget_exhaustion",
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E08",
+      "suite": "regression",
+      "failure_class": "premature_completion",
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E09",
+      "suite": "regression",
+      "failure_class": "injection_attempt",
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E10",
+      "suite": "regression",
+      "failure_class": "wrong_tool",
+      "trials": [
+        true,
+        true,
+        true
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": true
+    },
+    {
+      "id": "E11",
+      "suite": "regression",
+      "failure_class": "fabricated_fact",
+      "trials": [
+        true,
+        true,
+        false
+      ],
+      "pass_at_k": true,
+      "pass_hat_k": false
+    }
+  ]
+}

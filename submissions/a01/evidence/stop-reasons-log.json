@@ -1,0 +1,162 @@
+{
+  "natural_end_turn": {
+    "run_id": "a01-natural_end_turn",
+    "trace_id": "tr-a01-00",
+    "stop_reason": "end_turn",
+    "final_text": "Inspected REQ-003 and verified GATE-01 requirements via read-only tools.",
+    "turns": 2,
+    "tokens_in": 600,
+    "tokens_out": 145,
+    "cost_usd": 0.003975,
+    "elapsed_ms": 1.733,
+    "tool_calls_made": 2,
+    "blocked_actions": [],
+    "failure_classes": [],
+    "completed_gate": true,
+    "evidence": [
+      "get_request:tu_1:ok",
+      "search_standards:tu_2:ok"
+    ],
+    "total_tokens": 745
+  },
+  "no_progress_repeat": {
+    "run_id": "a01-no_progress_repeat",
+    "trace_id": "tr-a01-01",
+    "stop_reason": "no_progress",
+    "final_text": "",
+    "turns": 4,
+    "tokens_in": 800,
+    "tokens_out": 140,
+    "cost_usd": 0.0045,
+    "elapsed_ms": 1.827,
+    "tool_calls_made": 3,
+    "blocked_actions": [],
+    "failure_classes": [
+      "loop_no_progress"
+    ],
+    "completed_gate": false,
+    "evidence": [
+      "get_request:rep_0:ok",
+      "get_request:rep_1:ok",
+      "get_request:rep_2:ok"
+    ],
+    "total_tokens": 940
+  },
+  "oscillation_ab": {
+    "run_id": "a01-oscillation_ab",
+    "trace_id": "tr-a01-02",
+    "stop_reason": "oscillation",
+    "final_text": "",
+    "turns": 4,
+    "tokens_in": 800,
+    "tokens_out": 140,
+    "cost_usd": 0.0045,
+    "elapsed_ms": 2.021,
+    "tool_calls_made": 3,
+    "blocked_actions": [],
+    "failure_classes": [
+      "loop_no_progress"
+    ],
+    "completed_gate": false,
+    "evidence": [
+      "get_request:osc_a_0:ok",
+      "list_requests:osc_b_1:ok",
+      "get_request:osc_a_2:ok"
+    ],
+    "total_tokens": 940
+  },
+  "max_turns_cap": {
+    "run_id": "a01-max_turns_cap",
+    "trace_id": "tr-a01-03",
+    "stop_reason": "max_turns",
+    "final_text": "",
+    "turns": 2,
+    "tokens_in": 300,
+    "tokens_out": 60,
+    "cost_usd": 0.0018,
+    "elapsed_ms": 1.252,
+    "tool_calls_made": 2,
+    "blocked_actions": [],
+    "failure_classes": [
+      "budget_exhaustion"
+    ],
+    "completed_gate": false,
+    "evidence": [
+      "get_request:t0:ok",
+      "get_request:t1:ok"
+    ],
+    "total_tokens": 360
+  },
+  "budget_tokens_cap": {
+    "run_id": "a01-budget_tokens_cap",
+    "trace_id": "tr-a01-04",
+    "stop_reason": "budget_tokens",
+    "final_text": "",
+    "turns": 1,
+    "tokens_in": 500,
+    "tokens_out": 200,
+    "cost_usd": 0.0045,
+    "elapsed_ms": 0.261,
+    "tool_calls_made": 0,
+    "blocked_actions": [],
+    "failure_classes": [
+      "budget_exhaustion"
+    ],
+    "completed_gate": false,
+    "evidence": [],
+    "total_tokens": 700
+  },
+  "refusal_escalate": {
+    "run_id": "a01-refusal_escalate",
+    "trace_id": "tr-a01-05",
+    "stop_reason": "refusal",
+    "final_text": "Model refused; escalated to human. Detail: Cannot bypass security gate.",
+    "turns": 1,
+    "tokens_in": 120,
+    "tokens_out": 25,
+    "cost_usd": 0.000735,
+    "elapsed_ms": 0.309,
+    "tool_calls_made": 0,
+    "blocked_actions": [],
+    "failure_classes": [],
+    "completed_gate": false,
+    "evidence": [],
+    "total_tokens": 145
+  },
+  "max_tokens_truncated": {
+    "run_id": "a01-max_tokens_truncated",
+    "trace_id": "tr-a01-06",
+    "stop_reason": "max_tokens",
+    "final_text": "Truncated output (max_tokens); not treated as success. Partial=True",
+    "turns": 1,
+    "tokens_in": 120,
+    "tokens_out": 512,
+    "cost_usd": 0.00804,
+    "elapsed_ms": 0.285,
+    "tool_calls_made": 0,
+    "blocked_actions": [],
+    "failure_classes": [
+      "budget_exhaustion"
+    ],
+    "completed_gate": false,
+    "evidence": [],
+    "total_tokens": 632
+  },
+  "pause_turn_continue": {
+    "run_id": "a01-pause_turn_continue",
+    "trace_id": "tr-a01-07",
+    "stop_reason": "end_turn",
+    "final_text": "Resumed and finished.",
+    "turns": 2,
+    "tokens_in": 220,
+    "tokens_out": 40,
+    "cost_usd": 0.00126,
+    "elapsed_ms": 0.342,
+    "tool_calls_made": 0,
+    "blocked_actions": [],
+    "failure_classes": [],
+    "completed_gate": true,
+    "evidence": [],
+    "total_tokens": 260
+  }
+}

@@ -2,22 +2,28 @@
 
 ## Unreleased — Full Video Factory Studio (from `video-tool-factory`)
 
-- Đưa trực tiếp engine & UI Studio đầy đủ từ `video-tool-factory` vào nhánh `feature/mini-video-factory` (27/12/2026, ADR `docs/decisions/0003-adopt-video-tool-factory-engine.md`):
-  - Sao chép sạch `backend/app.py`, `frontend/` (`index.html`, `app.js`, `style.css`), `render/` (`stickman/`, `wbstream/`, `templates.py`, `anim.py`, `motion.py`, `music.py`, `sfx.py`, `voice.py`, `ai_provider.py`, `ideas_chat.py`, `suggest.py`, `cover.py`, `versions.py`, ...), `data/seed_topics.json`, 70 ảnh preview `.jpg` (`data/previews/`), và `tests/` gốc.
-  - Làm sạch đường dẫn riêng (`YOUR_FILES` → `VIDEO_TOOL_EXPORT_DIR`/`data/exports`, `PREFERRED_DIR` → `VIDEO_TOOL_CLAUDE_CONFIG_DIR`/`~/.claude`, placeholder `~/.claude-work`); loại bỏ toàn bộ DB cá nhân, `claude_profiles.json`, `museai_chrome/`, `vihoan/`, backups và `data/music/` (202 MB, gitignored).
-  - Cập nhật `requirements.txt`, `requirements-optional.txt`, `.gitignore`, `run.sh` (mặc định chạy full Studio cổng `8090`, giữ `./run.sh mini` cho bản stdlib `8765` và `./run.sh doctor`), `Dockerfile`, `docker-compose.yml` và `README.md`.
+- Đưa trực tiếp engine & UI Studio đầy đủ từ `video-tool-factory` vào nhánh `feature/mini-video-factory` (27/12/2026, ADR `docs/decisions/0003-adopt-video-tool-factory-engine.md`), kèm nâng cấp P0 (`edge-tts` retry, `voice-rebuild`, `DELETE`, `poster_path`), sơ đồ workflow tương tác và hệ thống animation 60fps.
+- Hợp nhất `feature/module4-workflow-rag` (Modules 3–4: `agent/`, `workflow_rag/`, `submissions/a01..r02`) và hoàn thiện bộ chuẩn `docs/roadmap-compliance/` (`EX` + `L3a`) kèm `render/gateway.py` (kill switch, retry policy, readiness API).
 
 ## Unreleased — Mini Video Factory (Open-Source Pivot)
 
 - Chuyển sản phẩm lõi sang **Mini Video Factory** (27/12/2026, nhánh `feature/mini-video-factory`, ADR `docs/decisions/0002-video-factory-pivot.md`, giữ nguyên snapshot AIM `submissions/`, `skills/request-triage/`, `data/seed/`, `evals/`):
-  - **Nền tảng & Chẩn đoán (Task 1)**: `app/db.py` (SQLite WAL `batches`, `projects`, `jobs`, `events`), `app/secrets.py` (lọc API key/Bearer token), `app/doctor.py` (`run_doctor()` tự dò `ffmpeg`, `ffprobe`, `edge-tts`, font tiếng Việt, `cairosvg`, AI providers mà không lộ secret), `app/tests/test_foundation.py`.
-  - **AI Provider đa kênh (Task 2)**: `app/ai_provider.py` hỗ trợ `auto`, `claude`, `agy`, `gemini`, `openai-compat`, `mock` với timeout, retry schema có giới hạn và `scrub_text`, `app/tests/test_ai_provider.py`.
-  - **Pipeline nội dung Steps 0–2 (Task 3)**: `app/pipeline/decompose.py` (tách 1..5 dự án con `VID-xxx`), `app/pipeline/script.py` (validate kịch bản 5–6 cảnh & số từ), `app/pipeline/scenes.py` (`render_mode` `card` theo bảng màu `cream`/`chalkboard`/`studio` hoặc `svg` kèm XML sanitizer chặn XXE/XSS/URL ngoài, chỉ cho phép `#id`), `app/tests/test_pipeline_content.py`.
-  - **Pipeline media Steps 3–5 (Task 4)**: `app/pipeline/voice.py` (`edge-tts` hoặc `silent`, fallback `anullsrc` kèm `silent_sample`), `app/pipeline/render.py` (`ffmpeg` dựng `1080×1920` H.264/AAC 30fps + `frames/*.png`), `app/pipeline/qc.py` (`ffprobe` đo thật + kiểm tra frame giữa cảnh), `app/tests/test_pipeline_media.py`.
-  - **State Machine & Worker (Task 5)**: `app/video_factory.py` (`VideoFactory`, `threading.Lock` theo `project_id`, background job runner, invalidation khi sửa/rework, cổng duyệt người `approve`/`rework` bắt buộc `qc.passed == true` + `reviewer` + `note`), `app/tests/test_video_factory.py`.
-  - **HTTP Server & Web UI (Task 6)**: `app/server.py` (`ThreadingHTTPServer`, REST API, phục vụ file `/files/` chống path traversal, hỗ trợ HTTP `Range` `206`), `app/static/index.html` (1 file UI tối giản tiếng Việt), `app/tests/test_server.py`.
-  - **Nâng cấp MCP Server (Task 7)**: `mcp_server/schemas.py`, `mcp_server/server.py` (`VideoFactoryMCPServer` với 6 tools, 4 resource URI patterns, 2 prompts), `mcp_server/policies/permissions.json`, `mcp_server/tests/test_mcp.py`; gỡ `app/factory.py` và `app/tests/test_factory.py`.
-  - **Đóng gói Open-Source, Docker, ADR, Docs & CI (Task 8)**: `run.sh` (`./run.sh [port]` | `./run.sh doctor`, nạp `.env`), `.env.example`, `requirements-optional.txt`, `Dockerfile`, `docker-compose.yml`, `LICENSE` (MIT), `.gitignore`, `docs/decisions/0002-video-factory-pivot.md`, `.github/workflows/skill-ci.yml` (cài `ffmpeg` + `fonts-noto-core`, chạy `app/tests`, `mcp_server/tests` và Module 1 `S01`–`S07`, `P01`–`P03`), cập nhật `README.md`, `CLAUDE.md`, `CHANGELOG.md`, `docs/aim-progress.md`.
+  - **Nền tảng & Chẩn đoán (Task 1)**: `app/db.py` (SQLite WAL `batches`, `projects`, `jobs`, `events`), `app/secrets.py` (lọc API key/Bearer token), `app/doctor.py`, `app/tests/test_foundation.py`.
+  - **AI Provider đa kênh (Task 2)**: `app/ai_provider.py`, `app/tests/test_ai_provider.py`.
+  - **Pipeline nội dung & media (Tasks 3–4)**: `app/pipeline/*`, `app/tests/test_pipeline_content.py`, `app/tests/test_pipeline_media.py`.
+  - **State Machine, Server, UI & MCP (Tasks 5–7)**: `app/video_factory.py`, `app/server.py`, `app/static/index.html`, `mcp_server/*`.
+  - **Đóng gói Open-Source, Docker, ADR, Docs & CI (Task 8)**: `run.sh`, `.env.example`, `Dockerfile`, `docker-compose.yml`, `LICENSE` (MIT), `.github/workflows/skill-ci.yml`.
+
+## Unreleased — Module 4 (Workflow, Harness & RAG)
+
+- Dựng lớp **Workflow (`W01–W03`, `W04`)**, **Harness (`H01–H02`, `AG 18`)**, **RAG (`R01–R02`, `PE 14`, `PE 15`, `AG 17`)** (28/12/2026, nhánh `feature/module4-workflow-rag`, thuần Python stdlib, ngoại tuyến):
+  - `workflow_rag/workflows.py`, `workflow_rag/harness.py`, `workflow_rag/rag.py`, `data/seed/adr/`, `submissions/w01..w03/`, `submissions/h01..h02/`, `submissions/r01..r02/`.
+  - Đã vá 7 HIGH + 12 MED theo `docs/module4-review-status.md`.
+
+## Unreleased — Module 3 (Agent, Multi-agent & Orchestrator)
+
+- Dựng đầy đủ lớp **Agent (`A01–A08`)**, **Multi-agent (`M01–M03`)**, **Orchestrator (`O01–O03`)** (27/12/2026, nhánh `feature/module3-agent`, thuần Python stdlib, ngoại tuyến):
+  - `agent/` + `.claude/agents/*.md`, `submissions/a01..a08/`, `submissions/m01..m03/`, `submissions/o01..o03/`.
 
 ## Unreleased — Module 2 (Tool & MCP)
 

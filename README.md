@@ -138,14 +138,15 @@ MCP server cung cấp:
 
 ---
 
-## Snapshot lịch sử AIM (Giữ nguyên không chỉnh sửa)
+## Tuân thủ AIM Roadmap (`L2c → L3a Technical Skills Roadmap v1.1`)
 
-Theo [`docs/decisions/0002-video-factory-pivot.md`](docs/decisions/0002-video-factory-pivot.md), các thư mục bằng chứng AIM đã nộp trước khi chuyển sang Mini Video Factory được **giữ nguyên làm snapshot lịch sử**:
+Theo [`docs/roadmap-compliance/README.md`](docs/roadmap-compliance/README.md) và [`docs/decisions/0002-video-factory-pivot.md`](docs/decisions/0002-video-factory-pivot.md), repo giữ trọn bằng chứng toàn bộ **33 checkpoint** (`P01–P03`, `S01/S03–S07`, `T01–T03`, `A01–A08`, `M01–M03`, `O01–O03`, `W01–W03`, `H01–H02`, `R01–R02`) cùng **4 chuẩn EX** và **L3a readiness** cho Video Factory Studio:
 
-- `submissions/` (`p01`–`p03`, `s01`–`s07`, `t01`–`t03`)
-- `skills/request-triage/`
-- `data/seed/`
-- `evals/`
+- `docs/roadmap-compliance/` — bảng đối chiếu đầy đủ 6 làn / 15 node, `x3-architecture.md`, `x2-pattern-chooser.md`, `x1-gateway-standard.md`, `architect-principles.md`, `l3a-readiness.md`.
+- `submissions/` (`p01`–`p03`, `s01`–`s07`, `t01`–`t03`, `a01`–`a08`, `m01`–`m03`, `o01`–`o03`, `w01`–`w03`, `h01`–`h02`, `r01`–`r02`).
+- `agent/`, `.claude/agents/` — lớp Agent, Multi-agent & Orchestrator (Module 3, chạy độc lập với snapshot Kanban `agent/kanban_*.py`).
+- `workflow_rag/`, `data/seed/adr/` — lớp Workflow, Harness & RAG (Module 4, đã vá 7 HIGH + 12 MED theo `docs/module4-review-status.md`).
+- `skills/request-triage/`, `data/seed/`, `evals/` — Skill, dữ liệu mẫu và eval Module 1.
 
 ---
 

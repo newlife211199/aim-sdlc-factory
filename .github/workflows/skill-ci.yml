@@ -35,11 +35,14 @@ jobs:
           python3 submissions/s06/verify_workflow.py
           python3 submissions/s07/verify_lifecycle.py
 
-      - name: Run Video Factory, MCP, and Module 1 unit test suites
+      - name: Run Video Factory, MCP, Agent, Workflow/RAG, and Module 1 unit test suites
         run: |
           python3 -m unittest discover -s app/tests -v
           python3 -m unittest discover -s mcp_server/tests -v
           python3 -m unittest discover -s skills/request-triage/tests -v
+          python3 -W error -m unittest discover -s agent/tests -v
+          python3 -W error -m unittest discover -s submissions/m01/tests -v
+          python3 -W error -m unittest discover -s workflow_rag/tests -v
           python3 -m unittest discover -s submissions/p01/tests -v
           python3 -m unittest discover -s submissions/p02/tests -v
           python3 -m unittest discover -s submissions/p03/tests -v

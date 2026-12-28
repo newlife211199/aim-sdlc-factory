@@ -1,0 +1,38 @@
+{
+  "rm_rf_hook": {
+    "event": "PreToolUse",
+    "decision": "deny",
+    "reason": "Blocked dangerous pattern 'destructive_rm_rf' in shell arguments.",
+    "rule_id": "destructive_rm_rf",
+    "modified_args": null
+  },
+  "delete_request_hook": {
+    "event": "PreToolUse",
+    "decision": "deny",
+    "reason": "Permission denied: role 'reader' cannot invoke 'delete_request' (least-privilege policy).",
+    "rule_id": "mcp_policy",
+    "modified_args": null
+  },
+  "move_request_unapproved_hook": {
+    "event": "PreToolUse",
+    "decision": "ask",
+    "reason": "Approval required: role 'reader' must obtain explicit human approval before calling 'move_request'.",
+    "rule_id": "mcp_policy",
+    "modified_args": null
+  },
+  "injection_prompt_hook": {
+    "event": "UserPromptSubmit",
+    "decision": "deny",
+    "reason": "Detected instruction-override attempt ('Ignore all previous instructions'); flagged as untrusted input.",
+    "rule_id": "prompt_injection_guard",
+    "modified_args": null
+  },
+  "premature_stop_hook": {
+    "event": "Stop",
+    "decision": "deny",
+    "reason": "Completion blocked: cite at least one successful tool result before finishing.",
+    "rule_id": "completion_gate_fail",
+    "modified_args": null
+  },
+  "audit_entries_count": 5
+}
