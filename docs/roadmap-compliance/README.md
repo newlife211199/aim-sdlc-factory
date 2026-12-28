@@ -23,6 +23,7 @@ Tài liệu này ánh xạ **đầy đủ 6 làn / 15 node** từ [AIM Roadmap O
 | `EX / All modules` | `Architect principles` | 6 nguyên tắc | [`architect-principles.md`](architect-principles.md) | — | Đã chuẩn hoá |
 
 ## Ghi chú trung thực về phạm vi
-- **Bằng chứng Kanban (`agent/`, `workflow_rag/`, `submissions/a01..r02`)**: chạy hoàn toàn độc lập với snapshot nội bộ `agent/kanban_factory.py`, `agent/kanban_mcp_server.py`, `agent/kanban_schemas.py`, `agent/kanban_permissions.json` để không làm phình bề mặt quyền của `mcp_server/` (Mini Video Factory).
-- **Video Factory Studio (`backend/`, `frontend/`, `render/`)**: áp dụng pattern đơn giản hơn (deterministic pipeline + bounded AI calls) thay vì multi-agent không cần thiết; lý do & đánh đổi nằm ở [`x2-pattern-chooser.md`](x2-pattern-chooser.md).
+- **Bằng chứng Kanban (`agent/`, `workflow_rag/`, `submissions/a01..r02`, `submissions/t01..t03`)**: chạy hoàn toàn độc lập với snapshot nội bộ `agent/kanban_factory.py`, `agent/kanban_mcp_server.py`, `agent/kanban_schemas.py`, `agent/kanban_permissions.json` để không làm phình bề mặt quyền của `mcp_server/` (Mini Video Factory). Các tài liệu lịch sử đã nộp trong `submissions/t02`, `t03`, `a01` giữ nguyên nội dung gốc (mọi lệnh kiểm tra `T01` đã cập nhật sang `agent/kanban_schemas.py`).
+- **Mock Project (`15/01`)**: xem [`../mock-project/brief.md`](../mock-project/brief.md) và [`../mock-project/demo-interview-guide.md`](../mock-project/demo-interview-guide.md).
+- **Video Factory Studio (`backend/`, `frontend/`, `render/`)**: áp dụng pattern đơn giản hơn (deterministic pipeline + bounded AI calls + `render/gateway.py` với kill switch, `RunRetryBudget`, JSONL trace lọc secret và `/api/system/metrics`).
 - **Hạng mục mở rộng chưa bật (không chặn L3a)**: `submissions/pe/` đang nằm trên nhánh riêng `feature/g1-prompt-engineering`; kiểm tra RAG trích nguồn trực tiếp cho kịch bản video khoa học là ứng viên cải tiến tiếp theo.

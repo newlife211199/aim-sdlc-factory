@@ -14,8 +14,8 @@ REPO_ROOT = HERE.parents[1]
 CASES_PATH = HERE / "tool-selection-cases.json"
 PREDS_PATH = HERE / "evidence" / "tool-selection-predictions.json"
 
-sys.path.insert(0, str(REPO_ROOT / "mcp_server"))
-from schemas import validate_tool_args  # noqa: E402
+sys.path.insert(0, str(REPO_ROOT))
+from agent.kanban_schemas import validate_tool_args  # noqa: E402
 
 
 def evaluate(cases_path: Path = CASES_PATH, preds_path: Path = PREDS_PATH) -> dict[str, Any]:

@@ -38,6 +38,7 @@ class TestVoiceRetry(unittest.TestCase):
         err_buf = io.StringIO()
         with mock.patch("render.voice.subprocess.run", side_effect=fake_run), \
              mock.patch("render.voice.time.sleep") as mock_sleep, \
+             mock.patch("render.voice.random.uniform", return_value=0.0), \
              mock.patch("render.generic.audio_dur", return_value=4.2), \
              redirect_stderr(err_buf):
             status, dur = V.make_voice("- Xin chào", out_path, voice="vi-VN-NamMinhNeural", rate="-5%")
@@ -62,6 +63,7 @@ class TestVoiceRetry(unittest.TestCase):
 
         with mock.patch("render.voice.subprocess.run", side_effect=fake_run), \
              mock.patch("render.voice.time.sleep") as mock_sleep, \
+             mock.patch("render.voice.random.uniform", return_value=0.0), \
              mock.patch("render.voice.silent_mp3", return_value=3.5) as mock_silent, \
              redirect_stderr(err_buf):
             status, dur = V.make_voice("Kiểm tra fallback", out_path, voice="vi-VN-NamMinhNeural")
@@ -75,6 +77,44 @@ class TestVoiceRetry(unittest.TestCase):
         self.assertIn("attempt 2/3 failed", logs)
         self.assertIn("attempt 3/3 failed", logs)
         self.assertIn("network down", logs)
+
+    def test_sentence_split_recovers_when_full_text_hits_no_audio_received(self):
+        out_path = os.path.join(self.td, "s04.mp3")
+        seen_texts = []
+
+        def fake_run(cmd, check=False, capture_output=False, text=False, timeout=None):
+            if cmd[0] == "edge-tts":
+                txt = next(a.split("=", 1)[1] for a in cmd if a.startswith("--text="))
+                out = next(a.split("=", 1)[1] for a in cmd if a.startswith("--write-media="))
+                seen_texts.append(txt)
+                # Full multi-sentence string fails like Microsoft NoAudioReceived; short sentences succeed
+                if len(seen_texts) == 1:
+                    return mock.Mock(returncode=1, stderr="NoAudioReceived", stdout="")
+                with open(out, "wb") as f:
+                    f.write(b"a" * 2048)
+                return mock.Mock(returncode=0, stderr="", stdout="")
+            # ffmpeg concat writes combined output file
+            with open(cmd[-1], "wb") as f:
+                f.write(b"c" * 4096)
+            return mock.Mock(returncode=0, stderr="", stdout="")
+
+        err_buf = io.StringIO()
+        with mock.patch("render.voice.subprocess.run", side_effect=fake_run), \
+             mock.patch("render.voice.time.sleep"), \
+             mock.patch("render.generic.audio_dur", return_value=6.1), \
+             redirect_stderr(err_buf):
+            status, dur = V.make_voice(
+                "Câu một ngắn gọn. Câu hai dài 3.5 mét rõ ràng! Câu ba kết thúc.",
+                out_path,
+                voice="vi-VN-NamMinhNeural",
+            )
+
+        self.assertEqual(status, "edge_tts")
+        self.assertEqual(dur, 6.1)
+        self.assertEqual(len(seen_texts), 4)
+        self.assertEqual(seen_texts[1], "Câu một ngắn gọn.")
+        self.assertEqual(seen_texts[2], "Câu hai dài 3.5 mét rõ ràng!")
+        self.assertEqual(seen_texts[3], "Câu ba kết thúc.")
 
 
 class TestProjectPosterDeleteAndRevoiceApi(unittest.TestCase):
@@ -197,7 +237,7 @@ class TestProjectPosterDeleteAndRevoiceApi(unittest.TestCase):
         self.assertEqual(self.client.post(f"/api/projects/{pid}/voice-rebuild", json={"voice": "silent"}).status_code, 400)
 
         # Fake TTS generating a real audible 1.8s tone (> 1.2s seg duration, exercises tpad extension)
-        def fake_make_voice(text, out_path, voice=None, rate=None, retries=3):
+        def fake_make_voice(text, out_path, voice=None, rate=None, retries=3, retry_budget=None):
             subprocess.run(
                 ["ffmpeg", "-v", "error", "-y",
                  "-f", "lavfi", "-i", "sine=frequency=440:duration=1.8",

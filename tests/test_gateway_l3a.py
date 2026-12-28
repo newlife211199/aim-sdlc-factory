@@ -51,6 +51,45 @@ class TestGatewayUnit(unittest.TestCase):
         self.assertTrue(ks_bad["enabled"])
         self.assertIn("corrupt-fail-closed", ks_bad["source"])
 
+    def test_retry_budget_trace_scrubbing_and_metrics_summary(self):
+        budget = GW.RunRetryBudget(planned_calls=6, max_extra_ratio=0.2, min_retries=2)
+        self.assertTrue(budget.consume_retry())
+        self.assertTrue(budget.consume_retry())
+        self.assertFalse(budget.consume_retry())
+        self.assertEqual(budget.summary()["used_retries"], 2)
+
+        span = GW.append_trace_event(
+            self.td,
+            event="pipeline_run",
+            status="done",
+            model_id="agy:default",
+            prompt_text_hash=GW.prompt_hash("hello"),
+            duration_ms=1250.0,
+            retries_used=1,
+            detail="leaked key sk-1234567890abcdef and Bearer abc.def.ghi",
+        )
+        self.assertNotIn("sk-1234567890abcdef", span["detail"])
+        self.assertNotIn("abc.def.ghi", span["detail"])
+        self.assertIn("[REDACTED]", span["detail"])
+
+        GW.append_trace_event(
+            self.td,
+            event="voice_rebuild",
+            status="failed",
+            model_id="vi-VN-NamMinhNeural",
+            duration_ms=3000.0,
+            retries_used=2,
+            error_kind="ffmpeg_error",
+            detail="simulated failure injection",
+        )
+        m = GW.summarize_metrics(self.td)
+        self.assertEqual(m["total_runs"], 2)
+        self.assertEqual(m["completed_runs"], 1)
+        self.assertEqual(m["failed_runs"], 1)
+        self.assertEqual(m["success_rate"], 0.5)
+        self.assertEqual(m["total_retries"], 3)
+        self.assertEqual(m["failure_taxonomy"]["ffmpeg_error"], 1)
+
 
 class TestGatewayAndReadinessApi(unittest.TestCase):
     @classmethod
@@ -113,6 +152,13 @@ class TestGatewayAndReadinessApi(unittest.TestCase):
         r_off = self.client.post("/api/system/kill-switch", json={"enabled": False, "reason": "Resolved"}, headers=hdr)
         self.assertEqual(r_off.status_code, 200)
         self.assertTrue(self.client.get("/api/system/readiness").json()["ok"])
+
+        # Metrics endpoint reports the 3 blocked spans from kill-switch failure injection
+        rm = self.client.get("/api/system/metrics")
+        self.assertEqual(rm.status_code, 200)
+        md = rm.json()
+        self.assertGreaterEqual(md["blocked_runs"], 2)
+        self.assertIn("kill_switch", md["failure_taxonomy"])
 
 
 if __name__ == "__main__":

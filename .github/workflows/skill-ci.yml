@@ -26,7 +26,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core
 
-      - name: Run Module 1 skill validators & evaluations (S01–S07)
+      - name: Run Module 1 & T01 skill validators & evaluations
         run: |
           python3 submissions/s01/validate_skill.py skills/request-triage
           python3 submissions/s03/evaluate.py --all
@@ -34,6 +34,21 @@ jobs:
           python3 submissions/s05/verify_runtime.py
           python3 submissions/s06/verify_workflow.py
           python3 submissions/s07/verify_lifecycle.py
+          python3 submissions/t01/evaluate_selection.py
+
+      - name: Set up Node.js and check Studio frontend syntax
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check frontend JavaScript syntax
+        run: node --check frontend/app.js
+
+      - name: Install Studio dependencies and run Studio tests
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements.txt -r requirements-dev.txt
+          python3 -m unittest discover -s tests -v
 
       - name: Run Video Factory, MCP, Agent, Workflow/RAG, and Module 1 unit test suites
         run: |
@@ -52,3 +67,4 @@ jobs:
           python3 -m unittest discover -s submissions/s05/tests -v
           python3 -m unittest discover -s submissions/s06/tests -v
           python3 -m unittest discover -s submissions/s07/tests -v
+          python3 -m unittest discover -s submissions/t01/tests -v

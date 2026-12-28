@@ -652,8 +652,14 @@ def archive_video(pid, title=None, exclude_job=None):
 def run_auto(job_id, project_id):
     import contextlib
     from render import ai_provider as AP
+    from render import gateway as GW
     from render import jobctl as JC
     snap = None
+    _t0 = time.monotonic()
+    _trace_id = uuid.uuid4().hex[:16]
+    _model_id = "unknown"
+    _phash = ""
+    _retries_used = 0
     _stack = contextlib.ExitStack()
     JC.bind(job_id)  # mọi lệnh con (claude, agy, ffmpeg) của luồng này dừng được bằng nút "Dừng"
     try:
@@ -778,14 +784,18 @@ def run_auto(job_id, project_id):
                          f"Đang tạo giọng đọc ({'CIT Voice Studio' if build['voice'].startswith('cit:') else 'Edge-TTS'} · {B.label('voice', build['voice']).split(' —')[0]}"
                          f"{'' if build['voice_rate'] == '+0%' else ' ' + build['voice_rate']})…"))
         audio_paths, voice_status = [], None
+        _model_id = f"{build.get('ai_provider', 'claude')}:{build.get('agy_model') or build.get('script_model') or 'default'}"
+        _phash = GW.prompt_hash(json.dumps(scenes, ensure_ascii=False))
+        _v_budget = GW.RunRetryBudget(planned_calls=max(6, len(scenes) * 3), max_retries=max(6, len(scenes) * 2))
         for i, s in enumerate(scenes):
             JC.check(job_id)
             mp3 = os.path.join(pdir, "narr", f"s{i + 1:02d}.mp3")
-            st, _ = V.make_voice(s["text"], mp3, build["voice"], build["voice_rate"])
+            st, _ = V.make_voice(s["text"], mp3, build["voice"], build["voice_rate"], retry_budget=_v_budget)
             voice_status = st
             audio_paths.append(mp3)
             L["voice_status"].append(st)
             L["voice"] = i + 1
+        _retries_used = _v_budget.summary()["used_retries"]
         if build["voice"] != "silent" and "silent_sample" in L["voice_status"]:
             voice_status = "silent_sample"
 
@@ -875,14 +885,39 @@ def run_auto(job_id, project_id):
 
         finish_qc(job_id, project_id, pdir, out_path, durations, {
             "word_count": wc, "script_source": src, "voice_status": voice_status, "format": fmt,
-            **look, "build": build, "music": music},
+            **look, "build": build, "music": music, "trace_id": _trace_id,
+            "prompt_version": GW.PROMPT_VERSION, "prompt_hash": _phash},
             voice_status,
             f"Xong! {wc} từ, giọng: "
             f"{'Edge-TTS nháp' if voice_status == 'edge_tts' else 'CIT Voice Studio' if voice_status == 'cit_voice' else 'không giọng (theo cấu hình)' if voice_status == 'silent_chosen' else 'mẫu im lặng (chưa có giọng)'}"
             + (f", nhạc nền “{music['title']}”" if music else ""))
+        GW.append_trace_event(
+            DATA, event="pipeline_run",
+            status="warn" if voice_status == "silent_sample" else "done",
+            trace_id=_trace_id, job_id=job_id, project_id=project_id, step="done",
+            model_id=_model_id, prompt_text_hash=_phash,
+            duration_ms=(time.monotonic() - _t0) * 1000,
+            retries_used=_retries_used,
+            error_kind="silent_voice_fallback" if voice_status == "silent_sample" else "",
+            detail=f"{wc} từ, voice_status={voice_status}",
+        )
     except Exception as e:
         if JC.is_cancelled(job_id):
+            GW.append_trace_event(
+                DATA, event="pipeline_run", status="blocked",
+                trace_id=_trace_id, job_id=job_id, project_id=project_id, step="cancelled",
+                model_id=_model_id, prompt_text_hash=_phash,
+                duration_ms=(time.monotonic() - _t0) * 1000,
+                retries_used=_retries_used, error_kind="user_cancelled", detail="Cancelled",
+            )
             return  # cancel_job() đã ghi trạng thái job + video
+        GW.append_trace_event(
+            DATA, event="pipeline_run", status="failed",
+            trace_id=_trace_id, job_id=job_id, project_id=project_id, step="error",
+            model_id=_model_id, prompt_text_hash=_phash,
+            duration_ms=(time.monotonic() - _t0) * 1000,
+            retries_used=_retries_used, error_kind=type(e).__name__, detail=str(e),
+        )
         set_job(job_id, step="error", status="failed", progress=0,
                 message="Lỗi ở bước render", error=str(e))
         con = db()
@@ -2111,6 +2146,8 @@ def start_auto(pid: str):
     from render import gateway as GW
     ks = GW.kill_switch_state(DATA)
     if ks["enabled"]:
+        GW.append_trace_event(DATA, event="pipeline_run", status="blocked", project_id=pid,
+                              step="kill_switch", error_kind="kill_switch", detail=ks["reason"] or ks["source"])
         raise HTTPException(503, f"Kill switch đang bật — tạm dừng chạy job dựng mới ({ks['reason'] or ks['source']})")
     get_project_or_404(pid)
     con = db()
@@ -2535,7 +2572,11 @@ def post_project_voice_rebuild(pid: str, body: dict = None):
     from render import generic as G, music as MU, voice as V, buildcfg as B, gateway as GW
     ks = GW.kill_switch_state(DATA)
     if ks["enabled"]:
+        GW.append_trace_event(DATA, event="voice_rebuild", status="blocked", project_id=pid,
+                              step="kill_switch", error_kind="kill_switch", detail=ks["reason"] or ks["source"])
         raise HTTPException(503, f"Kill switch đang bật — tạm dừng tạo lại giọng ({ks['reason'] or ks['source']})")
+    _t0 = time.monotonic()
+    _trace_id = uuid.uuid4().hex[:16]
     if not pid or os.path.basename(pid) != pid or pid in (".", ".."):
         raise HTTPException(400, "Mã video không hợp lệ")
     r = get_project_or_404(pid)
@@ -2579,6 +2620,8 @@ def post_project_voice_rebuild(pid: str, body: dict = None):
 
         statuses, silent_scenes, reused_scenes, new_durs = [], [], [], []
         extended = False
+        _v_budget = GW.RunRetryBudget(planned_calls=max(6, len(scenes) * 3), max_retries=max(6, len(scenes) * 2))
+        _phash = GW.prompt_hash(json.dumps(scenes, ensure_ascii=False))
         for i, s in enumerate(scenes):
             mp3 = os.path.join(narr_dir, f"s{i + 1:02d}.mp3")
             if not force_all and os.path.isfile(mp3) and os.path.getsize(mp3) > 1000 and not _audio_is_silent(mp3):
@@ -2587,7 +2630,7 @@ def post_project_voice_rebuild(pid: str, body: dict = None):
             else:
                 mp3_tmp = mp3 + ".revoice.mp3"
                 tmp_files.append(mp3_tmp)
-                st, _ = V.make_voice(s.get("text", ""), mp3_tmp, voice, rate)
+                st, _ = V.make_voice(s.get("text", ""), mp3_tmp, voice, rate, retry_budget=_v_budget)
                 if st != "silent_sample":
                     os.replace(mp3_tmp, mp3)
                 else:
@@ -2690,16 +2733,36 @@ def post_project_voice_rebuild(pid: str, body: dict = None):
                         (overall, info["duration_s"], new_status, pid))
         con.commit()
         con.close()
+        GW.append_trace_event(
+            DATA, event="voice_rebuild",
+            status="warn" if silent_scenes else "done",
+            trace_id=_trace_id, project_id=pid, step="voice_rebuild",
+            model_id=voice, prompt_text_hash=_phash,
+            duration_ms=(time.monotonic() - _t0) * 1000,
+            retries_used=_v_budget.summary()["used_retries"],
+            error_kind="silent_voice_fallback" if silent_scenes else "",
+            detail=f"reused={reused_scenes} silent={silent_scenes}",
+        )
         return {"ok": True, "voice_status": overall, "silent_scenes": silent_scenes,
                 "reused_scenes": reused_scenes, "total_scenes": len(scenes),
-                "duration_s": info["duration_s"], "video": f"data/projects/{pid}/video.mp4",
+                "duration_s": info["duration_s"], "trace_id": _trace_id,
+                "retry_budget": _v_budget.summary(),
+                "video": f"data/projects/{pid}/video.mp4",
                 "poster_path": project_poster_path(pid)}
     except subprocess.CalledProcessError as e:
         err = (e.stderr or b"").decode(errors="replace").strip() if isinstance(e.stderr, bytes) else str(e.stderr or e)
+        GW.append_trace_event(DATA, event="voice_rebuild", status="failed", trace_id=_trace_id,
+                              project_id=pid, step="mux", model_id=voice,
+                              duration_ms=(time.monotonic() - _t0) * 1000,
+                              error_kind="ffmpeg_error", detail=err)
         raise HTTPException(500, f"Không ghép lại được giọng: {err[:300]}")
     except HTTPException:
         raise
     except Exception as e:
+        GW.append_trace_event(DATA, event="voice_rebuild", status="failed", trace_id=_trace_id,
+                              project_id=pid, step="voice_rebuild", model_id=voice,
+                              duration_ms=(time.monotonic() - _t0) * 1000,
+                              error_kind=type(e).__name__, detail=str(e))
         raise HTTPException(500, f"Không tạo lại được giọng: {str(e)[:300]}")
     finally:
         for tp in tmp_files:
@@ -3056,6 +3119,8 @@ def publish_now(pid: str, body: dict, request: Request):
     from render import gateway as GW
     ks = GW.kill_switch_state(DATA)
     if ks["enabled"]:
+        GW.append_trace_event(DATA, event="publish", status="blocked", project_id=pid,
+                              step="kill_switch", error_kind="kill_switch", detail=ks["reason"] or ks["source"])
         raise HTTPException(503, f"Kill switch đang bật — tạm dừng đăng bài ({ks['reason'] or ks['source']})")
     r = get_project_or_404(pid)
     if not r["video_path"] or not os.path.isfile(os.path.join(BASE, r["video_path"])):
@@ -3761,6 +3826,13 @@ def system_readiness():
     running = con.execute("SELECT COUNT(*) FROM jobs WHERE status='running'").fetchone()[0]
     con.close()
     return GW.build_readiness_snapshot(DATA, running_jobs=running)
+
+
+@app.get("/api/system/metrics")
+def system_metrics(limit: int = 500):
+    """Báo cáo độ trễ, tỉ lệ thành công, retry và phân loại lỗi thực đo từ studio-traces.jsonl."""
+    from render import gateway as GW
+    return GW.summarize_metrics(DATA, limit=max(1, min(2000, int(limit))))
 
 
 @app.post("/api/system/kill-switch")
