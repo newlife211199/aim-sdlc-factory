@@ -2108,6 +2108,10 @@ def put_project_format(pid: str, body: dict):
 
 @app.post("/api/projects/{pid}/auto")
 def start_auto(pid: str):
+    from render import gateway as GW
+    ks = GW.kill_switch_state(DATA)
+    if ks["enabled"]:
+        raise HTTPException(503, f"Kill switch đang bật — tạm dừng chạy job dựng mới ({ks['reason'] or ks['source']})")
     get_project_or_404(pid)
     con = db()
     running = con.execute(
@@ -2528,7 +2532,10 @@ def _media_dur(path):
 def post_project_voice_rebuild(pid: str, body: dict = None):
     """Tạo lại giọng đọc và ghép nhanh lại audio vào segs/sNN.mp4 (~15–30s) mà không vẽ lại hình.
     Mặc định giữ nguyên cảnh đã có giọng thật và chỉ tạo lại cảnh im lặng (trừ khi force_all=true hoặc đổi giọng)."""
-    from render import generic as G, music as MU, voice as V, buildcfg as B
+    from render import generic as G, music as MU, voice as V, buildcfg as B, gateway as GW
+    ks = GW.kill_switch_state(DATA)
+    if ks["enabled"]:
+        raise HTTPException(503, f"Kill switch đang bật — tạm dừng tạo lại giọng ({ks['reason'] or ks['source']})")
     if not pid or os.path.basename(pid) != pid or pid in (".", ".."):
         raise HTTPException(400, "Mã video không hợp lệ")
     r = get_project_or_404(pid)
@@ -3046,6 +3053,10 @@ def publish_scheduler():
 def publish_now(pid: str, body: dict, request: Request):
     """Đăng NGAY lên các nền tảng đã chọn. Chạy trên Chrome riêng của tool (cần đăng nhập sẵn)."""
     require_local(request)
+    from render import gateway as GW
+    ks = GW.kill_switch_state(DATA)
+    if ks["enabled"]:
+        raise HTTPException(503, f"Kill switch đang bật — tạm dừng đăng bài ({ks['reason'] or ks['source']})")
     r = get_project_or_404(pid)
     if not r["video_path"] or not os.path.isfile(os.path.join(BASE, r["video_path"])):
         raise HTTPException(400, "Video chưa dựng xong.")
@@ -3740,6 +3751,28 @@ def claude_profiles_status():
     from render import claude_profiles as CP
     from render.ideas_chat import claude_bin
     return {"status": CP.status_all(claude_bin())}
+
+
+@app.get("/api/system/readiness")
+def system_readiness():
+    """Trạng thái sẵn sàng L3a: kill switch, pinned models, SLOs, retry policy, owner, rollback."""
+    from render import gateway as GW
+    con = db()
+    running = con.execute("SELECT COUNT(*) FROM jobs WHERE status='running'").fetchone()[0]
+    con.close()
+    return GW.build_readiness_snapshot(DATA, running_jobs=running)
+
+
+@app.post("/api/system/kill-switch")
+def toggle_kill_switch(body: dict, request: Request):
+    """Bật/tắt kill switch toàn hệ thống (ghi nguyên tử data/kill_switch.json)."""
+    require_local(request)
+    from render import gateway as GW
+    body = body or {}
+    if "enabled" not in body or not isinstance(body["enabled"], bool):
+        raise HTTPException(400, "Trường 'enabled' phải là boolean (true/false)")
+    ks = GW.set_kill_switch(DATA, body["enabled"], str(body.get("reason") or ""))
+    return {"ok": True, "kill_switch": ks}
 
 
 @app.get("/files/{path:path}")
