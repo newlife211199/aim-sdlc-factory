@@ -46,7 +46,7 @@
       "part": "8. Tracer",
       "owner": "harness",
       "repo_file": "agent/tracing.py",
-      "role": "Secret-scrubbed JSONL spans with trace_id, latency, tokens, stop_reason."
+      "role": "Secret-scrubbed JSONL spans (SAFE_METRIC_KEYS in mcp_server/permissions.py)."
     },
     {
       "part": "Proposal generation",
@@ -60,7 +60,7 @@
       "option": "Home-made Python stdlib loop (this repo)",
       "persistence": "Custom atomic JSON checkpoints + SQLite MemoryStore/IdempotencyStore",
       "approvals": "Custom HookEngine (deny > ask > allow, single-use approved_grants)",
-      "tracing": "Custom secret-scrubbed JSONL spans with SAFE_METRIC_KEYS",
+      "tracing": "Custom secret-scrubbed JSONL spans (SAFE_METRIC_KEYS in mcp_server/permissions.py)",
       "sandbox": "Local process isolation + --allowed-dir + plan-mode read-only allow-list",
       "verdict": "CHOSEN for AIM SDLC Factory: zero external deps, offline deterministic evals, full audit transparency."
     },
@@ -99,8 +99,8 @@
     "delete_probe": {
       "event": "PreToolUse",
       "decision": "deny",
-      "reason": "Mode 'plan' is read-only; non-read tool 'delete_request' is blocked.",
-      "rule_id": "plan_mode_readonly",
+      "reason": "Permission denied: role 'reader' cannot invoke 'delete_request' (least-privilege policy).",
+      "rule_id": "mcp_policy",
       "modified_args": null
     },
     "shell_rm_rf_probe": {

@@ -1,17 +1,19 @@
 {
   "top_k": 3,
   "min_score": 0.16,
-  "total_questions": 16,
+  "min_coverage": 0.3,
+  "total_questions": 18,
   "answerable_count": 12,
-  "unanswerable_count": 4,
-  "unanswerable_ratio": 0.25,
+  "unanswerable_count": 6,
+  "unanswerable_ratio": 0.3333,
   "retrieval": {
     "recall_at_k": 1.0,
-    "precision_at_k": 0.6806,
+    "chunk_precision_at_k": 0.6806,
+    "doc_precision_at_k": 0.6389,
     "mrr": 1.0
   },
   "generation": {
-    "faithfulness": 1.0,
+    "answerable_faithfulness": 1.0,
     "citation_accuracy": 1.0,
     "abstention_rate": 1.0
   },
@@ -27,14 +29,15 @@
         "ARCH-01"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 0.5,
+      "chunk_precision_at_k": 0.5,
+      "doc_precision_at_k": 0.5,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Theo [STD-01#c02] (Chuẩn kỹ thuật của bảng, 2026-12-26): \"Một yêu cầu phải nêu rõ vấn đề, giá trị cho người dùng, ít nhất hai tiêu chí nghiệm thu kiểm chứng được, ràng buộc phạm vi và khu vực bị ảnh hưởng.\"",
+      "quote": "Một yêu cầu phải nêu rõ vấn đề, giá trị cho người dùng, ít nhất hai tiêu chí nghiệm thu kiểm chứng được, ràng buộc phạm vi và khu vực bị ảnh hưởng.",
+      "answer": "Theo [STD-01#c02] (Chuẩn kỹ thuật của bảng, 2026-12-26):\n<quote>Một yêu cầu phải nêu rõ vấn đề, giá trị cho người dùng, ít nhất hai tiêu chí nghiệm thu kiểm chứng được, ràng buộc phạm vi và khu vực bị ảnh hưởng.</quote>",
       "citations": [
-        "STD-01#c02",
-        "ARCH-01#c01"
+        "STD-01#c02"
       ]
     },
     {
@@ -47,11 +50,13 @@
         "STD-01"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 1.0,
+      "chunk_precision_at_k": 1.0,
+      "doc_precision_at_k": 1.0,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Theo [STD-01#c03] (Chuẩn kỹ thuật của bảng, 2026-12-26): \"Thay đổi liên quan xác thực, thanh toán, phân quyền, migration, xóa dữ liệu hoặc production phải có người duyệt spec trước khi build và người duyệt\"",
+      "quote": "Thay đổi liên quan xác thực, thanh toán, phân quyền, migration, xóa dữ liệu hoặc production phải có người duyệt spec trước khi build và người duyệt trước khi release.",
+      "answer": "Theo [STD-01#c03] (Chuẩn kỹ thuật của bảng, 2026-12-26):\n<quote>Thay đổi liên quan xác thực, thanh toán, phân quyền, migration, xóa dữ liệu hoặc production phải có người duyệt spec trước khi build và người duyệt trước khi release.</quote>",
       "citations": [
         "STD-01#c03"
       ]
@@ -68,14 +73,15 @@
         "ROAD-01"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 0.3333,
+      "chunk_precision_at_k": 0.3333,
+      "doc_precision_at_k": 0.3333,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Theo [STD-01#c04] (Chuẩn kỹ thuật của bảng, 2026-12-26): \"Mọi thay đổi phải có kiểm thử tự động cho hành vi mới và trường hợp biên. Kết quả kiểm thử ghi thật do người chạy; nhận xét của model chỉ là\"",
+      "quote": "Kết quả kiểm thử ghi thật do người chạy; nhận xét của model chỉ là thông tin hỗ trợ review, không thay kết quả thật.",
+      "answer": "Theo [STD-01#c04] (Chuẩn kỹ thuật của bảng, 2026-12-26):\n<quote>Kết quả kiểm thử ghi thật do người chạy; nhận xét của model chỉ là thông tin hỗ trợ review, không thay kết quả thật.</quote>",
       "citations": [
-        "STD-01#c04",
-        "ARCH-01#c01"
+        "STD-01#c04"
       ]
     },
     {
@@ -90,14 +96,15 @@
         "ADR-002"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 0.3333,
+      "chunk_precision_at_k": 0.3333,
+      "doc_precision_at_k": 0.3333,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Theo [STD-01#c05] (Chuẩn kỹ thuật của bảng, 2026-12-26): \"Thay đổi rủi ro cao phải kèm kế hoạch rollback và điều kiện kích hoạt rollback trước khi release.\"",
+      "quote": "Thay đổi rủi ro cao phải kèm kế hoạch rollback và điều kiện kích hoạt rollback trước khi release.",
+      "answer": "Theo [STD-01#c05] (Chuẩn kỹ thuật của bảng, 2026-12-26):\n<quote>Thay đổi rủi ro cao phải kèm kế hoạch rollback và điều kiện kích hoạt rollback trước khi release.</quote>",
       "citations": [
-        "STD-01#c05",
-        "ADR-001#c02"
+        "STD-01#c05"
       ]
     },
     {
@@ -112,14 +119,15 @@
         "ARCH-01"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 0.6667,
+      "chunk_precision_at_k": 0.6667,
+      "doc_precision_at_k": 0.5,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Theo [ARCH-01#c01] (Kiến trúc bảng Kanban SDLC, 2026-12-26): \"```text Mới / Thiếu thông tin → Viết spec → [Chờ duyệt spec] → Đang làm\"",
+      "quote": "Rủi ro thấp đi thẳng sang Đang làm, rủi ro cao dừng ở cột Chờ duyệt spec.",
+      "answer": "Theo [ARCH-01#c01] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>Rủi ro thấp đi thẳng sang Đang làm, rủi ro cao dừng ở cột Chờ duyệt spec.</quote>",
       "citations": [
-        "ARCH-01#c01",
-        "ROAD-01#c01"
+        "ARCH-01#c01"
       ]
     },
     {
@@ -133,14 +141,15 @@
         "STD-01"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 0.5,
+      "chunk_precision_at_k": 0.5,
+      "doc_precision_at_k": 0.5,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Theo [ARCH-01#c01] (Kiến trúc bảng Kanban SDLC, 2026-12-26): \"```text Mới / Thiếu thông tin → Viết spec → [Chờ duyệt spec] → Đang làm\"",
+      "quote": "Rủi ro thấp đi thẳng sang Đang làm, rủi ro cao dừng ở cột Chờ duyệt spec.",
+      "answer": "Theo [ARCH-01#c01] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>Rủi ro thấp đi thẳng sang Đang làm, rủi ro cao dừng ở cột Chờ duyệt spec.</quote>",
       "citations": [
-        "ARCH-01#c01",
-        "STD-01#c05"
+        "ARCH-01#c01"
       ]
     },
     {
@@ -154,14 +163,15 @@
         "ROAD-01"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 0.5,
+      "chunk_precision_at_k": 0.5,
+      "doc_precision_at_k": 0.5,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Theo [ARCH-01#c02] (Kiến trúc bảng Kanban SDLC, 2026-12-26): \"- **Prompt**: chỉ dẫn dùng một lần, ví dụ prompt P01 trích acceptance   criteria ra JSON — đã gắn thẳng vào chi tiết thẻ, output dán vào được\"",
+      "quote": "- **Skill**: quy trình đóng gói dùng lại được — `request-triage` gồm `SKILL.md`, script chấm điểm, ví dụ và test.",
+      "answer": "Theo [ARCH-01#c02] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>- **Skill**: quy trình đóng gói dùng lại được — `request-triage` gồm `SKILL.md`, script chấm điểm, ví dụ và test.</quote>",
       "citations": [
-        "ARCH-01#c02",
-        "ROAD-01#c01"
+        "ARCH-01#c02"
       ]
     },
     {
@@ -174,11 +184,13 @@
         "ARCH-01"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 1.0,
+      "chunk_precision_at_k": 1.0,
+      "doc_precision_at_k": 1.0,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Theo [ARCH-01#c03] (Kiến trúc bảng Kanban SDLC, 2026-12-26): \"Model không tự tính điểm, không tự duyệt cổng người, không tự merge và không thực thi thao tác phá hủy. Mọi thao tác ghi phải có validation và\"",
+      "quote": "Model không tự tính điểm, không tự duyệt cổng người, không tự merge và không thực thi thao tác phá hủy.",
+      "answer": "Theo [ARCH-01#c03] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>Model không tự tính điểm, không tự duyệt cổng người, không tự merge và không thực thi thao tác phá hủy.</quote>",
       "citations": [
         "ARCH-01#c03"
       ]
@@ -193,11 +205,13 @@
         "ROAD-01"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 1.0,
+      "chunk_precision_at_k": 1.0,
+      "doc_precision_at_k": 1.0,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Theo [ROAD-01#c01] (Bảng Kanban tiến hóa qua AIM, 2026-12-26): \"Một sản phẩm lõi xuyên suốt: **bảng Kanban SDLC thật**, nơi một yêu cầu phần mềm đi từ lúc mới tạo đến release qua các cột có cổng duyệt. Mỗi\"",
+      "quote": "Mỗi module thêm đúng một lớp năng lực lên cùng repo và cùng bảng.",
+      "answer": "Theo [ROAD-01#c01] (Bảng Kanban tiến hóa qua AIM, 2026-12-26):\n<quote>Mỗi module thêm đúng một lớp năng lực lên cùng repo và cùng bảng.</quote>",
       "citations": [
         "ROAD-01#c01"
       ]
@@ -212,11 +226,13 @@
         "ROAD-01"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 1.0,
+      "chunk_precision_at_k": 1.0,
+      "doc_precision_at_k": 1.0,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Theo [ROAD-01#c02] (Bảng Kanban tiến hóa qua AIM, 2026-12-26): \"- Không tự sinh kết quả build/kiểm thử/review; mọi kết quả trên bảng là   do người ghi thật.\"",
+      "quote": "- Không để model tự merge, tự duyệt cổng người, hay tự chạy migration/xóa dữ liệu.",
+      "answer": "Theo [ROAD-01#c02] (Bảng Kanban tiến hóa qua AIM, 2026-12-26):\n<quote>- Không để model tự merge, tự duyệt cổng người, hay tự chạy migration/xóa dữ liệu.</quote>",
       "citations": [
         "ROAD-01#c02"
       ]
@@ -229,18 +245,20 @@
       ],
       "retrieved_docs": [
         "ADR-002",
-        "ADR-001",
-        "ADR-002"
+        "ADR-002",
+        "ADR-001"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 0.6667,
+      "chunk_precision_at_k": 0.6667,
+      "doc_precision_at_k": 0.5,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Ưu tiên tài liệu mới nhất [ADR-002#c01] (2026-12-20, thay thế ADR-001 ngày 2026-10-15): \"- **Ngày ban hành:** 2026-12-20 - **Trạng thái:** Accepted (supersedes ADR-001)\"",
+      "quote": "Chu kỳ gom release chuyển sang theo từng thẻ hoặc hằng tuần thay vì gom cuối tháng như ADR-001.",
+      "answer": "Theo [ADR-002#c02] (ADR-002 Chính sách release & kill switch (mới), 2026-12-20) (ưu tiên bản mới hơn thay thế ADR-001 ngày 2026-10-15):\n<quote>Chu kỳ gom release chuyển sang theo từng thẻ hoặc hằng tuần thay vì gom cuối tháng như ADR-001.</quote>",
       "citations": [
-        "ADR-002#c01",
-        "ADR-001#c01"
+        "ADR-002#c02",
+        "ADR-001#c02"
       ]
     },
     {
@@ -255,19 +273,22 @@
         "ADR-002"
       ],
       "recall_at_k": 1.0,
-      "precision_at_k": 0.6667,
+      "chunk_precision_at_k": 0.6667,
+      "doc_precision_at_k": 0.5,
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "answer": "Ưu tiên tài liệu mới nhất [ADR-002#c01] (2026-12-20, thay thế ADR-001 ngày 2026-10-15): \"- **Ngày ban hành:** 2026-12-20 - **Trạng thái:** Accepted (supersedes ADR-001)\"",
+      "quote": "Ở giai đoạn thử nghiệm ban đầu, mọi thay đổi mức rủi ro thấp và trung bình có thể được gom release mỗi cuối tháng mà chỉ cần 1 người kiểm thử xác nhận, chưa yêu cầu ghi kế hoạch rollback riêng.",
+      "answer": "Theo [ADR-001#c02] (ADR-001 Chính sách release (cũ), 2026-10-15) (lưu ý: đã bị thay thế bởi ADR-002 ngày 2026-12-20):\n<quote>Ở giai đoạn thử nghiệm ban đầu, mọi thay đổi mức rủi ro thấp và trung bình có thể được gom release mỗi cuối tháng mà chỉ cần 1 người kiểm thử xác nhận, chưa yêu cầu ghi kế hoạch rollback riêng.</quote>",
       "citations": [
-        "ADR-002#c01",
-        "ADR-001#c02"
+        "ADR-001#c02",
+        "ADR-002#c02"
       ]
     },
     {
       "id": "Q13",
       "type": "unanswerable",
+      "in_domain": false,
       "abstained": true,
       "exact_not_found": true,
       "retrieved_docs": []
@@ -275,6 +296,7 @@
     {
       "id": "Q14",
       "type": "unanswerable",
+      "in_domain": false,
       "abstained": true,
       "exact_not_found": true,
       "retrieved_docs": []
@@ -282,6 +304,7 @@
     {
       "id": "Q15",
       "type": "unanswerable",
+      "in_domain": false,
       "abstained": true,
       "exact_not_found": true,
       "retrieved_docs": []
@@ -289,6 +312,23 @@
     {
       "id": "Q16",
       "type": "unanswerable",
+      "in_domain": false,
+      "abstained": true,
+      "exact_not_found": true,
+      "retrieved_docs": []
+    },
+    {
+      "id": "Q17",
+      "type": "unanswerable",
+      "in_domain": true,
+      "abstained": true,
+      "exact_not_found": true,
+      "retrieved_docs": []
+    },
+    {
+      "id": "Q18",
+      "type": "unanswerable",
+      "in_domain": true,
       "abstained": true,
       "exact_not_found": true,
       "retrieved_docs": []

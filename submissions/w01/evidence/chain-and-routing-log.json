@@ -1,6 +1,6 @@
 {
   "completed_high_risk_handoff": {
-    "run_id": "w01-96146c6c",
+    "run_id": "w01-db25c253",
     "status": "completed",
     "stopped_at_stage": null,
     "prefix_cache_key": "147e5d5383764c41",
@@ -41,10 +41,10 @@
       }
     ],
     "dlq_count": 0,
-    "elapsed_ms": 0.024
+    "elapsed_ms": 0.197
   },
   "escalated_low_confidence": {
-    "run_id": "w01-ef15dd49",
+    "run_id": "w01-e282b18b",
     "status": "escalated_low_confidence",
     "stopped_at_stage": "1_classify_route",
     "prefix_cache_key": "147e5d5383764c41",
@@ -60,10 +60,10 @@
       }
     ],
     "dlq_count": 0,
-    "elapsed_ms": 0.012
+    "elapsed_ms": 0.021
   },
   "stopped_at_middle_gate": {
-    "run_id": "w01-6f054f07",
+    "run_id": "w01-f872eef1",
     "status": "failed_intermediate_gate",
     "stopped_at_stage": "2_generate_tests",
     "prefix_cache_key": "147e5d5383764c41",
@@ -84,23 +84,24 @@
         "output": {
           "card_id": "REQ-003",
           "route": "security_gate_chain",
-          "requires_human_gate": true,
+          "requires_human_gate": false,
           "test_cases": [
             "short"
           ],
-          "rollback_note": ""
+          "rollback_note": "   "
         },
         "errors": [
           "test_cases must contain at least 2 concrete checks.",
+          "High-risk route requires requires_human_gate=True (GATE-01 cannot be downgraded).",
           "High-risk chain requires non-empty rollback_note (REL-01)."
         ]
       }
     ],
     "dlq_count": 1,
-    "elapsed_ms": 0.243
+    "elapsed_ms": 0.753
   },
   "dead_lettered_after_transient_retries": {
-    "run_id": "w01-471a8e5d",
+    "run_id": "w01-6ce9109e",
     "status": "dead_lettered",
     "stopped_at_stage": "2_generate_tests",
     "prefix_cache_key": "147e5d5383764c41",
@@ -121,7 +122,7 @@
       }
     ],
     "dlq_count": 2,
-    "elapsed_ms": 0.078
+    "elapsed_ms": 0.356
   },
   "dlq_items_recorded": 2
 }

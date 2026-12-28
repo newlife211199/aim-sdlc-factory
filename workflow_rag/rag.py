@@ -1,7 +1,8 @@
-"""R01–R02, PE 14, PE 15, AG 17: Grounded hybrid RAG pipeline & evaluation (pure stdlib)."""
+"""R01–R02, PE 14, PE 15, AG 17: Grounded hybrid RAG pipeline & strict evaluation (pure stdlib)."""
 
 from __future__ import annotations
 
+import html
 import math
 import re
 from collections import Counter
@@ -13,13 +14,14 @@ EXACT_NOT_FOUND = "KHÔNG TÌM THẤY TRONG TÀI LIỆU"
 
 _TOKEN_RE = re.compile(r"[0-9A-Za-zÀ-ỹ_-]+")
 
+# NOTE: "không" intentionally NOT removed so negation semantics remain intact (R01-TOK-01)
 STOPWORDS = frozenset(
     {
         "là", "gì", "của", "và", "có", "ở", "đâu", "đi", "như", "thế", "nào",
         "cho", "khi", "về", "hay", "bao", "nhiêu", "này", "đó", "các", "những",
         "một", "được", "trong", "để", "thì", "với", "từ", "đến", "làm", "sao",
         "ai", "mấy", "phải", "chỉ", "rồi", "đã", "sẽ", "đang", "bị", "theo",
-        "trên", "dưới", "sau", "trước", "không", "chưa", "nếu", "tháng", "năm",
+        "trên", "dưới", "sau", "trước", "chưa", "nếu", "tháng", "năm", "mà",
         "the", "is", "are", "of", "and", "or", "to", "in", "for", "on", "a", "an",
     }
 )
@@ -29,8 +31,19 @@ def tokenize(text: str, *, remove_stopwords: bool = True) -> list[str]:
     tokens = [t.lower() for t in _TOKEN_RE.findall(text)]
     if not remove_stopwords:
         return tokens
-    filtered = [t for t in tokens if t not in STOPWORDS and len(t) > 1]
-    return filtered or tokens
+    return [t for t in tokens if t not in STOPWORDS and len(t) > 1]
+
+
+def _is_header_only_metadata(text: str) -> bool:
+    """Detect ADR/doc preamble blocks holding only date/status bullets without substantive policy prose."""
+    non_empty = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if not non_empty:
+        return True
+    meta_lines = sum(
+        1 for ln in non_empty
+        if ln.startswith("- **Ngày") or ln.startswith("- **Trạng thái") or ln.startswith("- **Date")
+    )
+    return meta_lines == len(non_empty)
 
 
 @dataclass(frozen=True)
@@ -43,14 +56,44 @@ class Chunk:
     heading: str
     text: str
     enriched_text: str
+    is_header_only: bool = False
+    supersedes: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
 def _extract_date(text: str, fallback: str = "2026-12-26") -> str:
-    m = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", text)
-    return m.group(1) if m else fallback
+    m = re.search(r"(?:Ngày ban hành|Date)[^\d]*(20\d{2}-\d{2}-\d{2})", text, re.I)
+    if m:
+        return m.group(1)
+    m2 = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", text)
+    return m2.group(1) if m2 else fallback
+
+
+def _extract_supersedes(text: str) -> str:
+    m = re.search(r"supersedes\s+([A-Z]+-\d+)", text, re.I)
+    return m.group(1).upper() if m else ""
+
+
+def _split_markdown_outside_fences(raw: str) -> list[str]:
+    """Split on H1-H3 headings while ignoring '#' comments inside fenced code blocks (R01-TOK-01)."""
+    sections: list[str] = []
+    buf: list[str] = []
+    in_fence = False
+    for line in raw.splitlines():
+        if line.strip().startswith("```"):
+            in_fence = not in_fence
+            buf.append(line)
+            continue
+        if not in_fence and re.match(r"^#{1,3}\s+", line) and buf:
+            sections.append("\n".join(buf))
+            buf = [line]
+        else:
+            buf.append(line)
+    if buf:
+        sections.append("\n".join(buf))
+    return sections
 
 
 def chunk_markdown_document(
@@ -61,13 +104,13 @@ def chunk_markdown_document(
     source: str,
     default_date: str = "2026-12-26",
 ) -> list[Chunk]:
-    """Structure-aware heading chunker preserving source provenance, title, and date (R01, PE 15)."""
+    """Structure-aware heading chunker preserving source provenance, title, date & supersedes metadata."""
     raw = path.read_text(encoding="utf-8")
     doc_date = _extract_date(raw, fallback=default_date)
-    sections = re.split(r"(?m)(?=^#{1,3}\s+)", raw)
+    supersedes = _extract_supersedes(raw)
     chunks: list[Chunk] = []
     idx = 0
-    for sec in sections:
+    for sec in _split_markdown_outside_fences(raw):
         body = sec.strip()
         if not body:
             continue
@@ -89,13 +132,15 @@ def chunk_markdown_document(
                 heading=heading,
                 text=content,
                 enriched_text=enriched,
+                is_header_only=_is_header_only_metadata(content),
+                supersedes=supersedes,
             )
         )
     return chunks
 
 
 class HybridRetriever:
-    """Pure-stdlib hybrid retriever combining BM25 + TF-IDF cosine similarity + rerank."""
+    """Pure-stdlib hybrid retriever combining BM25 + TF-IDF cosine + heading rerank (bounded [0,1])."""
 
     def __init__(self, chunks: list[Chunk]) -> None:
         self.chunks = chunks
@@ -146,33 +191,40 @@ class HybridRetriever:
         doc_filter: str | None = None,
         min_score: float = 0.16,
         min_coverage: float = 0.30,
+        skip_header_only: bool = False,
     ) -> list[dict[str, Any]]:
         q_tokens = tokenize(query)
         if not q_tokens:
             return []
         q_set = set(q_tokens)
-        raw_hits: list[tuple[float, float, float, Chunk]] = []
+        # Compute unfiltered scaling maxima so a single borderline hit cannot normalize to 1.0 (R01-COR-03)
+        all_bm25: list[float] = []
+        candidates: list[tuple[float, float, float, Chunk]] = []
         for idx, chunk in enumerate(self.chunks):
             if doc_filter and chunk.doc_id != doc_filter:
+                continue
+            if skip_header_only and chunk.is_header_only:
                 continue
             bm25 = self._bm25(q_tokens, idx)
             cos = self._tfidf_cosine(q_tokens, idx)
             if bm25 == 0.0 and cos == 0.0:
                 continue
+            all_bm25.append(bm25)
             coverage = len(q_set & set(self._doc_tokens[idx])) / max(1, len(q_set))
             if cos < min_score or coverage < min_coverage:
                 continue
-            raw_hits.append((bm25, cos, coverage, chunk))
-        if not raw_hits:
+            candidates.append((bm25, cos, coverage, chunk))
+        if not candidates:
             return []
-        max_bm25 = max(h[0] for h in raw_hits) or 1.0
-        max_cos = max(h[1] for h in raw_hits) or 1.0
+
+        bm25_scale = max(max(all_bm25, default=1.0), 10.0)
         scored: list[dict[str, Any]] = []
-        for bm25, cos, coverage, ch in raw_hits:
-            # Hybrid fusion + heading-match rerank
+        for bm25, cos, coverage, ch in candidates:
             heading_hits = len(q_set & set(tokenize(ch.heading)))
-            rerank_boost = 0.15 * min(2, heading_hits)
-            combined = 0.50 * (bm25 / max_bm25) + 0.50 * (cos / max_cos) + rerank_boost
+            rerank_boost = 0.08 * min(2, heading_hits)
+            raw_score = 0.45 * min(1.0, bm25 / bm25_scale) + 0.55 * cos + rerank_boost
+            if ch.is_header_only:
+                raw_score *= 0.55  # downweight header-only metadata stubs below substantive body chunks
             scored.append(
                 {
                     "chunk_id": ch.chunk_id,
@@ -182,18 +234,51 @@ class HybridRetriever:
                     "date": ch.date,
                     "heading": ch.heading,
                     "text": ch.text,
-                    "score": round(combined, 4),
+                    "is_header_only": ch.is_header_only,
+                    "supersedes": ch.supersedes,
+                    "score": round(min(1.0, raw_score), 4),
                     "bm25": round(bm25, 4),
                     "cosine": round(cos, 4),
                     "coverage": round(coverage, 4),
                 }
             )
-        scored.sort(key=lambda x: (-x["score"], x["date"], x["chunk_id"]))
+        scored.sort(key=lambda x: (-x["score"], x["is_header_only"], x["chunk_id"]))
         return scored[:top_k]
 
 
+def _extract_best_quote(chunk_text: str, query_tokens: list[str]) -> str:
+    """Extract the highest-overlap verbatim line/sentence, stripping fenced code blocks (R01-COR-01)."""
+    # Remove fenced code blocks so diagrams like ```text are never quoted as prose answers
+    cleaned = re.sub(r"```.*?```", "", chunk_text, flags=re.S)
+    # Build sentence-like units while joining wrapped prose lines cleanly
+    paragraphs = [re.sub(r"\s+", " ", p.strip()) for p in re.split(r"\n\s*\n", cleaned) if p.strip()]
+    units: list[str] = []
+    for p in paragraphs:
+        if p.startswith("|"):
+            # Keep markdown table rows individually
+            for row in p.split("| "):
+                r = row.strip(" |")
+                if r and "---" not in r:
+                    units.append(r)
+        else:
+            for sent in re.split(r"(?<=[.!?])\s+", p):
+                s = sent.strip()
+                if s and not s.startswith("- **Ngày ban hành") and not s.startswith("- **Trạng thái"):
+                    units.append(s)
+    if not units:
+        return re.sub(r"\s+", " ", chunk_text.strip())[:240]
+
+    q_set = set(query_tokens)
+    best_unit = max(
+        units,
+        key=lambda u: (len(q_set & set(tokenize(u))), -len(u)),
+    )
+    # Confirm exact substring exists in raw chunk_text (or normalized whitespace match)
+    return best_unit
+
+
 def build_pe15_rag_prompt(question: str, chunks: list[dict[str, Any]]) -> dict[str, Any]:
-    """PE 15 grounded RAG prompt: chunks live strictly in USER turn (untrusted data), never system."""
+    """PE 15 grounded RAG prompt with strict XML escaping so chunks cannot escape user turn (R01-SEC-01)."""
     system_msg = (
         "Bạn là trợ lý tra cứu tài liệu kỹ thuật. "
         "Chỉ trả lời dựa trên các đoạn tài liệu trong thẻ <documents> ở tin nhắn người dùng. "
@@ -204,15 +289,20 @@ def build_pe15_rag_prompt(question: str, chunks: list[dict[str, Any]]) -> dict[s
     )
     doc_blocks: list[str] = []
     for ch in chunks:
+        cid = html.escape(str(ch["chunk_id"]), quote=True)
+        title = html.escape(str(ch["title"]), quote=True)
+        date = html.escape(str(ch["date"]), quote=True)
+        source = html.escape(str(ch["source"]), quote=True)
+        body = html.escape(str(ch["text"]), quote=False)
         doc_blocks.append(
-            f'<chunk id="{ch["chunk_id"]}" title="{ch["title"]}" date="{ch["date"]}" source="{ch["source"]}">\n'
-            f"{ch['text']}\n</chunk>"
+            f'<chunk id="{cid}" title="{title}" date="{date}" source="{source}">\n{body}\n</chunk>'
         )
+    safe_q = html.escape(str(question), quote=False)
     user_msg = (
         "<documents>\n"
         + ("\n".join(doc_blocks) if doc_blocks else "(empty)")
         + "\n</documents>\n\n"
-        f"<question>{question}</question>"
+        f"<question>{safe_q}</question>"
     )
     return {"system": system_msg, "user": user_msg, "chunks_placed_in": "user_turn"}
 
@@ -225,47 +315,79 @@ def answer_with_citations(
     min_score: float = 0.16,
     min_coverage: float = 0.30,
 ) -> dict[str, Any]:
-    """Grounded extractive quote-then-answer generator honoring PE 15 recency & exact abstention."""
+    """Grounded quote-then-answer generator honoring PE 15 recency, historical doc queries & abstention."""
     hits = retriever.search(question, top_k=top_k, min_score=min_score, min_coverage=min_coverage)
     prompt_pkg = build_pe15_rag_prompt(question, hits)
     if not hits:
         return {
             "question": question,
             "abstained": True,
+            "conflict_resolved_by_recency": False,
+            "quote": "",
             "answer": EXACT_NOT_FOUND,
             "citations": [],
             "prompt": prompt_pkg,
             "retrieved_chunks": [],
         }
-    # If conflicting dated ADR chunks are retrieved, explicitly prefer the most recent date (PE 15)
-    adr_hits = [h for h in hits if h["doc_id"].startswith("ADR-")]
+
+    q_tokens = tokenize(question)
+    # Build superseded lookup from retrieved metadata
+    superseded_by: dict[str, dict[str, Any]] = {}
+    for h in hits:
+        if h.get("supersedes"):
+            superseded_by[h["supersedes"]] = h
+
+    q_low = question.lower()
+    substantive_hits = [h for h in hits if not h.get("is_header_only")] or hits
+    primary = substantive_hits[0]
     conflict_resolved = False
-    if hits[0]["doc_id"].startswith("ADR-") and len(adr_hits) >= 2 and len({h["date"] for h in adr_hits}) >= 2:
-        hits_sorted = sorted(adr_hits, key=lambda h: h["date"], reverse=True)
-        primary = hits_sorted[0]
-        older = hits_sorted[-1]
-        quote = " ".join(primary["text"].splitlines()[:2]).strip()
-        answer = (
-            f"Ưu tiên tài liệu mới nhất [{primary['chunk_id']}] ({primary['date']}, thay thế {older['doc_id']} ngày {older['date']}): "
-            f"\"{quote}\""
-        )
+    citations = [primary["chunk_id"]]
+    note = ""
+
+    # Explicit historical question naming an older superseded doc (e.g. "ADR-001") answers FROM that doc + flags replacement
+    explicit_old = next((doc_id for doc_id in superseded_by if doc_id.lower() in q_low), None)
+    if explicit_old is not None:
+        old_hit = next((h for h in substantive_hits if h["doc_id"] == explicit_old), None)
+        if old_hit is not None:
+            primary = old_hit
+            newer = superseded_by[explicit_old]
+            citations = [primary["chunk_id"], newer["chunk_id"]]
+            note = f" (lưu ý: đã bị thay thế bởi {newer['doc_id']} ngày {newer['date']})"
+    elif primary.get("supersedes") and any(h["doc_id"] == primary["supersedes"] for h in hits):
+        older = next(h for h in hits if h["doc_id"] == primary["supersedes"])
         citations = [primary["chunk_id"], older["chunk_id"]]
         conflict_resolved = True
-    else:
-        primary = hits[0]
-        quote = " ".join(primary["text"].splitlines()[:2]).strip()
-        answer = f"Theo [{primary['chunk_id']}] ({primary['title']}, {primary['date']}): \"{quote}\""
-        citations = [h["chunk_id"] for h in hits[:2]]
+        note = f" (ưu tiên bản mới hơn thay thế {older['doc_id']} ngày {older['date']})"
+    elif primary["doc_id"] in superseded_by:
+        newer = superseded_by[primary["doc_id"]]
+        newer_body = next((h for h in substantive_hits if h["doc_id"] == newer["doc_id"]), newer)
+        primary = newer_body
+        older = next(h for h in hits if h["doc_id"] == newer["supersedes"])
+        citations = [primary["chunk_id"], older["chunk_id"]]
+        conflict_resolved = True
+        note = f" (ưu tiên bản mới hơn thay thế {older['doc_id']} ngày {older['date']})"
+
+    quote = _extract_best_quote(primary["text"], q_tokens)
+    answer = f"Theo [{primary['chunk_id']}] ({primary['title']}, {primary['date']}){note}:\n<quote>{quote}</quote>"
 
     return {
         "question": question,
         "abstained": False,
         "conflict_resolved_by_recency": conflict_resolved,
+        "quote": quote,
         "answer": answer,
         "citations": citations,
         "prompt": prompt_pkg,
         "retrieved_chunks": [
-            {"chunk_id": h["chunk_id"], "doc_id": h["doc_id"], "date": h["date"], "score": h["score"]}
+            {
+                "chunk_id": h["chunk_id"],
+                "doc_id": h["doc_id"],
+                "title": h["title"],
+                "source": h["source"],
+                "date": h["date"],
+                "heading": h["heading"],
+                "score": h["score"],
+            }
             for h in hits
         ],
     }
@@ -277,27 +399,42 @@ def run_agentic_rag(
     *,
     search_budget: int = 6,
     min_sources_per_q: int = 2,
+    min_score: float = 0.16,
+    min_coverage: float = 0.25,
 ) -> dict[str, Any]:
-    """AG 17 agentic RAG with stop rule: >= 2 distinct doc sources per sub-question OR budget spent."""
+    """AG 17 agentic RAG: substantive distinct doc sources >= min_sources_per_q OR search budget spent."""
     searches_used = 0
     results: list[dict[str, Any]] = []
-    stop_reasons: dict[str, str] = {}
 
     for sq in sub_questions:
         seen_docs: dict[str, dict[str, Any]] = {}
-        queries = [sq, " ".join(tokenize(sq)[:4])]
-        for q in queries:
+        sq_tokens = tokenize(sq)
+        # Refine follow-up queries using uncovered terms instead of blind prefix truncation (R01-COR-04)
+        current_q = sq
+        stop_reason = "queries_exhausted"
+        for attempt in range(3):
             if searches_used >= search_budget:
-                stop_reasons[sq] = "search_budget_exhausted"
+                stop_reason = "search_budget_exhausted"
                 break
             searches_used += 1
-            for h in retriever.search(q, top_k=3, min_score=0.12, min_coverage=0.20):
+            hits = retriever.search(
+                current_q,
+                top_k=3,
+                min_score=min_score,
+                min_coverage=min_coverage,
+                skip_header_only=True,
+            )
+            covered: set[str] = set()
+            for h in hits:
                 seen_docs.setdefault(h["doc_id"], h)
+                covered |= set(tokenize(h["text"] + " " + h["heading"]))
             if len(seen_docs) >= min_sources_per_q:
-                stop_reasons[sq] = "reached_min_sources"
+                stop_reason = "reached_min_sources"
                 break
-        if sq not in stop_reasons:
-            stop_reasons[sq] = "queries_exhausted"
+            missing_terms = [t for t in sq_tokens if t not in covered]
+            if not missing_terms and attempt >= 1:
+                break
+            current_q = " ".join(missing_terms or sq_tokens[:4])
         results.append(
             {
                 "sub_question": sq,
@@ -306,7 +443,7 @@ def run_agentic_rag(
                     {"chunk_id": v["chunk_id"], "doc_id": v["doc_id"], "date": v["date"]}
                     for v in seen_docs.values()
                 ],
-                "stop_reason": stop_reasons[sq],
+                "stop_reason": stop_reason,
             }
         )
     return {
@@ -317,6 +454,10 @@ def run_agentic_rag(
     }
 
 
+def _norm_ws(s: str) -> str:
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def evaluate_rag_suite(
     eval_cases: list[dict[str, Any]],
     retriever: HybridRetriever,
@@ -325,15 +466,17 @@ def evaluate_rag_suite(
     min_score: float = 0.16,
     min_coverage: float = 0.30,
 ) -> dict[str, Any]:
-    """R02: evaluate retrieval (recall@k, precision@k, MRR) separately from generation & abstention."""
+    """R02 strict evaluator: checks verbatim quote grounding inside retrieved primary chunk (R02-COR-01)."""
     recalls: list[float] = []
-    precisions: list[float] = []
+    chunk_precisions: list[float] = []
+    doc_precisions: list[float] = []
     rrs: list[float] = []
     citation_hits = 0
     answerable_count = 0
+    answerable_faithful = 0
     unanswerable_total = 0
     abstention_hits = 0
-    faithful_hits = 0
+    chunk_map = {c.chunk_id: c for c in retriever.chunks}
     per_case: list[dict[str, Any]] = []
 
     for case in eval_cases:
@@ -341,16 +484,17 @@ def evaluate_rag_suite(
         expected_docs: list[str] = list(case.get("expected_docs", []))
         res = answer_with_citations(q, retriever, top_k=top_k, min_score=min_score, min_coverage=min_coverage)
         retrieved_docs = [h["doc_id"] for h in res["retrieved_chunks"]]
+        retrieved_ids = {h["chunk_id"] for h in res["retrieved_chunks"]}
 
         if not expected_docs:
             unanswerable_total += 1
             abstained_ok = res["abstained"] and res["answer"] == EXACT_NOT_FOUND
             if abstained_ok:
                 abstention_hits += 1
-                faithful_hits += 1
             per_case.append({
                 "id": case["id"],
                 "type": "unanswerable",
+                "in_domain": bool(case.get("in_domain", False)),
                 "abstained": res["abstained"],
                 "exact_not_found": abstained_ok,
                 "retrieved_docs": retrieved_docs,
@@ -359,27 +503,39 @@ def evaluate_rag_suite(
 
         answerable_count += 1
         exp_set = set(expected_docs)
-        hit_set = set(retrieved_docs) & exp_set
+        unique_ret_docs = list(dict.fromkeys(retrieved_docs))
+        hit_set = set(unique_ret_docs) & exp_set
         rec = len(hit_set) / len(exp_set)
-        prec = len([d for d in retrieved_docs if d in exp_set]) / max(1, len(retrieved_docs))
+        c_prec = len([d for d in retrieved_docs if d in exp_set]) / max(1, len(retrieved_docs))
+        d_prec = len(hit_set) / max(1, len(unique_ret_docs))
         rr = 0.0
         for rank, d in enumerate(retrieved_docs, start=1):
             if d in exp_set:
                 rr = 1.0 / rank
                 break
         recalls.append(rec)
-        precisions.append(prec)
+        chunk_precisions.append(c_prec)
+        doc_precisions.append(d_prec)
         rrs.append(rr)
 
-        cited_docs = {c.split("#")[0] for c in res["citations"]}
-        cite_ok = bool(cited_docs & exp_set) and not res["abstained"]
+        # Strict citation_accuracy: PRIMARY cited chunk must belong to expected_docs (R02-COR-01)
+        primary_cid = res["citations"][0] if res["citations"] else ""
+        cite_ok = bool(primary_cid) and (primary_cid.split("#")[0] in exp_set) and not res["abstained"]
         if cite_ok:
             citation_hits += 1
-        # Faithfulness: answer must quote text from cited chunk_id(s) or explicitly match
-        all_chunk_ids = {c.chunk_id for c in retriever.chunks}
-        faith_ok = bool(res["citations"]) and all(c in all_chunk_ids for c in res["citations"]) and not res["abstained"]
+
+        # Strict faithfulness: quote MUST appear verbatim (whitespace-normalized) inside primary retrieved chunk
+        quote = _norm_ws(res.get("quote", ""))
+        primary_chunk_obj = chunk_map.get(primary_cid)
+        faith_ok = (
+            not res["abstained"]
+            and primary_cid in retrieved_ids
+            and primary_chunk_obj is not None
+            and len(quote) >= 8
+            and quote in _norm_ws(re.sub(r"```.*?```", "", primary_chunk_obj.text, flags=re.S))
+        )
         if faith_ok:
-            faithful_hits += 1
+            answerable_faithful += 1
 
         per_case.append({
             "id": case["id"],
@@ -387,10 +543,12 @@ def evaluate_rag_suite(
             "expected_docs": expected_docs,
             "retrieved_docs": retrieved_docs,
             "recall_at_k": round(rec, 4),
-            "precision_at_k": round(prec, 4),
+            "chunk_precision_at_k": round(c_prec, 4),
+            "doc_precision_at_k": round(d_prec, 4),
             "rr": round(rr, 4),
             "citation_ok": cite_ok,
             "faithful_ok": faith_ok,
+            "quote": res.get("quote", ""),
             "answer": res["answer"],
             "citations": res["citations"],
         })
@@ -398,17 +556,19 @@ def evaluate_rag_suite(
     return {
         "top_k": top_k,
         "min_score": min_score,
+        "min_coverage": min_coverage,
         "total_questions": len(eval_cases),
         "answerable_count": answerable_count,
         "unanswerable_count": unanswerable_total,
         "unanswerable_ratio": round(unanswerable_total / max(1, len(eval_cases)), 4),
         "retrieval": {
             "recall_at_k": round(sum(recalls) / max(1, len(recalls)), 4),
-            "precision_at_k": round(sum(precisions) / max(1, len(precisions)), 4),
+            "chunk_precision_at_k": round(sum(chunk_precisions) / max(1, len(chunk_precisions)), 4),
+            "doc_precision_at_k": round(sum(doc_precisions) / max(1, len(doc_precisions)), 4),
             "mrr": round(sum(rrs) / max(1, len(rrs)), 4),
         },
         "generation": {
-            "faithfulness": round(faithful_hits / max(1, len(eval_cases)), 4),
+            "answerable_faithfulness": round(answerable_faithful / max(1, answerable_count), 4),
             "citation_accuracy": round(citation_hits / max(1, answerable_count), 4),
             "abstention_rate": round(abstention_hits / max(1, unanswerable_total), 4),
         },

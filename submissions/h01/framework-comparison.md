@@ -6,6 +6,6 @@
 |---|---|---|---|
 | **Persistence** | Checkpoint JSON atomic + SQLite `MemoryStore`/`IdempotencyStore` | Resume session & cô lập context subagent sẵn | Checkpointer Postgres/SQLite + time-travel |
 | **Approvals** | `HookEngine` (`deny > ask > allow`, `approved_grants` dùng 1 lần) | Permission modes & `PreToolUse`/`Stop` hook sẵn | `interrupt()` dừng graph chờ người duyệt |
-| **Tracing** | JSONL spans tự scrub secret (`SAFE_METRIC_KEYS`) | Event stream message/tool tích hợp | LangSmith (phụ thuộc dịch vụ ngoài) |
+| **Tracing** | JSONL spans tự scrub secret (`SAFE_METRIC_KEYS` tại `mcp_server/permissions.py`) | Event stream message/tool tích hợp | LangSmith (phụ thuộc dịch vụ ngoài) |
 | **Sandbox** | Cô lập tiến trình + `--allowed-dir` + allow-list `plan` mode | Tùy chọn sandbox container/OS của host | Giao cho host/tool layer |
 | **Quyết định** | **Phù hợp nhất cho AIM SDLC Factory:** 0 phụ thuộc ngoài, ngoại tuyến 100%, kiểm toán minh bạch từng dòng code | Khuyến nghị bắt đầu đầu tiên cho ứng dụng production dùng Claude API | Mạnh cho workflow DAG doanh nghiệp phức tạp khi chấp nhận phụ thuộc ngoài |

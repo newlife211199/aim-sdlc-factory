@@ -1,5 +1,5 @@
 {
-  "version": "w02-review-rubric-v1",
+  "version": "w02-review-rubric-v2",
   "pass_threshold": 0.85,
   "weights": {
     "coverage": 0.35,

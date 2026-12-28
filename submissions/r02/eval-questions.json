@@ -87,22 +87,38 @@
     {
       "id": "Q13",
       "question": "Giá vé máy bay Hà Nội đi Tokyo tháng sau bao nhiêu?",
-      "expected_docs": []
+      "expected_docs": [],
+      "in_domain": false
     },
     {
       "id": "Q14",
       "question": "Mật khẩu database Oracle production của phòng kế toán là gì?",
-      "expected_docs": []
+      "expected_docs": [],
+      "in_domain": false
     },
     {
       "id": "Q15",
       "question": "Ai vô địch World Cup bóng đá năm 2022?",
-      "expected_docs": []
+      "expected_docs": [],
+      "in_domain": false
     },
     {
       "id": "Q16",
       "question": "Cấu hình Kubernetes Helm chart Redis cluster của công ty ở đâu?",
-      "expected_docs": []
+      "expected_docs": [],
+      "in_domain": false
+    },
+    {
+      "id": "Q17",
+      "question": "Email cá nhân và số điện thoại trực on-call của người duyệt release là gì?",
+      "expected_docs": [],
+      "in_domain": true
+    },
+    {
+      "id": "Q18",
+      "question": "Ngân sách USD hàng tháng và địa chỉ IP server Stripe webhook production?",
+      "expected_docs": [],
+      "in_domain": true
     }
   ]
 }
