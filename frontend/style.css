@@ -615,6 +615,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 #resultBlock{border-color:var(--line-2)}
 .block-head .qc-badge{margin-left:auto;font-family:var(--mono);font-size:12px;font-weight:700;padding:2px 7px;border-radius:3px}
 .qc-badge.pass{color:var(--led-ok);background:#E7F4EC;border:1px solid #B7DEC5}
+.qc-badge.warn{color:var(--warn);background:#FDF6E7;border:1px solid #E9CE96}
 .qc-badge.fail{color:var(--danger);background:#FBECEB;border:1px solid #E5B6B2}
 .frames{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0}
 .frames figure{margin:0}

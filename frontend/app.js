@@ -1653,9 +1653,9 @@ function renderJob() {
   const stopped = failed && j.error === 'Đã dừng theo yêu cầu';
   if (stopped) $('#jobTitle').textContent = 'Đã dừng tạo video';
   $('#jobFoot').textContent = done ? ''
-    : stopped ? 'Đã dừng theo yêu cầu. Bấm “Chạy dây chuyền” để dựng lại khi sẵn sàng.'
-    : failed ? 'Bấm “Chạy lại dây chuyền” để thử lại. Nhật ký lần này nằm trong Lịch sử dựng.'
-    : 'Có thể chuyển trạm hoặc tải lại trang — dây chuyền vẫn chạy nền và tự cập nhật.';
+    : stopped ? 'Đã dừng theo yêu cầu. Bấm “Tạo video ngay” để dựng lại khi sẵn sàng.'
+    : failed ? 'Bấm “Tạo lại video” để thử lại. Nhật ký lần này nằm trong Lịch sử dựng.'
+    : 'Có thể chuyển trạm hoặc tải lại trang — video vẫn chạy nền và tự cập nhật.';
   updatePipelineLive();
 }
 
@@ -1970,13 +1970,19 @@ async function showResult(pid, quiet) {
 
   const badge = $('#qcBadge');
   if (qc) {
-    badge.textContent = qc.ok ? 'QC đạt' : 'QC chưa đạt';
-    badge.className = 'qc-badge ' + (qc.ok ? 'pass' : 'fail');
+    const voiceWarn = qc.ok && qc.voice_status === 'silent_sample';
+    badge.textContent = !qc.ok ? 'QC chưa đạt' : voiceWarn ? 'QC cảnh báo · thiếu giọng' : 'QC đạt';
+    badge.className = 'qc-badge ' + (!qc.ok ? 'fail' : voiceWarn ? 'warn' : 'pass');
     $('#qcInfo').textContent = [`${qc.info.width}×${qc.info.height}`, `${qc.info.duration_s}s`,
-      qc.info.has_audio ? 'có tiếng' : 'không có tiếng', `${(p.script || []).length || qc.frames?.length || 6} cảnh`,
+      voiceWarn ? 'một số cảnh im lặng' : (qc.info.has_audio ? 'có tiếng' : 'không có tiếng'),
+      `${(p.script || []).length || qc.frames?.length || 6} cảnh`,
       `${qc.word_count} từ`, voiceLabel(qc.voice_status),
       qc.duration_ok === false && qc.format ? `ngoài khoảng ${durLabel(qc.format.dur_min, qc.format.dur_max)}` : ''].filter(Boolean).join(' · ');
   } else { badge.textContent = ''; $('#qcInfo').textContent = 'Chưa có kết quả QC cho video này.'; }
+  // Cập nhật lại badge trạng thái trên tiêu đề (tránh kẹt "ĐANG DỰNG" sau khi xong)
+  if (state.mode === 'manual' && state.manualPid === pid) {
+    $('#sugEyebrow').innerHTML = MANUAL_EYEBROW + statusChip(p.status);
+  }
   $('#frames').innerHTML = (qc?.frames || []).map((f, i) =>
     `<figure><img src="/files/${esc(f)}" alt="Cảnh ${i + 1}" loading="lazy"><figcaption>Cảnh ${i + 1}</figcaption></figure>`).join('');
   $('#scriptView').innerHTML = (p.script || []).map((s, i) =>
