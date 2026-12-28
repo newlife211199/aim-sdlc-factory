@@ -5,16 +5,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY requirements-optional.txt ./
-RUN pip install --no-cache-dir -r requirements-optional.txt
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
 
+COPY backend ./backend
+COPY frontend ./frontend
+COPY render ./render
 COPY app ./app
 COPY mcp_server ./mcp_server
+COPY data/seed_topics.json ./data/seed_topics.json
+COPY data/previews ./data/previews
 COPY run.sh ./run.sh
-RUN chmod +x ./run.sh && mkdir -p /app/data/projects
+RUN chmod +x ./run.sh && mkdir -p /app/data/projects /app/data/music /app/data/exports
 
-ENV VIDEO_FACTORY_HOST=0.0.0.0
-ENV VIDEO_FACTORY_PORT=8765
-EXPOSE 8765
+ENV HOST=0.0.0.0
+ENV PORT=8090
+EXPOSE 8090
 
-CMD ["python3", "app/server.py", "--host", "0.0.0.0", "--port", "8765"]
+CMD ["uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "8090"]

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Full Video Factory Studio (from `video-tool-factory`)
+
+- Đưa trực tiếp engine & UI Studio đầy đủ từ `video-tool-factory` vào nhánh `feature/mini-video-factory` (27/12/2026, ADR `docs/decisions/0003-adopt-video-tool-factory-engine.md`):
+  - Sao chép sạch `backend/app.py`, `frontend/` (`index.html`, `app.js`, `style.css`), `render/` (`stickman/`, `wbstream/`, `templates.py`, `anim.py`, `motion.py`, `music.py`, `sfx.py`, `voice.py`, `ai_provider.py`, `ideas_chat.py`, `suggest.py`, `cover.py`, `versions.py`, ...), `data/seed_topics.json`, 70 ảnh preview `.jpg` (`data/previews/`), và `tests/` gốc.
+  - Làm sạch đường dẫn riêng (`YOUR_FILES` → `VIDEO_TOOL_EXPORT_DIR`/`data/exports`, `PREFERRED_DIR` → `VIDEO_TOOL_CLAUDE_CONFIG_DIR`/`~/.claude`, placeholder `~/.claude-work`); loại bỏ toàn bộ DB cá nhân, `claude_profiles.json`, `museai_chrome/`, `vihoan/`, backups và `data/music/` (202 MB, gitignored).
+  - Cập nhật `requirements.txt`, `requirements-optional.txt`, `.gitignore`, `run.sh` (mặc định chạy full Studio cổng `8090`, giữ `./run.sh mini` cho bản stdlib `8765` và `./run.sh doctor`), `Dockerfile`, `docker-compose.yml` và `README.md`.
+
 ## Unreleased — Mini Video Factory (Open-Source Pivot)
 
 - Chuyển sản phẩm lõi sang **Mini Video Factory** (27/12/2026, nhánh `feature/mini-video-factory`, ADR `docs/decisions/0002-video-factory-pivot.md`, giữ nguyên snapshot AIM `submissions/`, `skills/request-triage/`, `data/seed/`, `evals/`):

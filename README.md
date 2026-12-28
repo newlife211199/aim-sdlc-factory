@@ -1,49 +1,35 @@
-# Mini Video Factory (`aim-sdlc-factory`)
+# Video Factory Studio (`aim-sdlc-factory`)
 
-**Mini Video Factory** là ứng dụng **open-source self-hosted** gọn nhẹ chạy trên macOS, Linux hoặc Docker: nhận **1 yêu cầu tạo video**, tách thành **`1..5` dự án con** (`data/projects/VID-xxx/`) và đưa qua **pipeline 7 bước** từ phân rã ý tưởng đến `video.mp4` (`1080×1920`, H.264 + AAC, 30fps), `qc.json` đo thật bằng `ffprobe`, và **cổng duyệt người thật**.
+**Video Factory Studio** là ứng dụng **open-source self-hosted** chạy trên macOS, Linux hoặc Docker — tái cấu trúc trực tiếp engine đầy đủ từ `video-tool-factory` (xem [ADR 0003](docs/decisions/0003-adopt-video-tool-factory-engine.md)), đi kèm bản gọn `app/` (stdlib) và `mcp_server/` bảo mật.
 
-- **Lõi thuần Python stdlib** (không kéo framework nặng); `cairosvg` và `edge-tts` là phụ thuộc tùy chọn.
-- **Code xác định giữ mọi cổng**: validate JSON schema kịch bản, sanitize SVG chống XXE/XSS/URL ngoài, đo QC thật bằng `ffprobe`, khóa `approved` nếu `qc.passed != true` hoặc thiếu `reviewer`/`note`.
-- **Hỗ trợ nhiều AI provider**: CLI cục bộ (`claude`, `agy`), REST API (`gemini`, `openai-compat` / Ollama / OpenRouter), hoặc `mock` để kiểm thử ngoại tuyến.
+- **2 bộ dựng video thật có chuyển động:** **Whiteboard vẽ tay nét liền** (`t1–t11`, bút đi theo nét + tô màu vùng) và **Người que / SVG nhiều lớp cử động** (`render/stickman/`, `anim.py`, `motion.py`, kèm 70 ảnh preview `.jpg` trong `data/previews/`).
+- **Audio & hậu kỳ:** giọng đọc `edge-tts` / CIT Voice Studio, nhạc nền (`data/music/`, tự thêm file MP3 của bạn — không đưa vào Git), SFX, phụ đề theo cụm ý, ảnh bìa, đa phiên bản.
+- **Studio UI đầy đủ (`frontend/`):** Đề xuất & Chat ý tưởng, Tạo video (gallery style có ảnh mẫu thật, format số cảnh/thời lượng, chọn giọng/nhạc/AI provider `claude` / `agy`), Video của tôi, Lịch đăng & Caption đa nền tảng, Templates, Cài đặt.
+- **Kèm theo lớp tối giản & MCP (`./run.sh mini`, `mcp_server/`):** bản stdlib tách `1..5` dự án con `VID-xxx` kèm `qc.json` `ffprobe` và cổng duyệt người thật.
 
 ---
 
-## Quick Start (3 bước)
-
-### 1. Clone repo và cấu hình `.env` (tùy chọn)
+## Quick Start (Full Studio)
 
 ```bash
-git clone https://github.com/newlife211199/aim-sdlc-factory.git
-cd aim-sdlc-factory
-cp .env.example .env
-# Mở .env để chọn provider (mặc định VIDEO_FACTORY_AI_PROVIDER=auto)
+./run.sh          # tự tạo .venv, cài requirements.txt, mở http://127.0.0.1:8090
+./run.sh 9000     # đổi cổng
+./run.sh doctor   # kiểm tra ffmpeg, ffprobe, font tiếng Việt, edge-tts, AI CLI
+./run.sh mini     # chạy bản tối giản stdlib cũ trên http://127.0.0.1:8765
 ```
 
-### 2. Tự kiểm tra môi trường (`doctor`)
+Yêu cầu trên máy: **Python 3.10+**, **ffmpeg / ffprobe**, và `claude` hoặc `agy` CLI (hoặc API key tùy chọn). Muốn có nhạc nền trong Studio, thả các file `.mp3` miễn phí bản quyền vào `data/music/`.
 
-```bash
-./run.sh doctor
-```
+*(Bên dưới là tài liệu Docker & lớp tối giản `app/` / snapshot AIM.)*
 
-Lệnh in JSON trạng thái `python`, `ffmpeg`, `ffprobe`, `edge_tts`, `font`, `cairosvg` và các `ai_providers` mà **không bao giờ in giá trị bí mật** (`API key`).
-
-### 3. Khởi chạy server
-
-**Cách A — Chạy trực tiếp trên máy:**
-
-```bash
-./run.sh          # mặc định http://127.0.0.1:8765 (đổi cổng: ./run.sh 9000)
-```
-
-**Cách B — Chạy bằng Docker Compose:**
+**Chạy bằng Docker Compose (Full Studio cổng `8090`):**
 
 ```bash
 docker compose up --build
-# mở http://127.0.0.1:8765 (dữ liệu lưu bền vững tại ./data)
+# mở http://127.0.0.1:8090 (dữ liệu lưu bền vững tại ./data)
 ```
 
-> Tuỳ chọn cho chế độ `render_mode: svg` hoặc cài `edge-tts` qua pip:
-> `pip install -r requirements-optional.txt`
+> Tuỳ chọn cài thêm `faster-whisper` (karaoke căn chữ tại máy): xem `requirements-optional.txt`.
 
 ---
 

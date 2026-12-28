@@ -2,7 +2,7 @@ services:
   video-factory:
     build: .
     ports:
-      - "8765:8765"
+      - "8090:8090"
     env_file:
       - path: .env
         required: false

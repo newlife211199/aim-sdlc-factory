@@ -1,3 +1,4 @@
-# Chỉ cần khi dùng chế độ render SVG hoặc muốn cài edge-tts qua pip
+# Tùy chọn: phụ đề karaoke căn thời gian từng chữ tại máy (nặng hơn)
+# faster-whisper
 cairosvg>=2.7
 edge-tts>=7.0
