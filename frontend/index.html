@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xưởng video — Factory Studio</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/style.css?v=48">
+<link rel="stylesheet" href="/style.css?v=49">
 </head>
 <body>
 <div class="shell">
@@ -109,6 +109,10 @@
       <section class="pipe-board" id="pipelineBoard" aria-label="Sơ đồ dây chuyền sản xuất video">
         <div class="pipe-bar">
           <span class="pipe-kicker">SƠ ĐỒ DÂY CHUYỀN</span>
+          <button class="wf-toggle" id="wfToggleBtn" type="button" aria-expanded="true" aria-controls="workflowDiagram" title="Hiện hoặc ẩn sơ đồ luồng tạo video">
+            <svg viewBox="0 0 18 14" width="14" height="11" aria-hidden="true"><rect x="1" y="1" width="5" height="4.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="12" y="1" width="5" height="4.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="6.5" y="8.5" width="5" height="4.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.25h6M9 5.5v3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+            <span>Sơ đồ flow</span>
+          </button>
           <span class="pipe-state" id="pipeStatusBadge"><i class="led idle" id="pipeStatusLed"></i><span id="pipeStatusText">Sẵn sàng</span></span>
         </div>
         <nav class="stages pipe-track" role="tablist" aria-label="5 trạm sản xuất">
@@ -160,6 +164,24 @@
         </nav>
         <!-- Giữ ID cũ cho tương thích ngược -->
         <span class="hidden" id="stgStyle"></span>
+      </section>
+
+      <!-- Sơ đồ workflow trực quan: Đầu vào → Xử lý dựng (theo engine) → Xuất bản -->
+      <section class="wf-panel" id="workflowDiagram" aria-label="Sơ đồ luồng tạo video">
+        <div class="wf-head">
+          <div class="wf-title-wrap">
+            <span class="wf-kicker">SƠ ĐỒ WORKFLOW</span>
+            <span class="wf-engine-pill" id="wfEnginePill">Vẽ tay tại máy</span>
+          </div>
+          <div class="wf-legend" aria-hidden="true">
+            <span><i class="wf-dot ready"></i>Sẵn sàng</span>
+            <span><i class="wf-dot running"></i>Đang chạy</span>
+            <span><i class="wf-dot done"></i>Xong</span>
+            <span><i class="wf-dot warn"></i>Cảnh báo</span>
+            <span><i class="wf-dot fail"></i>Lỗi</span>
+          </div>
+        </div>
+        <div class="wf-canvas" id="wfCanvas"></div>
       </section>
 
       <div class="studio" id="studio">
@@ -954,6 +976,6 @@
 </aside>
 
 <div class="toast hidden" id="toast" role="status"></div>
-<script src="/app.js?v=46"></script>
+<script src="/app.js?v=47"></script>
 </body>
 </html>

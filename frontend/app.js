@@ -900,7 +900,216 @@ function updateStages() {
     if ($('#consoleLed')) $('#consoleLed').className = 'led ' + (hasVideo ? 'done' : 'ready');
     $('#sideLive')?.classList.add('hidden');
   }
+  renderWorkflowDiagram();
 }
+
+const WF_KEY = 'xuong-video-wf-open';
+function setWfOpen(open) {
+  const panel = $('#workflowDiagram');
+  const btn = $('#wfToggleBtn');
+  if (panel) panel.classList.toggle('hidden', !open);
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  try { localStorage.setItem(WF_KEY, open ? '1' : '0'); } catch {}
+}
+(() => {
+  let open = true;
+  try { open = localStorage.getItem(WF_KEY) !== '0'; } catch {}
+  setWfOpen(open);
+})();
+$('#wfToggleBtn')?.addEventListener('click', () => {
+  const isOpen = $('#wfToggleBtn')?.getAttribute('aria-expanded') === 'true';
+  setWfOpen(!isOpen);
+});
+
+const wfNodeHtml = n => `<button type="button" class="wf-node is-${n.st}${n.current ? ' is-current' : ''}" data-wf-stage="${n.stage}"${n.scroll ? ` data-wf-scroll="${n.scroll}"` : ''} title="${esc(n.title || n.name)}">
+  <span class="wf-node-top"><i class="wf-dot ${n.st}"></i><span class="wf-code">${esc(n.code)}</span>${n.time ? `<span class="wf-time">${esc(n.time)}</span>` : ''}</span>
+  <span class="wf-node-name">${esc(n.name)}</span>
+  <span class="wf-node-sub">${esc(n.sub)}</span>
+</button>`;
+
+const wfArrowHtml = (cls = '') => `<span class="wf-arrow ${cls}" aria-hidden="true"><svg viewBox="0 0 22 14"><line x1="0" y1="7" x2="17" y2="7"/><path d="M13.5 3.5L18.5 7l-5 3.5"/></svg></span>`;
+
+function renderWorkflowDiagram() {
+  const canvas = $('#wfCanvas');
+  if (!canvas) return;
+  const eff = state.buildEff || {};
+  const kind = eff.renderer || 'local';
+  const muse = kind === 'museai';
+  const stick = kind === 'stickman';
+  const f0 = studioFmt();
+  const nScenes = state.mode === 'manual' ? f0.scenes : ($$('#sugOutline > li').length || f0.scenes);
+  const titleTxt = state.mode === 'manual'
+    ? ($('#mTitle')?.value.trim() || '')
+    : ($('#sugTitle')?.textContent?.trim() || '');
+  const contentOk = state.mode === 'manual' ? !!titleTxt : true;
+  const hasVideo = !$('#resultBlock')?.classList.contains('hidden');
+  const qcBadge = $('#qcBadge');
+  const qcWarn = hasVideo && !!qcBadge?.classList.contains('warn');
+  const qcFail = hasVideo && !!qcBadge?.classList.contains('fail');
+  const pubDone = /đã hẹn|đã đăng/i.test(state.pubSum || '');
+
+  const J = state.job && state.job.eid === state.epId ? state.job : null;
+  const j = J?.job;
+  const jRun = j?.status === 'running';
+  const jDone = j?.status === 'done';
+  const jFail = j?.status === 'failed';
+  const stepDefs = (J?.museai ?? muse) ? STEPS_MUSE : STEPS;
+  const stepTimes = Object.fromEntries((j?.steps || []).map(x => [x.step, x]));
+  const stepDur = k => {
+    const tm = stepTimes[k];
+    if (!tm) return '';
+    const end = tm.end ? tm.end * 1000 : (jRun && j.step === k ? serverNow(J) : 0);
+    return end ? fmtDur(end - tm.start * 1000) : '';
+  };
+  const stepOrder = stepDefs.map(d => d[0]);
+  const curStepIdx = jDone ? stepOrder.length : (j ? Math.max(0, stepOrder.indexOf(j.step)) : -1);
+  const stepState = k => {
+    if (!J || (!jRun && !jFail && !jDone)) return hasVideo ? 'done' : 'idle';
+    const i = stepOrder.indexOf(k);
+    if (i < 0) return 'idle';
+    if (jDone || i < curStepIdx) return 'done';
+    if (i === curStepIdx) return jFail ? 'fail' : 'running';
+    return 'idle';
+  };
+  const L = J?.live || {};
+
+  // Nhãn engine ở góc tiêu đề sơ đồ
+  const enginePill = $('#wfEnginePill');
+  if (enginePill) {
+    enginePill.textContent = muse ? 'MuseAI Chrome' : stick ? 'Hoạt hình người que' : 'Vẽ tay tại máy';
+  }
+
+  // Hàng 1: Chuẩn bị đầu vào (Trạm 01 → 02 → 03)
+  const prov = eff.ai_provider || state.providers?.default_provider || 'claude';
+  const aiName = prov === 'agy' ? 'AGY' : ('Claude ' + (eff.script_model || 'sonnet'));
+  const visualShort = muse ? 'MuseAI (Chrome)' : stick
+    ? buildLabel('stick_style', eff.stick_style || 'b1').split(' — ')[0].replace(/\s*\([^)]*\)\s*$/, '')
+    : (templateOf(state.tplId).name || 'Vẽ tay');
+  const voiceOff = !muse && eff.voice === 'silent';
+  const voiceShort = muse ? 'MuseAI tự đọc' : voiceOff ? 'Không giọng'
+    : eff.voice?.startsWith('cit:') ? 'CIT Voice' : (buildLabel('voice', eff.voice).split(' — ')[0] || 'Edge-TTS');
+  const musicOff = muse || !eff.music || eff.music === 'none';
+  const musicShort = muse ? 'Theo MuseAI' : musicOff ? 'Tắt nhạc'
+    : eff.music === 'auto' ? (state.music?.length ? 'Nhạc tự chọn' : 'Thiếu file nhạc')
+    : buildLabel('music', eff.music);
+
+  const inputNodes = [
+    {code: '01', name: 'Chủ đề & Kịch bản', stage: 'content', current: state.stage === 'content',
+      st: hasVideo || jDone ? 'done' : contentOk ? 'ready' : 'idle',
+      sub: titleTxt && titleTxt !== 'Đang chuẩn bị đề xuất…' ? `${nScenes}c · ${titleTxt}` : `${nScenes} cảnh · ${durLabel(f0.dur_min, f0.dur_max)}`,
+      title: 'Bấm để mở Trạm 01: Nội dung'},
+    {code: '02', name: 'Hình ảnh', stage: 'visual', current: state.stage === 'visual',
+      st: hasVideo || jDone ? 'done' : 'ready', sub: visualShort,
+      title: 'Bấm để mở Trạm 02: Hình ảnh'},
+    {code: '03', name: 'Giọng & Nhạc', stage: 'audio', current: state.stage === 'audio',
+      st: hasVideo || jDone ? 'done' : 'ready', sub: `${voiceShort} · ${musicShort}`,
+      title: 'Bấm để mở Trạm 03: Giọng & Nhạc'},
+  ];
+
+  // Hàng 2: Dây chuyền xử lý (theo engine) → Xuất bản (Trạm 05)
+  const scState = stepState('script');
+  const scSub = L.script?.length ? `${L.script.length} cảnh${L.words ? ' · ' + L.words + ' từ' : ''}` : `${aiName} · ${nScenes} cảnh`;
+  let engineNodes = [];
+  if (muse) {
+    const rState = stepState('render');
+    engineNodes = [
+      {code: '4.1', name: 'Kịch bản', stage: 'produce', scroll: 'job', st: scState, time: stepDur('script'),
+        sub: scSub, current: jRun && j.step === 'script'},
+      {code: '4.2', name: 'MuseAI dựng', stage: 'produce', scroll: 'job', st: rState, time: stepDur('render'),
+        sub: rState === 'running' ? 'Chrome đang chạy…' : 'Vẽ + giọng + dựng', current: jRun && j.step === 'render'},
+    ];
+  } else {
+    const dState = stepState('draw');
+    const vRaw = stepState('voice');
+    const vSilent = Array.isArray(L.voice_status) && L.voice_status.includes('silent_sample');
+    const vState = voiceOff ? 'skipped' : (vRaw === 'done' && (vSilent || qcWarn)) ? 'warn' : vRaw;
+    const rState = stepState('render');
+    const mState = musicOff ? 'skipped' : (rState === 'done' || hasVideo ? 'done' : 'idle');
+    engineNodes = [
+      {code: '4.1', name: 'Kịch bản', stage: 'produce', scroll: 'job', st: scState, time: stepDur('script'),
+        sub: scSub, current: jRun && j.step === 'script'},
+      {code: '4.2', name: 'Phác hình', stage: 'produce', scroll: 'job', st: dState, time: stepDur('draw'),
+        sub: L.draw?.length ? `${L.draw.length}/${L.n || nScenes} cảnh` : (stick ? 'Người que' : 'Vẽ tay AI'),
+        current: jRun && j.step === 'draw'},
+      {code: '4.3', name: 'Giọng TTS', stage: 'produce', scroll: 'job', st: vState, time: stepDur('voice'),
+        sub: voiceOff ? 'Bỏ qua (tắt)' : (qcWarn && !jRun) ? 'Thiếu giọng' : L.voice ? `${L.voice}/${L.n || nScenes} cảnh${vSilent ? ' (thiếu)' : ''}` : (eff.voice?.startsWith('cit:') ? 'CIT Voice' : 'Edge-TTS · retry×3'),
+        current: jRun && j.step === 'voice'},
+      {code: '4.4', name: 'Dựng MP4', stage: 'produce', scroll: 'job', st: rState, time: stepDur('render'),
+        sub: L.render ? `${L.render}/${L.n || nScenes} cảnh` : '1080×1920 · 30fps',
+        current: jRun && j.step === 'render'},
+      {code: '4.5', name: 'Trộn nhạc', stage: 'produce', scroll: 'job', st: mState,
+        sub: musicOff ? 'Tắt nhạc' : musicShort},
+    ];
+  }
+  const qcRaw = stepState('qc');
+  const qcSt = qcFail ? 'fail' : qcWarn ? 'warn' : (hasVideo ? 'done' : qcRaw);
+  const qcCode = muse ? '4.3' : '4.6';
+  engineNodes.push({
+    code: qcCode, name: 'QC kiểm tra', stage: 'produce', scroll: 'result',
+    st: qcSt, time: stepDur('qc'),
+    sub: qcFail ? 'QC chưa đạt' : qcWarn ? 'Cảnh báo · thiếu giọng' : hasVideo ? 'QC đạt' : 'ffprobe · frame',
+    current: (state.stage === 'produce' && !jRun) || (jRun && j.step === 'qc'),
+  });
+  const pubNode = {
+    code: '05', name: 'Bìa & Đăng', stage: 'publish', current: state.stage === 'publish',
+    st: pubDone ? 'done' : hasVideo ? 'ready' : 'idle',
+    sub: hasVideo ? (state.pubSum || 'Sẵn sàng đăng') : 'Chưa có video',
+    title: 'Bấm để mở Trạm 05: Bìa & Đăng',
+  };
+  const allRow2 = [...engineNodes, pubNode];
+
+  const connCls = jRun ? 'running' : (hasVideo || jDone) ? 'done' : '';
+  const connText = jRun ? `Đang chạy: ${stepLabel(j.step, muse)}` : (hasVideo || jDone) ? 'Đã chạy dây chuyền dựng' : 'Bấm “Tạo video ngay” → tự động chạy';
+  const showFastRevoice = !muse && qcWarn && !!state.currentProject && !jRun;
+
+  const html = `<div class="wf-row-wrap">
+    <div class="wf-band"><span class="wf-band-lbl">1 · Thiết lập đầu vào</span><span class="wf-band-line"></span></div>
+    <div class="wf-row wf-row-input">
+      ${inputNodes.map((n, i) => wfNodeHtml(n) + (i < inputNodes.length - 1 ? wfArrowHtml(hasVideo || jDone ? 'done' : '') : '')).join('')}
+    </div>
+    <div class="wf-connector">
+      <span class="wf-connector-bar"></span>
+      <span class="wf-connector-pill ${connCls}">${esc(connText)}</span>
+      <span class="wf-connector-bar"></span>
+    </div>
+    <div class="wf-band"><span class="wf-band-lbl">2 · Dựng tự động &amp; Xuất bản</span><span class="wf-band-line"></span></div>
+    <div class="wf-row wf-row-engine">
+      ${allRow2.map((n, i) => {
+        const next = allRow2[i + 1];
+        const aCls = !next ? '' : n.st === 'skipped' ? 'skipped' : next.st === 'running' ? 'running' : n.st === 'done' ? 'done' : '';
+        return wfNodeHtml(n) + (next ? wfArrowHtml(aCls) : '');
+      }).join('')}
+    </div>
+    ${showFastRevoice ? `<div class="wf-fast">
+      <span class="wf-fast-note">Nhánh sửa nhanh (không vẽ lại hình): <b>Giọng TTS → Dựng MP4 → QC</b></span>
+      <button type="button" class="wf-fast-btn" id="wfRevoiceBtn">Tạo lại giọng (~25s)</button>
+    </div>` : ''}
+  </div>`;
+
+  if (html !== state.wfHtml) {
+    canvas.innerHTML = html;
+    state.wfHtml = html;
+  }
+}
+
+$('#wfCanvas')?.addEventListener('click', ev => {
+  const revoice = ev.target.closest('#wfRevoiceBtn');
+  if (revoice && state.currentProject) {
+    rebuildVoice(state.currentProject, revoice);
+    return;
+  }
+  const node = ev.target.closest('[data-wf-stage]');
+  if (!node) return;
+  setStage(node.dataset.wfStage);
+  const sc = node.dataset.wfScroll;
+  if (sc === 'result' && !$('#resultBlock')?.classList.contains('hidden')) {
+    $('#resultBlock').scrollIntoView({behavior: 'smooth', block: 'start'});
+  } else if (sc === 'job' && !$('#jobBox')?.classList.contains('hidden')) {
+    $('#jobBox').scrollIntoView({behavior: 'smooth', block: 'start'});
+  } else {
+    $('#pipelineBoard')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+});
 
 function updatePipelineLive() {
   const J = state.job;
@@ -941,6 +1150,7 @@ function updatePipelineLive() {
       $('#sideLiveClock').textContent = elapsed;
     }
   }
+  renderWorkflowDiagram();
 }
 $('#jobStop').addEventListener('click', stopJob);
 $('#goPublish').addEventListener('click', () => { setStage('publish'); $('#pipelineBoard')?.scrollIntoView({behavior: 'smooth', block: 'start'}); });
