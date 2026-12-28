@@ -518,8 +518,11 @@ const timeOptions = sel => [...new Set([...TIMES, sel].filter(Boolean))].sort()
 
 function toast(msg) {
   const t = $('#toast');
-  t.textContent = msg; t.classList.remove('hidden');
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 3400);
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 3400);
 }
 
 // Bấm 2 lần mới thực hiện (thay hộp thoại xác nhận của trình duyệt)
@@ -905,21 +908,33 @@ function updateStages() {
 }
 
 const WF_KEY = 'xuong-video-wf-open';
-function setWfOpen(open) {
+function triggerWfEnter() {
+  const panel = $('#workflowDiagram');
+  if (!panel) return;
+  panel.classList.remove('wf-enter');
+  void panel.offsetWidth;
+  panel.classList.add('wf-enter');
+  clearTimeout(triggerWfEnter._t);
+  triggerWfEnter._t = setTimeout(() => panel.classList.remove('wf-enter'), 680);
+}
+function setWfOpen(open, animate = true) {
+  const wrap = $('#wfWrap');
   const panel = $('#workflowDiagram');
   const btn = $('#wfToggleBtn');
-  if (panel) panel.classList.toggle('hidden', !open);
+  if (wrap) wrap.classList.toggle('is-collapsed', !open);
+  else if (panel) panel.classList.toggle('hidden', !open);
   if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open && animate) triggerWfEnter();
   try { localStorage.setItem(WF_KEY, open ? '1' : '0'); } catch {}
 }
 (() => {
   let open = true;
   try { open = localStorage.getItem(WF_KEY) !== '0'; } catch {}
-  setWfOpen(open);
+  setWfOpen(open, true);
 })();
 $('#wfToggleBtn')?.addEventListener('click', () => {
   const isOpen = $('#wfToggleBtn')?.getAttribute('aria-expanded') === 'true';
-  setWfOpen(!isOpen);
+  setWfOpen(!isOpen, true);
 });
 
 const wfNodeHtml = n => `<button type="button" class="wf-node is-${n.st}${n.current ? ' is-current' : ''}" data-wf-stage="${n.stage}"${n.scroll ? ` data-wf-scroll="${n.scroll}"` : ''} title="${esc(n.title || n.name)}">

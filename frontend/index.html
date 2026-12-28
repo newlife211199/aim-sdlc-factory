@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xưởng video — Factory Studio</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/style.css?v=50">
+<link rel="stylesheet" href="/style.css?v=51">
 </head>
 <body>
 <div class="shell">
@@ -167,22 +167,26 @@
       </section>
 
       <!-- Sơ đồ workflow trực quan: Đầu vào → Xử lý dựng (theo engine) → Xuất bản -->
-      <section class="wf-panel" id="workflowDiagram" aria-label="Sơ đồ luồng tạo video">
-        <div class="wf-head">
-          <div class="wf-title-wrap">
-            <span class="wf-kicker">SƠ ĐỒ WORKFLOW</span>
-            <span class="wf-engine-pill" id="wfEnginePill">Vẽ tay tại máy</span>
-          </div>
-          <div class="wf-legend" aria-hidden="true">
-            <span><i class="wf-dot ready"></i>Sẵn sàng</span>
-            <span><i class="wf-dot running"></i>Đang chạy</span>
-            <span><i class="wf-dot done"></i>Xong</span>
-            <span><i class="wf-dot warn"></i>Cảnh báo</span>
-            <span><i class="wf-dot fail"></i>Lỗi</span>
-          </div>
+      <div class="wf-wrap" id="wfWrap">
+        <div class="wf-inner">
+          <section class="wf-panel" id="workflowDiagram" aria-label="Sơ đồ luồng tạo video">
+            <div class="wf-head">
+              <div class="wf-title-wrap">
+                <span class="wf-kicker">SƠ ĐỒ WORKFLOW</span>
+                <span class="wf-engine-pill" id="wfEnginePill">Vẽ tay tại máy</span>
+              </div>
+              <div class="wf-legend" aria-hidden="true">
+                <span><i class="wf-dot ready"></i>Sẵn sàng</span>
+                <span><i class="wf-dot running"></i>Đang chạy</span>
+                <span><i class="wf-dot done"></i>Xong</span>
+                <span><i class="wf-dot warn"></i>Cảnh báo</span>
+                <span><i class="wf-dot fail"></i>Lỗi</span>
+              </div>
+            </div>
+            <div class="wf-canvas" id="wfCanvas"></div>
+          </section>
         </div>
-        <div class="wf-canvas" id="wfCanvas"></div>
-      </section>
+      </div>
 
       <div class="studio" id="studio">
         <div class="studio-main">
@@ -975,7 +979,7 @@
   <p class="drawer-foot">Enter để gửi, Shift+Enter xuống dòng. Kiểm tra lại kiến thức trước khi dựng.</p>
 </aside>
 
-<div class="toast hidden" id="toast" role="status"></div>
-<script src="/app.js?v=48"></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js?v=49"></script>
 </body>
 </html>
