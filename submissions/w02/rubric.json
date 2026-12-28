@@ -1,0 +1,9 @@
+{
+  "version": "w02-review-rubric-v2",
+  "pass_threshold": 0.85,
+  "weights": {
+    "coverage": 0.35,
+    "security_checks": 0.35,
+    "conflict_reconciliation": 0.3
+  }
+}

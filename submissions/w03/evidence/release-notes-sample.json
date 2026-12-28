@@ -1,0 +1,54 @@
+{
+  "normal": {
+    "status": "ok",
+    "notes_markdown": "# Release Notes (offline-deterministic-release-notes-v1.0.0)\n\n- **REQ-001** (released): Thêm bộ lọc trạng thái cho danh sách công việc\n- **REQ-005** (released): Nâng cấp thư viện kiểm thử (token [REDACTED])",
+    "cited_card_ids": [
+      "REQ-001",
+      "REQ-005"
+    ],
+    "skipped_unreleased_ids": [
+      "REQ-002"
+    ],
+    "trace": {
+      "trace_id": "w04-0bb0226acc",
+      "timestamp": "2026-12-28T09:13:06.502168+00:00",
+      "model_version": "offline-deterministic-release-notes-v1.0.0",
+      "owner": "Nguyen Van Hoang",
+      "status": "ok",
+      "cited_card_ids": [
+        "REQ-001",
+        "REQ-005"
+      ],
+      "skipped_unreleased_ids": [
+        "REQ-002"
+      ],
+      "latency_ms": 0.785,
+      "tokens_used": 106,
+      "cost_usd": 0.00053,
+      "slo_latency_ok": true,
+      "slo_cost_ok": true,
+      "authorization_check": "[REDACTED]"
+    }
+  },
+  "kill_switch": {
+    "status": "halted_by_kill_switch",
+    "notes_markdown": "",
+    "cited_card_ids": [],
+    "skipped_unreleased_ids": [],
+    "trace": {
+      "trace_id": "w04-1acc54bbd7",
+      "timestamp": "2026-12-28T09:13:06.504237+00:00",
+      "model_version": "offline-deterministic-release-notes-v1.0.0",
+      "owner": "Nguyen Van Hoang",
+      "status": "halted_by_kill_switch",
+      "cited_card_ids": [],
+      "skipped_unreleased_ids": [],
+      "latency_ms": 0.591,
+      "tokens_used": 0,
+      "cost_usd": 0.0,
+      "slo_latency_ok": true,
+      "slo_cost_ok": true,
+      "authorization_check": "[REDACTED]"
+    }
+  }
+}
