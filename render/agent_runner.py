@@ -365,7 +365,7 @@ def run(mid):
     new_session = None
 
     if provider == "agy":
-        cmd = [exe, "-p", "--output-format", "stream-json",
+        cmd = [exe, "--output-format", "stream-json",
                "--mode", "accept-edits",
                "--json-schema", json.dumps(RESULT_SCHEMA)]
         raw_model = req.get("model") or ai_provider.db_defaults()[1] or ""
@@ -377,7 +377,8 @@ def run(mid):
             cmd += ["--resume", same_prov_sid]
         event(mid, "info", f"Bắt đầu (Antigravity CLI, model: {model or 'mặc định'})")
         env = dict(os.environ, VIDEO_TOOL_AGENT="1")
-        stdin_text = RULES.format(api=api) + "\n\n---\n\n" + build_prompt(req, port)
+        cmd.append("-p=" + RULES.format(api=api) + "\n\n---\n\n" + build_prompt(req, port))
+        stdin_text = ""
     else:
         cmd = [exe, "-p", "--output-format", "stream-json", "--verbose",
                "--permission-mode", "acceptEdits",

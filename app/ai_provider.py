@@ -226,9 +226,9 @@ class AgyCLIProvider(AIProvider):
         *,
         timeout: int = 90,
     ) -> dict[str, Any]:
+        full_prompt = wrap_xml_prompt(system, prompt, schema)
         cmd = [
             self.binary,
-            "-p",
             "--output-format",
             "json",
             "--json-schema",
@@ -238,8 +238,8 @@ class AgyCLIProvider(AIProvider):
         ]
         if self.model:
             cmd.extend(["--model", self.model])
-        full_prompt = wrap_xml_prompt(system, prompt, schema)
-        envelope = _run_cli_envelope(cmd, full_prompt, timeout, "Antigravity CLI")
+        cmd.append(f"-p={full_prompt}")
+        envelope = _run_cli_envelope(cmd, "", timeout, "Antigravity CLI")
         if isinstance(envelope.get("structured_output"), dict):
             return envelope["structured_output"]
         for key in ("response", "result", "output", "text"):

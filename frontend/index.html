@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xưởng video — Factory Studio</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/style.css?v=45">
+<link rel="stylesheet" href="/style.css?v=46">
 </head>
 <body>
 <div class="shell">
@@ -39,29 +39,32 @@
     <nav class="nav" aria-label="Điều hướng">
       <button class="nav-item active" data-tab="create">Tạo video</button>
       <button class="nav-item" data-tab="mine">Video của tôi <span class="pend hidden" id="navMinePend"></span><span class="count" id="navMineCount"></span></button>
-      <button class="nav-item" data-tab="schedule">Lịch đăng</button>
-      <span class="nav-sep" aria-hidden="true">Quản lý xưởng</span>
-      <button class="nav-item" data-tab="series">Series <span class="count" id="navSeriesCount"></span></button>
-      <button class="nav-item" data-tab="templates">Template <span class="count" id="navTplCount"></span></button>
+      <button class="nav-item" data-tab="templates">Phong cách <span class="count" id="navTplCount"></span></button>
       <button class="nav-item" data-tab="settings">Cài đặt</button>
+      <details class="nav-more">
+        <summary>Series &amp; Lịch đăng</summary>
+        <div class="nav-more-body">
+          <button class="nav-item" data-tab="series">Series <span class="count" id="navSeriesCount"></span></button>
+          <button class="nav-item" data-tab="schedule">Lịch đăng</button>
+        </div>
+      </details>
     </nav>
 
-    <section class="series" aria-label="Tiến độ series đang làm">
-      <div class="series-head">
+    <details class="series series-fold" aria-label="Tiến độ series đang làm">
+      <summary class="series-head">
         <span id="gridLabel">Các tập</span>
         <span class="series-count"><b id="seriesDone">–</b>/<span id="seriesTotal">–</span></span>
-      </div>
+      </summary>
       <div class="grid30" id="grid30"></div>
       <div class="legend">
         <span><i class="lg done"></i>Xong</span>
         <span><i class="lg scheduled"></i>Đã hẹn</span>
         <span><i class="lg todo"></i>Chờ</span>
       </div>
-    </section>
+    </details>
 
     <div class="side-foot">
       <span class="health" id="health"><i></i><span id="healthText">Đang nối…</span></span>
-      <span class="fmt">1080×1920 · 30FPS · H.264</span>
     </div>
   </aside>
 
@@ -73,7 +76,7 @@
       <div class="create-bar">
         <div class="seg" role="tablist" aria-label="Cách chọn chủ đề">
           <button class="seg-btn active" data-mode="suggest" role="tab" aria-selected="true">Theo đề xuất</button>
-          <button class="seg-btn" data-mode="manual" role="tab" aria-selected="false">Nhập thủ công</button>
+          <button class="seg-btn" data-mode="manual" role="tab" aria-selected="false">Nhập chủ đề</button>
         </div>
         <div class="page-actions only-suggest">
           <button id="altSuggestBtn" class="btn sm"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3.5v3h-3M3 12.5v-3h3M12.6 6.5A5 5 0 0 0 3.6 5M3.4 9.5a5 5 0 0 0 9 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Đổi đề xuất</button>
@@ -167,25 +170,30 @@
             <section class="block only-manual" id="manualBlock">
               <div class="block-head"><span class="st-tag">01</span><h2>Nhập chủ đề video mới</h2>
                 <button class="btn sm soft head-btn" data-ai-open><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3H4A1.5 1.5 0 0 1 2.5 13V6A1.5 1.5 0 0 1 4 4.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Hỏi AI lên ý tưởng</button></div>
-              <p class="muted">Chỉ cần nhập <b>Tiêu đề</b> rồi bấm <b>Tạo video ngay</b> ở cột phải — câu mở đầu và 3 ý chính là tuỳ chọn.</p>
+              <p class="muted">Chỉ cần gõ chủ đề bên dưới rồi bấm <b>Tạo video ngay</b>.</p>
               <div class="field">
-                <label for="mTitle">Tiêu đề video <span class="req">bắt buộc</span></label>
+                <label for="mTitle">Bạn muốn làm video về gì?</label>
                 <input id="mTitle" type="text" maxlength="120" placeholder="Ví dụ: Vì sao nước biển có màu xanh?" autocomplete="off">
                 <p class="field-err" id="mTitleErr"></p>
               </div>
-              <div class="field">
-                <label for="mHook">Câu mở đầu <span class="opt">tuỳ chọn</span></label>
-                <input id="mHook" type="text" maxlength="200" placeholder="Câu nói trong 3 giây đầu. Bỏ trống thì dùng tiêu đề." autocomplete="off">
-              </div>
-              <div class="field">
-                <label for="mIdeas">3 ý chính <span class="opt">mỗi dòng 1 ý · tuỳ chọn</span></label>
-                <textarea id="mIdeas" rows="3" placeholder="Ánh sáng đỏ bị nước hấp thụ trước&#10;Ánh sáng xanh đi sâu hơn và tán xạ ngược lên&#10;Biển phản chiếu bầu trời chỉ là một phần nhỏ"></textarea>
-                <p class="field-hint">Ý chính thành cảnh 2, 3, 4.</p>
-              </div>
-              <div class="field">
-                <label for="mSeries">Thêm vào series</label>
-                <select id="mSeries" class="full"></select>
-              </div>
+              <details class="sub-fold">
+                <summary>Tuỳ chọn thêm <span class="muted">(câu mở đầu, 3 ý chính, series)</span></summary>
+                <div class="sub-fold-body">
+                  <div class="field">
+                    <label for="mHook">Câu mở đầu <span class="opt">tuỳ chọn</span></label>
+                    <input id="mHook" type="text" maxlength="200" placeholder="Câu nói trong 3 giây đầu. Bỏ trống thì dùng tiêu đề." autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="mIdeas">3 ý chính <span class="opt">mỗi dòng 1 ý · tuỳ chọn</span></label>
+                    <textarea id="mIdeas" rows="3" placeholder="Ánh sáng đỏ bị nước hấp thụ trước&#10;Ánh sáng xanh đi sâu hơn và tán xạ ngược lên&#10;Biển phản chiếu bầu trời chỉ là một phần nhỏ"></textarea>
+                    <p class="field-hint">Ý chính thành cảnh 2, 3, 4.</p>
+                  </div>
+                  <div class="field">
+                    <label for="mSeries">Thêm vào series</label>
+                    <select id="mSeries" class="full"></select>
+                  </div>
+                </div>
+              </details>
             </section>
 
             <details class="block fold only-manual" id="scriptImportBlock">
@@ -217,36 +225,41 @@
               <div id="sugHooks" class="hooks"></div>
             </section>
 
-            <section class="block len-block">
-              <div class="len-row">
-                <h2>Độ dài</h2>
-                <div class="field"><label for="fmtScenes">Số cảnh</label><select id="fmtScenes"></select></div>
-                <div class="field"><label for="fmtDur">Thời lượng</label><select id="fmtDur"></select></div>
-              </div>
-              <p class="field-hint fmt-hint" id="fmtHint"></p>
-            </section>
+            <details class="block fold" id="outlineFold">
+              <summary class="block-head"><h2>Độ dài &amp; dàn ý chi tiết</h2><span class="fold-hint">tuỳ chọn · bấm để xem/sửa</span></summary>
+              <div class="fold-body">
+                <div class="len-block" style="margin-bottom:16px">
+                  <div class="len-row">
+                    <h2>Độ dài</h2>
+                    <div class="field"><label for="fmtScenes">Số cảnh</label><select id="fmtScenes"></select></div>
+                    <div class="field"><label for="fmtDur">Thời lượng</label><select id="fmtDur"></select></div>
+                  </div>
+                  <p class="field-hint fmt-hint" id="fmtHint"></p>
+                </div>
 
-            <section class="block only-suggest" id="outlineBlock">
-              <div class="block-head"><h2 id="outlineTitle">Dàn ý</h2>
-                <span class="head-tools">
-                  <button class="btn sm" id="listenAll" type="button" title="Đọc lần lượt các cảnh bằng giọng và tốc độ đang chọn ở Trạm 03">Nghe cả dàn ý</button>
-                  <button class="btn sm soft" id="ocJump" type="button" title="Mở Hỏi AI với tập đang mở để chỉnh dàn ý"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3H4A1.5 1.5 0 0 1 2.5 13V6A1.5 1.5 0 0 1 4 4.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Sửa cùng AI</button>
-                </span></div>
-              <p class="voice-info" id="outlineVoiceInfo"></p>
-              <div class="outline-voice hidden" id="outlineVoiceBar">
-                <label for="outlineVoice">Giọng đọc</label>
-                <select id="outlineVoice" class="inline-select" aria-label="Giọng đọc của video này"></select>
-                <label for="outlineRate">Tốc độ</label>
-                <select id="outlineRate" class="inline-select" aria-label="Tốc độ đọc"></select>
-                <button class="btn sm soft" id="outlineVoiceAI" type="button">AI đề xuất giọng</button>
-                <span class="muted" id="outlineVoiceNote"></span>
-                <div class="voice-suggest hidden" id="outlineVoiceSuggest" role="status"></div>
+                <div class="only-suggest" id="outlineBlock">
+                  <div class="block-head"><h2 id="outlineTitle">Dàn ý</h2>
+                    <span class="head-tools">
+                      <button class="btn sm" id="listenAll" type="button" title="Đọc lần lượt các cảnh bằng giọng và tốc độ đang chọn ở Trạm 03">Nghe cả dàn ý</button>
+                      <button class="btn sm soft" id="ocJump" type="button" title="Mở Hỏi AI với tập đang mở để chỉnh dàn ý"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3H4A1.5 1.5 0 0 1 2.5 13V6A1.5 1.5 0 0 1 4 4.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Sửa cùng AI</button>
+                    </span></div>
+                  <p class="voice-info" id="outlineVoiceInfo"></p>
+                  <div class="outline-voice hidden" id="outlineVoiceBar">
+                    <label for="outlineVoice">Giọng đọc</label>
+                    <select id="outlineVoice" class="inline-select" aria-label="Giọng đọc của video này"></select>
+                    <label for="outlineRate">Tốc độ</label>
+                    <select id="outlineRate" class="inline-select" aria-label="Tốc độ đọc"></select>
+                    <button class="btn sm soft" id="outlineVoiceAI" type="button">AI đề xuất giọng</button>
+                    <span class="muted" id="outlineVoiceNote"></span>
+                    <div class="voice-suggest hidden" id="outlineVoiceSuggest" role="status"></div>
+                  </div>
+                  <p class="muted outline-note hidden" id="outlineNote"></p>
+                  <p class="muted outline-note hidden" id="outlineAiHint"></p>
+                  <p class="muted outline-note hidden" id="aiOutlineStatus"></p>
+                  <ol id="sugOutline" class="scenes"></ol>
+                </div>
               </div>
-              <p class="muted outline-note hidden" id="outlineNote"></p>
-              <p class="muted outline-note hidden" id="outlineAiHint"></p>
-              <p class="muted outline-note hidden" id="aiOutlineStatus"></p>
-              <ol id="sugOutline" class="scenes"></ol>
-            </section>
+            </details>
 
             <div class="station-nav">
               <span></span>
@@ -488,10 +501,10 @@
                 <img id="phoneImg" alt="Xem trước phong cách">
                 <video id="resultVideo" class="hidden" controls playsinline></video>
               </div>
-              <p class="preview-cap" id="previewCap">Xem trước phong cách</p>
+              <p class="preview-cap" id="previewCap">Xem trước 9:16</p>
             </div>
 
-            <dl class="console-specs">
+            <dl class="console-specs hidden" aria-hidden="true">
               <div><dt>Định dạng</dt><dd id="conFmt">–</dd></div>
               <div><dt>Phong cách</dt><dd id="conKind">–</dd></div>
               <div><dt>AI Provider</dt><dd id="conAi">–</dd></div>
@@ -701,8 +714,8 @@
       <div id="tplList">
         <header class="page-head">
           <div class="page-head-text">
-            <p class="eyebrow">QUẢN LÝ XƯỞNG</p>
-            <h1 class="display">Template</h1>
+            <p class="eyebrow">THƯ VIỆN PHONG CÁCH</p>
+            <h1 class="display">Phong cách</h1>
             <p class="muted"><b>Hoạt hình</b> (người que, tranh màu, đồ hoạ động, ảnh thật) và <b>Vẽ tay bảng trắng</b> (nhân bản mẫu có sẵn để tuỳ chỉnh màu và nét).</p>
           </div>
           <div class="page-actions"><button class="btn primary" id="newTplBtn">Tạo template vẽ tay</button></div>

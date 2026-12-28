@@ -263,7 +263,7 @@ def _run_claude_once(exe, prof, system, prompt, schema, timeout, images, researc
 
 
 def _run_agy_once(exe, system, prompt, schema, timeout, images=None, research=False, model=None):
-    cmd = [exe, "-p",
+    cmd = [exe,
            "--output-format", "json",
            "--json-schema", json.dumps(schema),
            "--disable-slash-commands",
@@ -294,9 +294,10 @@ def _run_agy_once(exe, system, prompt, schema, timeout, images=None, research=Fa
                      + "\n".join(img_lines))
     parts.append("Chỉ trả về JSON hợp lệ theo schema đã yêu cầu. Không sửa hay tạo file nào trên đĩa.")
     full_prompt = "\n\n".join(parts)
+    cmd.append(f"-p={full_prompt}")
 
     try:
-        r = jobctl.run(cmd, input=full_prompt, capture_output=True, text=True,
+        r = jobctl.run(cmd, input="", capture_output=True, text=True,
                        timeout=timeout, cwd=tempfile.gettempdir())
     except subprocess.TimeoutExpired:
         raise ProviderError(504, f"Antigravity CLI trả lời quá {timeout} giây — thử lại hoặc hỏi ngắn hơn.")

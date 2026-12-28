@@ -85,8 +85,10 @@ class TestAiProvider(unittest.TestCase):
         self.assertIn("--add-dir", cmd)
         self.assertIn(os.path.abspath(td), cmd)
         self.assertIn("--mode", cmd)
-        self.assertIn("SYS RULES", captured["input"])
-        self.assertIn(img, captured["input"])
+        prompt_args = [a for a in cmd if isinstance(a, str) and a.startswith("-p=")]
+        self.assertEqual(len(prompt_args), 1)
+        self.assertIn("SYS RULES", prompt_args[0])
+        self.assertIn(img, prompt_args[0])
 
 
 if __name__ == "__main__":

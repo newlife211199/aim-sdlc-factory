@@ -185,8 +185,23 @@ code{font-family:var(--mono);font-size:12px;background:var(--sunken);padding:1px
 .btn.loading::before{content:"";position:absolute;left:9px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;
   border:2px solid var(--accent-soft);border-top-color:var(--accent);animation:spin .9s linear infinite}
 
+.nav-more{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.nav-more summary{cursor:pointer;list-style:none;font-size:12.5px;font-weight:500;color:var(--ink-3);padding:6px 10px;border-radius:var(--r-sm)}
+.nav-more summary:hover{background:var(--bg);color:var(--ink)}
+.nav-more summary::-webkit-details-marker{display:none}
+.nav-more summary::after{content:" ▸";font-size:11px}
+.nav-more[open] summary::after{content:" ▾"}
+.nav-more-body{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.series-fold summary{cursor:pointer;list-style:none;margin-bottom:0}
+.series-fold summary::-webkit-details-marker{display:none}
+.series-fold[open] summary{margin-bottom:8px}
+.sub-fold{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.sub-fold summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
+.sub-fold summary:hover{color:var(--ink)}
+.sub-fold-body{margin-top:4px}
+
 select{height:36px;padding:0 10px;border:1px solid var(--btn-line);border-radius:var(--r-sm);
-  background:var(--surface);font-size:13.5px;cursor:pointer;max-width:100%}
+  background:var(--surface);font-size:13.5px;cursor:pointer;max-width:100%;white-space:nowrap;text-overflow:ellipsis}
 select:hover{border-color:var(--ink)}
 select.full{width:100%}
 .select-wrap select{width:220px}
@@ -234,49 +249,30 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .why .fineprint{margin-top:6px}
 .why .fineprint:empty{display:none}
 
-/* ---------- SIGNATURE: SƠ ĐỒ DÂY CHUYỀN 5 TRẠM ---------- */
-.pipe-board{margin-bottom:22px;padding:14px 16px 16px;border:1px solid var(--line-2);border-radius:var(--r);
-  background-color:#F4F5F2;
-  background-image:radial-gradient(var(--grid-dot) 1px,transparent 1px);
-  background-size:16px 16px}
-.pipe-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
-.pipe-kicker{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.09em;color:var(--ink-2)}
-.pipe-state{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid var(--line-2);
-  border-radius:3px;background:var(--surface);font-family:var(--mono);font-size:11.5px;color:var(--ink-2);
-  font-variant-numeric:tabular-nums}
-.pipe-track{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr);
-  align-items:center;gap:0}
-.station{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left;
-  padding:10px 12px 11px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface);
-  cursor:pointer;transition:border-color .12s,box-shadow .12s,background-color .12s;
-  border-top:3px solid var(--line-2)}
-.station:hover{border-color:var(--ink-2);border-top-color:var(--ink-2)}
-.station.st-done{border-top-color:var(--led-ok)}
-.station.st-running{border-top-color:var(--led-run);background:#FFFCF7}
-.station.st-error{border-top-color:var(--led-err);background:#FEF8F7}
-.station.active{border-color:var(--accent);border-top-color:var(--accent);
-  box-shadow:0 0 0 2px var(--accent-soft);background:#fff}
-.st-top{display:flex;align-items:center;gap:6px;width:100%}
-.st-code{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-3);letter-spacing:.04em}
+/* ---------- Thanh bước tối giản (1 dòng gọn mắt) ---------- */
+.pipe-board{margin-bottom:18px;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pipe-bar{display:flex;align-items:center;gap:8px;margin:0;order:2;flex:none}
+.pipe-kicker{display:none}
+.pipe-state{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid var(--line);
+  border-radius:99px;background:var(--surface);font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.pipe-track{order:1;display:flex;align-items:center;gap:4px;overflow-x:auto;flex:1;min-width:0}
+.station{position:relative;display:inline-flex;align-items:center;gap:6px;min-width:0;text-align:left;
+  padding:10px 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;
+  cursor:pointer;transition:color .12s,border-color .12s;flex:none}
+.station:hover{color:var(--ink)}
+.station.st-done .st-code{color:var(--led-ok)}
+.station.st-running{color:var(--led-run)}
+.station.st-error{color:var(--led-err)}
+.station.active{border-bottom-color:var(--accent);color:var(--accent)}
+.st-top{display:inline-flex;align-items:center;gap:5px;width:auto}
+.st-code{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-3);letter-spacing:.03em}
 .station.active .st-code{color:var(--accent)}
-.st-time{margin-left:auto;font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--led-run);font-variant-numeric:tabular-nums}
+.st-time{font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--led-run);font-variant-numeric:tabular-nums}
 .st-time:empty{display:none}
-.st-name{font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-sub{font-family:var(--mono);font-size:11px;color:var(--ink-3);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.station.active .st-sub{color:var(--ink-2)}
-
-/* Dây nối tín hiệu giữa các trạm */
-.pipe-wire{display:flex;align-items:center;justify-content:center;width:28px;height:16px}
-.pipe-wire svg{width:28px;height:16px;overflow:visible}
-.pipe-wire .pw-bg{stroke:var(--line-2);stroke-width:1.5;fill:none}
-.pipe-wire .pw-flow{stroke:transparent;stroke-width:2;fill:none}
-.pipe-wire .pw-arrow{fill:none;stroke:var(--line-2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.pipe-wire.passed .pw-bg,.pipe-wire.passed .pw-arrow{stroke:var(--led-ok)}
-.pipe-wire.active .pw-bg{stroke:#E9C992}
-.pipe-wire.active .pw-flow{stroke:var(--led-run);stroke-dasharray:4 4;animation:wireFlow .8s linear infinite}
-.pipe-wire.active .pw-arrow{stroke:var(--led-run)}
-@keyframes wireFlow{from{stroke-dashoffset:8}to{stroke-dashoffset:0}}
-@media (prefers-reduced-motion:reduce){.pipe-wire.active .pw-flow{animation:none}}
+.st-name{font-size:13.5px;font-weight:600;color:var(--ink-2);line-height:1.25;white-space:nowrap}
+.station.active .st-name{color:var(--accent-ink)}
+.st-sub{display:none}
+.pipe-wire{display:none}
 
 /* ---------- Khu Studio 2 cột ---------- */
 .studio{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
