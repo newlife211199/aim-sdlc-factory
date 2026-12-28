@@ -1969,16 +1969,22 @@ async function showResult(pid, quiet) {
   $('#previewCap').textContent = `Video ${epLabel(p.series_id, p.day)}` + (qc ? ` · ${qc.info.duration_s}s` : '');
 
   const badge = $('#qcBadge');
+  const revoiceBtn = $('#qcRevoiceBtn');
   if (qc) {
     const voiceWarn = qc.ok && qc.voice_status === 'silent_sample';
     badge.textContent = !qc.ok ? 'QC chưa đạt' : voiceWarn ? 'QC cảnh báo · thiếu giọng' : 'QC đạt';
     badge.className = 'qc-badge ' + (!qc.ok ? 'fail' : voiceWarn ? 'warn' : 'pass');
+    revoiceBtn?.classList.toggle('hidden', qc.voice_status !== 'silent_sample');
     $('#qcInfo').textContent = [`${qc.info.width}×${qc.info.height}`, `${qc.info.duration_s}s`,
       voiceWarn ? 'một số cảnh im lặng' : (qc.info.has_audio ? 'có tiếng' : 'không có tiếng'),
       `${(p.script || []).length || qc.frames?.length || 6} cảnh`,
       `${qc.word_count} từ`, voiceLabel(qc.voice_status),
       qc.duration_ok === false && qc.format ? `ngoài khoảng ${durLabel(qc.format.dur_min, qc.format.dur_max)}` : ''].filter(Boolean).join(' · ');
-  } else { badge.textContent = ''; $('#qcInfo').textContent = 'Chưa có kết quả QC cho video này.'; }
+  } else {
+    badge.textContent = '';
+    revoiceBtn?.classList.add('hidden');
+    $('#qcInfo').textContent = 'Chưa có kết quả QC cho video này.';
+  }
   // Cập nhật lại badge trạng thái trên tiêu đề (tránh kẹt "ĐANG DỰNG" sau khi xong)
   if (state.mode === 'manual' && state.manualPid === pid) {
     $('#sugEyebrow').innerHTML = MANUAL_EYEBROW + statusChip(p.status);
@@ -2262,6 +2268,32 @@ $('#approveBtn').addEventListener('click', async () => {
 });
 
 
+async function rebuildVoice(pid, btn) {
+  const prevLabel = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang tạo giọng…'; }
+  try {
+    const r = await post(`/api/projects/${pid}/voice-rebuild`, {});
+    state.videoBust = Date.now();
+    await refreshProjects();
+    if (r.voice_status === 'silent_sample') {
+      toast(`Còn cảnh ${r.silent_scenes.join(', ')} thiếu giọng — kiểm tra mạng rồi thử lại.`);
+    } else {
+      toast(`Đã tạo lại giọng đủ ${r.total_scenes}/${r.total_scenes} cảnh (${r.duration_s}s).`);
+    }
+    if (state.currentProject === pid) await showResult(pid, true);
+    renderMine();
+  } catch (e) {
+    toast('Lỗi: ' + e.message);
+  } finally {
+    if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = prevLabel; }
+  }
+}
+
+$('#qcRevoiceBtn')?.addEventListener('click', ev => {
+  if (!state.currentProject) return;
+  rebuildVoice(state.currentProject, ev.currentTarget);
+});
+
 /* ---------- Video của tôi ---------- */
 function renderMine() {
   const counts = {};
@@ -2279,33 +2311,68 @@ function renderMine() {
     $('#emptyGo').addEventListener('click', () => showTab('create'));
     return;
   }
+  const bust = state.videoBust ? `?t=${state.videoBust}` : '';
   $('#myList').innerHTML = list.map(p => {
     const t = templateOf(p.template_id || 't1');
     const s = seriesById(p.series_id);
+    const missingVoice = p.voice_status === 'silent_sample';
+    const schedTime = s?.schedule_time || '19:30';
     const media = p.video_path
-      ? `<video src="/files/${esc(p.video_path)}#t=1" preload="metadata" controls playsinline></video>`
+      ? (p.poster_path
+          ? `<video src="/files/${esc(p.video_path)}${bust}" poster="/files/${esc(p.poster_path)}" preload="none" controls playsinline></video>`
+          : `<video src="/files/${esc(p.video_path)}${bust}#t=1" preload="metadata" controls playsinline></video>`)
       : `${tplImg(t).replace('<img ', '<img class="ghost" ')}<span class="nofile">Chưa có file video trên máy này</span>`;
+    const metaDetails = [
+      p.duration_s ? `${p.duration_s}s` : '',
+      t.name || '',
+      (!missingVoice && p.voice_status) ? voiceLabel(p.voice_status) : '',
+    ].filter(Boolean);
+    const primarySched = p.status === 'done'
+      ? (missingVoice
+          ? `<button class="btn sm primary" data-revoice="${esc(p.id)}">Tạo lại giọng</button>`
+            + `<button class="btn sm" data-sched="${esc(p.id)}" data-time="${esc(schedTime)}" title="Video đang thiếu giọng đọc — nên tạo lại giọng trước khi hẹn đăng">Hẹn đăng ${esc(schedTime)}</button>`
+          : `<button class="btn sm primary" data-sched="${esc(p.id)}" data-time="${esc(schedTime)}">Hẹn đăng ${esc(schedTime)}</button>`)
+      : (missingVoice && p.video_path ? `<button class="btn sm primary" data-revoice="${esc(p.id)}">Tạo lại giọng</button>` : '');
     return `<article class="vcard">
       <div class="vmedia">${media}</div>
-      <div>
+      <div class="vcard-body">
         <span class="vday">${esc(s ? s.name : 'Không rõ series')} · ${esc(epLabel(p.series_id, p.day))}</span>
         <h3>${esc(p.title)}</h3>
-        <p class="vmeta"><span class="st ${p.status}"><i></i>${statusLabel(p.status)}${p.scheduled_at ? ' ' + esc(p.scheduled_at) : ''}</span>
-          ${p.duration_s ? `<span>${p.duration_s}s</span>` : ''}
-          ${p.voice_status ? `<span>${esc(voiceLabel(p.voice_status))}</span>` : ''}
-          <span>${esc(t.name || '')}</span></p>
+        <div class="vmeta">
+          <div class="vmeta-row">
+            <span class="st ${p.status}"><i></i>${statusLabel(p.status)}${p.scheduled_at ? ' ' + esc(p.scheduled_at) : ''}</span>
+            ${missingVoice ? '<span class="pill-warn">Thiếu giọng</span>' : ''}
+          </div>
+          <div class="vmeta-row">${metaDetails.map(x => `<span>${esc(x)}</span>`).join('<span>·</span>')}</div>
+        </div>
       </div>
       <div class="vactions">
-        ${p.status === 'done' ? `<button class="btn sm primary" data-sched="${p.id}" data-time="${esc(s?.schedule_time || '19:30')}">Hẹn đăng ${esc(s?.schedule_time || '19:30')}</button>` : ''}
-        <button class="btn sm" data-open="${p.episode_id}" data-sid="${p.series_id}">Mở</button>
+        ${primarySched}
+        <button class="btn sm" data-open="${esc(p.episode_id)}" data-sid="${esc(p.series_id)}">Mở</button>
+        ${p.video_path ? `<a class="btn sm" href="/files/${esc(p.video_path)}${bust}" download="${esc(p.id)}.mp4">Tải MP4</a>` : ''}
+        <button class="btn sm ghost-danger" data-del="${esc(p.id)}" data-title="${esc(p.title)}">Xoá</button>
       </div>
     </article>`;
   }).join('');
   $$('[data-open]').forEach(b => b.addEventListener('click', () => openEpisode(b.dataset.open, b.dataset.sid)));
+  $$('[data-revoice]').forEach(b => b.addEventListener('click', () => rebuildVoice(b.dataset.revoice, b)));
   $$('[data-sched]').forEach(b => b.addEventListener('click', async () => {
     b.disabled = true;
     try { const r = await schedule(b.dataset.sched, b.dataset.time); toast('Đã hẹn đăng ' + r.scheduled_at); renderMine(); }
     catch (e) { toast('Lỗi: ' + e.message); b.disabled = false; }
+  }));
+  $$('[data-del]').forEach(b => b.addEventListener('click', async () => {
+    const pid = b.dataset.del, title = b.dataset.title || pid;
+    if (!confirm(`Xoá video "${title}" và toàn bộ file liên quan?`)) return;
+    b.disabled = true;
+    try {
+      await api('/api/projects/' + pid, {method: 'DELETE'});
+      if (state.currentProject === pid) state.currentProject = null;
+      if (state.manualPid === pid) state.manualPid = null;
+      await refreshProjects();
+      renderMine();
+      toast('Đã xoá video.');
+    } catch (e) { toast('Lỗi: ' + e.message); b.disabled = false; }
   }));
 }
 

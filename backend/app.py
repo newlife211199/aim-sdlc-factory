@@ -294,6 +294,17 @@ def migrate_series(con, seed):
     con.commit()
 
 
+def project_poster_path(pid):
+    """Ảnh bìa ưu tiên cho thẻ video: cover_9x16.jpg, sau đó frames/frame1.jpg."""
+    if not pid or os.path.basename(str(pid)) != str(pid) or str(pid) in (".", ".."):
+        return None
+    pdir = os.path.join(DATA, "projects", str(pid))
+    for rel in ("cover_9x16.jpg", "frames/frame1.jpg"):
+        if os.path.isfile(os.path.join(pdir, rel)):
+            return f"data/projects/{pid}/{rel}"
+    return None
+
+
 def row_to_project(r):
     d = dict(r)
     d["script"] = json.loads(d.pop("script_json") or "[]")
@@ -304,6 +315,7 @@ def row_to_project(r):
     from render import buildcfg as B
     d["build_override"] = B.load(d.pop("build_json", None))
     d["script_locked"] = bool(d.get("script_locked"))
+    d["poster_path"] = project_poster_path(d.get("id"))
     return d
 
 
@@ -774,6 +786,8 @@ def run_auto(job_id, project_id):
             audio_paths.append(mp3)
             L["voice_status"].append(st)
             L["voice"] = i + 1
+        if build["voice"] != "silent" and "silent_sample" in L["voice_status"]:
+            voice_status = "silent_sample"
 
         out_path = os.path.join(pdir, "video.mp4")
         if stick:
@@ -2484,6 +2498,248 @@ def post_project_music(pid: str, body: dict):
     con.close()
     return {"ok": True, "music": music, "track": track or "none", "volume": vol,
             "video": f"data/projects/{pid}/video.mp4"}
+
+
+# ---------------- tạo lại giọng nhanh & xoá dự án ----------------
+
+def _audio_is_silent(path):
+    """True nếu file âm thanh gần như im lặng (max_volume <= -65 dB hoặc -inf)."""
+    try:
+        res = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-i", path, "-af", "volumedetect", "-f", "null", "-"],
+            capture_output=True, text=True, timeout=30)
+        m = re.search(r"max_volume:\s*([-\d.inf]+)\s*dB", res.stderr or "")
+        if not m:
+            return True
+        val = m.group(1)
+        return val == "-inf" or float(val) <= -65.0
+    except Exception:
+        return True
+
+
+def _media_dur(path):
+    out = subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "csv=p=0", path], timeout=30).decode().strip()
+    return float(out or 0.0)
+
+
+@app.post("/api/projects/{pid}/voice-rebuild")
+def post_project_voice_rebuild(pid: str, body: dict = None):
+    """Tạo lại giọng đọc và ghép nhanh lại audio vào segs/sNN.mp4 (~15–30s) mà không vẽ lại hình.
+    Mặc định giữ nguyên cảnh đã có giọng thật và chỉ tạo lại cảnh im lặng (trừ khi force_all=true hoặc đổi giọng)."""
+    from render import generic as G, music as MU, voice as V, buildcfg as B
+    if not pid or os.path.basename(pid) != pid or pid in (".", ".."):
+        raise HTTPException(400, "Mã video không hợp lệ")
+    r = get_project_or_404(pid)
+    body = body or {}
+    scenes = json.loads(r["script_json"] or "[]")
+    if not scenes:
+        raise HTTPException(409, "Video chưa có kịch bản để tạo lại giọng")
+    pdir = os.path.join(DATA, "projects", pid)
+    segs_dir = os.path.join(pdir, "segs")
+    narr_dir = os.path.join(pdir, "narr")
+    seg_files = [os.path.join(segs_dir, f"s{i + 1:02d}.mp4") for i in range(len(scenes))]
+    if not all(os.path.isfile(s) for s in seg_files):
+        raise HTTPException(409, "Video này thiếu đoạn hình gốc (segs/) — hãy bấm Tạo lại video")
+    con = db()
+    busy = con.execute("SELECT id FROM jobs WHERE project_id=? AND status='running'", (pid,)).fetchone()
+    beff, _ = project_build(con, r)
+    con.close()
+    if busy:
+        raise HTTPException(409, "Video đang được dựng — đợi dựng xong rồi tạo lại giọng")
+    req_voice = str(body.get("voice") or "").strip()
+    voice = req_voice or beff.get("voice") or V.EDGE_VOICE
+    rate = str(body.get("voice_rate") or beff.get("voice_rate") or "+0%").strip()
+    if voice == "silent":
+        raise HTTPException(400, "Cấu hình đang chọn không giọng — hãy chọn một giọng đọc trước")
+    if not MUSIC_LOCK.acquire(blocking=False):
+        raise HTTPException(409, "Đang xử lý âm thanh cho một video khác — thử lại sau vài giây")
+    tmp_files = []
+    try:
+        os.makedirs(narr_dir, exist_ok=True)
+        qp = os.path.join(pdir, "qc.json")
+        qc = {}
+        if os.path.isfile(qp):
+            try:
+                with open(qp, encoding="utf-8") as f:
+                    qc = json.load(f)
+            except (OSError, ValueError):
+                qc = {}
+        prev_music = qc.get("music")
+        prev_voice = (qc.get("build") or {}).get("voice")
+        force_all = bool(body.get("force_all")) or bool(req_voice and req_voice != prev_voice)
+
+        statuses, silent_scenes, reused_scenes, new_durs = [], [], [], []
+        extended = False
+        for i, s in enumerate(scenes):
+            mp3 = os.path.join(narr_dir, f"s{i + 1:02d}.mp3")
+            if not force_all and os.path.isfile(mp3) and os.path.getsize(mp3) > 1000 and not _audio_is_silent(mp3):
+                reused_scenes.append(i + 1)
+                st = "cit_voice" if voice.startswith(V.CIT_PREFIX) else "edge_tts"
+            else:
+                mp3_tmp = mp3 + ".revoice.mp3"
+                tmp_files.append(mp3_tmp)
+                st, _ = V.make_voice(s.get("text", ""), mp3_tmp, voice, rate)
+                if st != "silent_sample":
+                    os.replace(mp3_tmp, mp3)
+                else:
+                    if not os.path.isfile(mp3):
+                        os.replace(mp3_tmp, mp3)
+                    elif os.path.exists(mp3_tmp):
+                        os.remove(mp3_tmp)
+                    silent_scenes.append(i + 1)
+            statuses.append(st)
+
+        # Ghép tiếng mới vào từng segs/sNN.mp4; chỉ kéo dài frame cuối khi tiếng dài hơn hình
+        for i, seg in enumerate(seg_files):
+            mp3 = os.path.join(narr_dir, f"s{i + 1:02d}.mp3")
+            vid_dur = _media_dur(seg)
+            aud_dur = G.audio_dur(mp3)
+            seg_tmp = seg + ".revoice.mp4"
+            tmp_files.append(seg_tmp)
+            if aud_dur + 0.05 <= vid_dur:
+                cmd = ["ffmpeg", "-v", "error", "-y", "-i", seg, "-i", mp3,
+                       "-map", "0:v:0", "-map", "1:a:0",
+                       "-c:v", "copy",
+                       "-af", f"apad,atrim=0:{vid_dur:.3f}",
+                       "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2",
+                       "-t", f"{vid_dur:.3f}", "-f", "mp4", seg_tmp]
+                seg_dur = round(vid_dur, 2)
+            else:
+                target = round(aud_dur + 0.5, 2)
+                extra = round(max(0.05, target - vid_dur), 3)
+                cmd = ["ffmpeg", "-v", "error", "-y", "-i", seg, "-i", mp3,
+                       "-map", "0:v:0", "-map", "1:a:0",
+                       "-vf", f"tpad=stop_mode=clone:stop_duration={extra:.3f},scale=1080:1920",
+                       "-af", f"apad,atrim=0:{target:.3f}",
+                       "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30",
+                       "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2",
+                       "-t", f"{target:.3f}", "-f", "mp4", seg_tmp]
+                seg_dur = target
+                extended = True
+            subprocess.run(cmd, check=True, capture_output=True)
+            os.replace(seg_tmp, seg)
+            new_durs.append(seg_dur)
+
+        list_path = os.path.join(segs_dir, "list.txt")
+        with open(list_path, "w") as f:
+            for seg in seg_files:
+                f.write(f"file '{seg}'\n")
+
+        voice_only_path = os.path.join(pdir, MU.VOICE_ONLY)
+        voice_only_tmp = voice_only_path + ".part"
+        tmp_files.append(voice_only_tmp)
+        vcodec = (["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30"]
+                  if extended else ["-c:v", "copy"])
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list_path,
+             *vcodec, "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2",
+             "-movflags", "+faststart", "-f", "mp4", voice_only_tmp],
+            check=True, capture_output=True)
+        os.replace(voice_only_tmp, voice_only_path)
+
+        video_path = os.path.join(pdir, "video.mp4")
+        video_tmp = video_path + ".revoice.part"
+        tmp_files.append(video_tmp)
+        shutil.copyfile(voice_only_path, video_tmp)
+        os.replace(video_tmp, video_path)
+
+        music_out = None
+        if prev_music and prev_music.get("track") and MU.exists(prev_music["track"]):
+            try:
+                music_out = MU.remix(pdir, prev_music["track"], str(prev_music.get("volume", 40)))
+            except Exception as e:
+                sys.stderr.write(f"[voice-rebuild] remix music failed for {pid}: {str(e)[:240]}\n")
+
+        overall = "silent_sample" if silent_scenes else (statuses[-1] if statuses else "silent_sample")
+        info = ffprobe_info(video_path)
+        flat = qc.get("flat_scenes") or []
+        ok = (info["width"] == 1080 and info["height"] == 1920 and info["has_audio"] and len(flat) < 2)
+        qc["info"] = info
+        qc["ok"] = ok
+        qc["voice_status"] = overall
+        qc["silent_scenes"] = silent_scenes
+        qc["scene_durations"] = [round(d, 2) for d in new_durs]
+        qc["music"] = music_out
+        if req_voice and isinstance(qc.get("build"), dict):
+            qc["build"]["voice"] = voice
+        if isinstance(qc.get("format"), dict):
+            fmt = qc["format"]
+            qc["duration_ok"] = fmt["dur_min"] - 5 <= info["duration_s"] <= fmt["dur_max"] + 5
+        with open(qp + ".part", "w", encoding="utf-8") as f:
+            json.dump(qc, f, ensure_ascii=False, indent=2)
+        os.replace(qp + ".part", qp)
+
+        con = db()
+        new_status = r["status"] if r["status"] in ("scheduled", "posted") else ("done" if ok else "qc_fail")
+        if req_voice:
+            cur = B.load(r["build_json"])
+            cur["voice"] = voice
+            con.execute("UPDATE projects SET voice_status=?, duration_s=?, status=?, build_json=? WHERE id=?",
+                        (overall, info["duration_s"], new_status, json.dumps(B.norm(cur)), pid))
+        else:
+            con.execute("UPDATE projects SET voice_status=?, duration_s=?, status=? WHERE id=?",
+                        (overall, info["duration_s"], new_status, pid))
+        con.commit()
+        con.close()
+        return {"ok": True, "voice_status": overall, "silent_scenes": silent_scenes,
+                "reused_scenes": reused_scenes, "total_scenes": len(scenes),
+                "duration_s": info["duration_s"], "video": f"data/projects/{pid}/video.mp4",
+                "poster_path": project_poster_path(pid)}
+    except subprocess.CalledProcessError as e:
+        err = (e.stderr or b"").decode(errors="replace").strip() if isinstance(e.stderr, bytes) else str(e.stderr or e)
+        raise HTTPException(500, f"Không ghép lại được giọng: {err[:300]}")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Không tạo lại được giọng: {str(e)[:300]}")
+    finally:
+        for tp in tmp_files:
+            if os.path.exists(tp):
+                try:
+                    os.remove(tp)
+                except OSError:
+                    pass
+        MUSIC_LOCK.release()
+
+
+@app.delete("/api/projects/{pid}")
+def delete_project(pid: str):
+    """Xoá một video (chặn nếu đang dựng hoặc đang đăng) và dọn thư mục data/projects/{pid}/."""
+    if not pid or os.path.basename(pid) != pid or pid in (".", ".."):
+        raise HTTPException(400, "Mã video không hợp lệ")
+    r = get_project_or_404(pid)
+    con = db()
+    busy = con.execute("SELECT id FROM jobs WHERE project_id=? AND status='running'", (pid,)).fetchone()
+    if busy:
+        con.close()
+        raise HTTPException(409, "Video đang được dựng — dừng dựng trước khi xoá")
+    pub = con.execute("SELECT platform FROM posts WHERE project_id=? AND status='publishing'", (pid,)).fetchone()
+    if pub:
+        con.close()
+        raise HTTPException(409, "Video đang được đăng — đợi xong rồi xoá")
+    jids = [row["id"] for row in con.execute("SELECT id FROM jobs WHERE project_id=?", (pid,)).fetchall()]
+    for jid in jids:
+        con.execute("DELETE FROM job_events WHERE job_id=?", (jid,))
+    con.execute("DELETE FROM jobs WHERE project_id=?", (pid,))
+    con.execute("DELETE FROM posts WHERE project_id=?", (pid,))
+    con.execute("DELETE FROM projects WHERE id=?", (pid,))
+    ep_id = r["episode_id"]
+    sid = r["series_id"]
+    if ep_id and sid:
+        srow = con.execute("SELECT kind FROM series WHERE id=?", (sid,)).fetchone()
+        if srow and srow["kind"] == "loose":
+            other = con.execute("SELECT 1 FROM projects WHERE episode_id=?", (ep_id,)).fetchone()
+            if not other:
+                con.execute("DELETE FROM episodes WHERE id=?", (ep_id,))
+    con.commit()
+    con.close()
+    projects_root = os.path.realpath(os.path.join(DATA, "projects"))
+    target = os.path.realpath(os.path.join(projects_root, pid))
+    if os.path.commonpath([projects_root, target]) == projects_root and target != projects_root and os.path.isdir(target):
+        shutil.rmtree(target, ignore_errors=True)
+    return {"ok": True, "id": pid}
 
 
 # ---------------- ảnh bìa (render/cover.py) ----------------

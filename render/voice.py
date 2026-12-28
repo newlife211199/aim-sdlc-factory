@@ -11,6 +11,7 @@ job honestly reports voice_status="silent_sample".
 import json
 import os
 import subprocess
+import sys
 import time
 import urllib.request
 
@@ -101,7 +102,15 @@ def silent_mp3(text, out_path):
     return dur
 
 
-def make_voice(text, out_path, voice=None, rate=None):
+def _remove_if_exists(path):
+    try:
+        if os.path.exists(path):
+            os.remove(path)
+    except OSError:
+        pass
+
+
+def make_voice(text, out_path, voice=None, rate=None, retries=3):
     """Returns (status, duration_s). status in edge_tts | cit_voice | silent_sample | silent_chosen.
     voice: tên giọng Edge-TTS, hoặc "silent" = người làm chọn không giọng (không phải lỗi)."""
     if voice == "silent":
@@ -114,18 +123,30 @@ def make_voice(text, out_path, voice=None, rate=None):
             if os.path.getsize(out_path) > 1000:
                 from .generic import audio_dur
                 return "cit_voice", audio_dur(out_path)
-        except Exception:
-            pass
+        except Exception as e:
+            sys.stderr.write(f"[voice] cit_speak failed for {voice}: {str(e)[:240]}\n")
+            _remove_if_exists(out_path)
         return "silent_sample", silent_mp3(text, out_path)
-    cmd = ["edge-tts", "--voice", voice or EDGE_VOICE, "--text", T.strip(text), "--write-media", out_path]
+    selected_voice = voice or EDGE_VOICE
+    cmd = ["edge-tts", f"--voice={selected_voice}", f"--text={T.strip(text)}", f"--write-media={out_path}"]
     if rate and rate != "+0%":
-        cmd.insert(1, f"--rate={rate}")
-    try:
-        subprocess.run(cmd,
-                       check=True, capture_output=True, timeout=120)
-        if os.path.getsize(out_path) > 1000:
-            from .generic import audio_dur
-            return "edge_tts", audio_dur(out_path)
-    except Exception:
-        pass
+        cmd.append(f"--rate={rate}")
+    attempts = max(1, int(retries))
+    last_err = ""
+    for attempt in range(attempts):
+        try:
+            res = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=120)
+            if res.returncode == 0 and os.path.isfile(out_path) and os.path.getsize(out_path) > 1000:
+                from .generic import audio_dur
+                return "edge_tts", audio_dur(out_path)
+            detail = (res.stderr or res.stdout or f"returncode={res.returncode}").strip()
+            last_err = detail.splitlines()[-1][:240] if detail else f"returncode={res.returncode}"
+            if res.returncode == 0 and os.path.isfile(out_path):
+                last_err = f"output too small ({os.path.getsize(out_path)} bytes)"
+        except Exception as e:
+            last_err = str(e)[:240]
+        _remove_if_exists(out_path)
+        sys.stderr.write(f"[voice] edge-tts attempt {attempt + 1}/{attempts} failed ({selected_voice}): {last_err}\n")
+        if attempt < attempts - 1:
+            time.sleep(1.5 * (2 ** attempt))
     return "silent_sample", silent_mp3(text, out_path)
