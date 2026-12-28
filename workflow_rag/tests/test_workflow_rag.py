@@ -203,16 +203,126 @@ class Module4WorkflowRAGTest(unittest.TestCase):
         self.assertEqual(ag["searches_used"], 1)
         self.assertEqual(ag["sub_questions"][1]["stop_reason"], "search_budget_exhausted")
 
-        # R02-COR-01: strict verifier catches fabricated quote / unretrieved chunk
-        fake_res = evaluate_rag_suite(
-            [{"id": "T1", "question": "GATE-01 xác thực thanh toán phân quyền", "expected_docs": ["STD-01"]}],
+        # R02-COR-01: strict verifier ACTUALLY rejects fabricated quote / unretrieved chunk (real negative test)
+        from unittest.mock import patch
+        good_res = evaluate_rag_suite(
+            [{"id": "T1", "question": "GATE-01 xác thực thanh toán phân quyền", "expected_docs": ["STD-01"], "expected_terms": ["xác thực"]}],
             retriever,
             top_k=3,
         )
-        self.assertEqual(fake_res["generation"]["answerable_faithfulness"], 1.0)
-        self.assertEqual(fake_res["generation"]["citation_accuracy"], 1.0)
+        self.assertEqual(good_res["generation"]["answerable_faithfulness"], 1.0)
+        self.assertEqual(good_res["generation"]["citation_accuracy"], 1.0)
+        with patch("workflow_rag.rag.answer_with_citations", return_value={
+            "question": "GATE-01",
+            "abstained": False,
+            "quote": "Completely fabricated quote not in corpus",
+            "answer": "Fake",
+            "citations": ["ADR-002#c01"],
+            "retrieved_chunks": [{"chunk_id": "STD-01#c03", "doc_id": "STD-01", "date": "2026-12-26"}],
+        }):
+            bad_res = evaluate_rag_suite(
+                [{"id": "T_NEG", "question": "GATE-01", "expected_docs": ["STD-01"]}],
+                retriever,
+                top_k=3,
+            )
+        self.assertEqual(bad_res["generation"]["answerable_faithfulness"], 0.0)
+        self.assertEqual(bad_res["generation"]["citation_accuracy"], 0.0)
+
+        # Demo 3 recency check: comparing ADR-001 and ADR-002 for current policy MUST answer from ADR-002 body
+        recency = answer_with_citations(
+            "Chính sách release hiện hành yêu cầu gì về kill switch và rollback (so sánh ADR-001 và ADR-002)?",
+            retriever,
+            top_k=3,
+        )
+        self.assertTrue(recency["conflict_resolved_by_recency"])
+        self.assertTrue(recency["citations"][0].startswith("ADR-002#c02"))
+        self.assertTrue(recency["citations"][1].startswith("ADR-001#c02"))
+
         std_chunks = chunk_markdown_document(REPO_ROOT / "data" / "seed" / "standards.md", doc_id="STD-01", title="Standards", source="data/seed/standards.md")
         self.assertTrue(all(c.chunk_id.startswith("STD-01#c") for c in std_chunks))
+
+    def test_round2_audit_regressions(self):
+        # W01 round-2: Vietnamese xác thực, xoá dữ liệu, bảo mật, English plurals, str affected_areas, AC scan
+        for tk in [
+            {"id": "G1", "title": "Đổi luồng xác thực người dùng", "type": "feature", "acceptance_criteria": ["a1", "a2"]},
+            {"id": "G2", "title": "Xoá dữ liệu khách hàng cũ", "type": "chore"},
+            {"id": "G3", "title": "Chỉnh sửa bảo mật API", "type": "feature", "acceptance_criteria": ["a1", "a2"]},
+            {"id": "G4", "title": "Rotate credentials and run migrations", "type": "chore"},
+            {"id": "G5", "title": "Update service", "affected_areas": "auth", "type": "feature", "acceptance_criteria": ["a1", "a2"]},
+            {"id": "G6", "title": "Normal UI tweak", "acceptance_criteria": ["Verify payment redirect"], "type": "feature"},
+        ]:
+            self.assertEqual(classify_ticket_route(tk)["route"], "security_gate_chain", f"failed on {tk}")
+
+        # W01 Stage 2 rejects duplicate test_cases & wrong route/card_id & non-string rollback_note
+        dup_out = run_ticket_to_test_chain(
+            {"id": "REQ-003", "title": "Auth payment", "type": "feature"},
+            test_plan_generator=lambda _t, _c: {
+                "card_id": "WRONG",
+                "route": "chore_regression_chain",
+                "requires_human_gate": True,
+                "test_cases": ["12345678", "12345678"],
+                "rollback_note": True,
+            },
+        )
+        self.assertEqual(dup_out["status"], "failed_intermediate_gate")
+
+        # W02 round-2: voting exception isolated, block majority overrides approve, duplicate branch rejected
+        with self.assertRaises(ValueError):
+            run_parallel_review_workflow([
+                {"name": "security_review", "fn": lambda: {"verdict": "approve", "tokens_used": 10}},
+                {"name": "security_review", "fn": lambda: {"verdict": "block", "tokens_used": 10}},
+            ])
+        vote_block = run_parallel_review_workflow(
+            [{"name": "security_review", "fn": lambda: {"verdict": "approve", "tokens_used": 50}}],
+            voting_callables=[lambda: {"verdict": "block", "tokens_used": 20}, lambda: {"verdict": "block", "tokens_used": 20}],
+        )
+        self.assertEqual(vote_block["reconciled_verdict"], "hold_for_human_review")
+        self.assertFalse(vote_block["passed_rubric"])
+        vote_exc = run_parallel_review_workflow(
+            [{"name": "security_review", "fn": lambda: {"verdict": "approve", "tokens_used": 50}}],
+            voting_callables=[lambda: (_ for _ in ()).throw(RuntimeError("voter down"))],
+        )
+        self.assertEqual(vote_exc["voting_check"]["errors"], 1)
+        self.assertEqual(vote_exc["reconciled_verdict"], "hold_for_human_review")
+
+        # W03 round-2: from_json fails closed on typo key & string bool; release_notes_eligible bypass blocked
+        with tempfile.TemporaryDirectory() as td:
+            bad_cfg = Path(td) / "bad.json"
+            bad_cfg.write_text(json.dumps({"kill_swich_enabled": True}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                ReleaseNotesSolutionConfig.from_json(bad_cfg)
+            bad_cfg.write_text(json.dumps({"kill_switch_enabled": "false"}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                ReleaseNotesSolutionConfig.from_json(bad_cfg)
+            out_rn = run_release_notes_assistant(
+                [{"id": "REQ-X", "title": "Not released", "station": "build", "release_notes_eligible": True}],
+                config=ReleaseNotesSolutionConfig(),
+            )
+            self.assertEqual(out_rn["cited_card_ids"], [])
+            self.assertEqual(out_rn["skipped_unreleased_ids"], ["REQ-X"])
+
+        # H02 round-2: ThreadTool rejected (exact Read), nonexistent traversal denied (no oracle), HookAudit logged, negative intent rejected
+        with tempfile.TemporaryDirectory() as td:
+            sr = Path(td) / "skills"
+            sd = sr / "bad-skill"
+            sd.mkdir(parents=True)
+            (sd / "SKILL.md").write_text("---\nname: bad-skill\ndescription: score triage risk card\nallowed-tools: ThreadTool\n---\nBody\n", encoding="utf-8")
+            (sd / "ref.md").write_text("data", encoding="utf-8")
+            h = SkillHarness(sr, HookEngine(role="reader", mode="plan"))
+            res_t = h.select_and_load("score triage risk card", requested_resource="ref.md")
+            self.assertFalse(res_t["level3_loaded"])
+            self.assertEqual(res_t["level3_status"], "permission_denied")
+
+        real_hooks = HookEngine(role="reader", mode="plan")
+        real_h = SkillHarness(REPO_ROOT / "skills", real_hooks)
+        oracle = real_h.select_and_load("Chấm điểm rủi ro triage", requested_resource="../../nonexistent.env")
+        self.assertEqual(oracle["permission_decision"], "deny")
+        self.assertEqual(oracle["level3_status"], "path_traversal_blocked")
+        neg = real_h.select_and_load("Reviewing pull requests for a software bug feature in backlog")
+        self.assertFalse(neg["selected"])
+        ok_l3 = real_h.select_and_load("Chấm điểm đầy đủ và rủi ro triage", requested_resource="references/scoring-rules.md")
+        self.assertTrue(ok_l3["level3_loaded"])
+        self.assertTrue(any(e["event"] == "PreToolUse" for e in real_hooks.audit.entries))
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ def tokenize(text: str, *, remove_stopwords: bool = True) -> list[str]:
     tokens = [t.lower() for t in _TOKEN_RE.findall(text)]
     if not remove_stopwords:
         return tokens
-    return [t for t in tokens if t not in STOPWORDS and len(t) > 1]
+    return [t for t in tokens if t not in STOPWORDS and (len(t) > 1 or t.isdigit())]
 
 
 def _is_header_only_metadata(text: str) -> bool:
@@ -82,7 +82,7 @@ def _split_markdown_outside_fences(raw: str) -> list[str]:
     buf: list[str] = []
     in_fence = False
     for line in raw.splitlines():
-        if line.strip().startswith("```"):
+        if line.strip().startswith(("```", "~~~")):
             in_fence = not in_fence
             buf.append(line)
             continue
@@ -197,19 +197,20 @@ class HybridRetriever:
         if not q_tokens:
             return []
         q_set = set(q_tokens)
-        # Compute unfiltered scaling maxima so a single borderline hit cannot normalize to 1.0 (R01-COR-03)
+        # Compute unfiltered scaling maxima BEFORE doc_filter/skip_header_only
         all_bm25: list[float] = []
         candidates: list[tuple[float, float, float, Chunk]] = []
         for idx, chunk in enumerate(self.chunks):
+            bm25 = self._bm25(q_tokens, idx)
+            if bm25 > 0.0:
+                all_bm25.append(bm25)
             if doc_filter and chunk.doc_id != doc_filter:
                 continue
             if skip_header_only and chunk.is_header_only:
                 continue
-            bm25 = self._bm25(q_tokens, idx)
             cos = self._tfidf_cosine(q_tokens, idx)
             if bm25 == 0.0 and cos == 0.0:
                 continue
-            all_bm25.append(bm25)
             coverage = len(q_set & set(self._doc_tokens[idx])) / max(1, len(q_set))
             if cos < min_score or coverage < min_coverage:
                 continue
@@ -246,35 +247,64 @@ class HybridRetriever:
         return scored[:top_k]
 
 
-def _extract_best_quote(chunk_text: str, query_tokens: list[str]) -> str:
-    """Extract the highest-overlap verbatim line/sentence, stripping fenced code blocks (R01-COR-01)."""
-    # Remove fenced code blocks so diagrams like ```text are never quoted as prose answers
-    cleaned = re.sub(r"```.*?```", "", chunk_text, flags=re.S)
-    # Build sentence-like units while joining wrapped prose lines cleanly
-    paragraphs = [re.sub(r"\s+", " ", p.strip()) for p in re.split(r"\n\s*\n", cleaned) if p.strip()]
+def _extract_best_quote(chunk_text: str, query_tokens: list[str], retriever: HybridRetriever | None = None) -> str:
+    """Extract the highest IDF-weighted verbatim sentence/row, stripping fenced code blocks & bullets."""
+    cleaned = re.sub(r"(?:```|~~~).*?(?:```|~~~)", "", chunk_text, flags=re.S)
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", cleaned) if p.strip()]
     units: list[str] = []
     for p in paragraphs:
-        if p.startswith("|"):
-            # Keep markdown table rows individually
-            for row in p.split("| "):
-                r = row.strip(" |")
-                if r and "---" not in r:
-                    units.append(r)
+        lines = [ln.strip() for ln in p.splitlines() if ln.strip()]
+        if lines and all(ln.startswith("|") for ln in lines):
+            for ln in lines:
+                if re.match(r"^\|[\s:|\-]+\|$", ln):
+                    continue
+                if not ln.startswith("| Module AIM |"):
+                    units.append(ln)
+        elif lines and any(ln.startswith("- ") for ln in lines):
+            # Re-join wrapped continuation lines onto their parent bullet (keeps multi-line bullets intact!)
+            cur = ""
+            for ln in lines:
+                if ln.startswith("- "):
+                    if cur and not cur.startswith(("- **Ngày ban hành", "- **Trạng thái", "- **Date", "- **Status")):
+                        units.append(cur)
+                    cur = ln
+                else:
+                    cur = f"{cur} {ln}".strip() if cur else ln
+            if cur and not cur.startswith(("- **Ngày ban hành", "- **Trạng thái", "- **Date", "- **Status")):
+                units.append(cur)
         else:
-            for sent in re.split(r"(?<=[.!?])\s+", p):
-                s = sent.strip()
-                if s and not s.startswith("- **Ngày ban hành") and not s.startswith("- **Trạng thái"):
-                    units.append(s)
+            joined = re.sub(r"\s+", " ", " ".join(lines))
+            # Keep short cohesive prose paragraphs (<= 260 chars) intact so 2-sentence rules aren't halved
+            if len(joined) <= 260:
+                if not joined.startswith(("- **Ngày ban hành", "- **Trạng thái", "- **Date", "- **Status")):
+                    units.append(joined)
+            else:
+                for sent in re.split(r"(?<!e\.g)(?<!i\.e)(?<=[.!?])\s+", joined):
+                    s = sent.strip()
+                    if s and not s.startswith(("- **Ngày ban hành", "- **Trạng thái", "- **Date", "- **Status")):
+                        units.append(s)
     if not units:
-        return re.sub(r"\s+", " ", chunk_text.strip())[:240]
+        return ""
 
     q_set = set(query_tokens)
-    best_unit = max(
-        units,
-        key=lambda u: (len(q_set & set(tokenize(u))), -len(u)),
-    )
-    # Confirm exact substring exists in raw chunk_text (or normalized whitespace match)
-    return best_unit
+    q_bigrams = {(query_tokens[i], query_tokens[i + 1]) for i in range(len(query_tokens) - 1)}
+    df = retriever._df if retriever is not None else Counter()
+    n_docs = retriever._n if retriever is not None else 10
+
+    def _score_unit(u: str) -> tuple[float, int, int]:
+        u_toks = tokenize(u)
+        u_set = set(u_toks)
+        u_bigrams = {(u_toks[i], u_toks[i + 1]) for i in range(len(u_toks) - 1)}
+        overlap = q_set & u_set
+        idf_sum = sum(math.log((1.0 + n_docs) / (1.0 + df.get(t, 0))) + 1.0 for t in overlap)
+        bigram_bonus = 2.0 * len(q_bigrams & u_bigrams)
+        return (round(idf_sum + bigram_bonus, 4), len(overlap), -len(u))
+
+    ranked = sorted(units, key=_score_unit, reverse=True)
+    best = ranked[0]
+    if best.startswith("- "):
+        best = best[2:].strip()
+    return best
 
 
 def build_pe15_rag_prompt(question: str, chunks: list[dict[str, Any]]) -> dict[str, Any]:
@@ -331,21 +361,32 @@ def answer_with_citations(
         }
 
     q_tokens = tokenize(question)
-    # Build superseded lookup from retrieved metadata
+    # Build superseded lookup preferring SUBSTANTIVE body chunks (never header-only stubs)
+    substantive_hits = [h for h in hits if not h.get("is_header_only")] or hits
     superseded_by: dict[str, dict[str, Any]] = {}
+    for h in substantive_hits:
+        if h.get("supersedes"):
+            superseded_by.setdefault(h["supersedes"], h)
     for h in hits:
         if h.get("supersedes"):
-            superseded_by[h["supersedes"]] = h
+            superseded_by.setdefault(h["supersedes"], h)
 
     q_low = question.lower()
-    substantive_hits = [h for h in hits if not h.get("is_header_only")] or hits
+    wants_current = any(k in q_low for k in ("hiện hành", "mới nhất", "current", "latest"))
     primary = substantive_hits[0]
     conflict_resolved = False
     citations = [primary["chunk_id"]]
     note = ""
 
-    # Explicit historical question naming an older superseded doc (e.g. "ADR-001") answers FROM that doc + flags replacement
-    explicit_old = next((doc_id for doc_id in superseded_by if doc_id.lower() in q_low), None)
+    # Historical mode ONLY when user asks specifically about an older doc WITHOUT naming the newer doc or "hiện hành"
+    explicit_old = next(
+        (
+            old_id
+            for old_id, new_hit in superseded_by.items()
+            if old_id.lower() in q_low and new_hit["doc_id"].lower() not in q_low and not wants_current
+        ),
+        None,
+    )
     if explicit_old is not None:
         old_hit = next((h for h in substantive_hits if h["doc_id"] == explicit_old), None)
         if old_hit is not None:
@@ -353,21 +394,20 @@ def answer_with_citations(
             newer = superseded_by[explicit_old]
             citations = [primary["chunk_id"], newer["chunk_id"]]
             note = f" (lưu ý: đã bị thay thế bởi {newer['doc_id']} ngày {newer['date']})"
-    elif primary.get("supersedes") and any(h["doc_id"] == primary["supersedes"] for h in hits):
-        older = next(h for h in hits if h["doc_id"] == primary["supersedes"])
+    elif primary.get("supersedes") and any(h["doc_id"] == primary["supersedes"] for h in substantive_hits):
+        older = next(h for h in substantive_hits if h["doc_id"] == primary["supersedes"])
         citations = [primary["chunk_id"], older["chunk_id"]]
         conflict_resolved = True
         note = f" (ưu tiên bản mới hơn thay thế {older['doc_id']} ngày {older['date']})"
     elif primary["doc_id"] in superseded_by:
         newer = superseded_by[primary["doc_id"]]
-        newer_body = next((h for h in substantive_hits if h["doc_id"] == newer["doc_id"]), newer)
-        primary = newer_body
-        older = next(h for h in hits if h["doc_id"] == newer["supersedes"])
+        older = primary
+        primary = newer
         citations = [primary["chunk_id"], older["chunk_id"]]
         conflict_resolved = True
         note = f" (ưu tiên bản mới hơn thay thế {older['doc_id']} ngày {older['date']})"
 
-    quote = _extract_best_quote(primary["text"], q_tokens)
+    quote = _extract_best_quote(primary["text"], q_tokens, retriever=retriever)
     answer = f"Theo [{primary['chunk_id']}] ({primary['title']}, {primary['date']}){note}:\n<quote>{quote}</quote>"
 
     return {
@@ -408,14 +448,19 @@ def run_agentic_rag(
 
     for sq in sub_questions:
         seen_docs: dict[str, dict[str, Any]] = {}
+        seen_queries: set[str] = set()
         sq_tokens = tokenize(sq)
-        # Refine follow-up queries using uncovered terms instead of blind prefix truncation (R01-COR-04)
         current_q = sq
         stop_reason = "queries_exhausted"
-        for attempt in range(3):
+        for _attempt in range(max(1, search_budget)):
+            norm_q = current_q.strip().lower()
+            if not norm_q or norm_q in seen_queries:
+                stop_reason = "queries_exhausted"
+                break
             if searches_used >= search_budget:
                 stop_reason = "search_budget_exhausted"
                 break
+            seen_queries.add(norm_q)
             searches_used += 1
             hits = retriever.search(
                 current_q,
@@ -431,10 +476,14 @@ def run_agentic_rag(
             if len(seen_docs) >= min_sources_per_q:
                 stop_reason = "reached_min_sources"
                 break
-            missing_terms = [t for t in sq_tokens if t not in covered]
-            if not missing_terms and attempt >= 1:
+            if searches_used >= search_budget:
+                stop_reason = "search_budget_exhausted"
                 break
-            current_q = " ".join(missing_terms or sq_tokens[:4])
+            missing_terms = [t for t in sq_tokens if t not in covered]
+            if not missing_terms:
+                stop_reason = "queries_exhausted"
+                break
+            current_q = " ".join(missing_terms)
         results.append(
             {
                 "sub_question": sq,
@@ -518,21 +567,27 @@ def evaluate_rag_suite(
         doc_precisions.append(d_prec)
         rrs.append(rr)
 
-        # Strict citation_accuracy: PRIMARY cited chunk must belong to expected_docs (R02-COR-01)
+        # Strict citation_accuracy: PRIMARY cited chunk in expected_docs AND every citation in retrieved_ids & non-header-only
         primary_cid = res["citations"][0] if res["citations"] else ""
-        cite_ok = bool(primary_cid) and (primary_cid.split("#")[0] in exp_set) and not res["abstained"]
+        all_cites_valid = bool(res["citations"]) and all(
+            c in retrieved_ids and not chunk_map[c].is_header_only for c in res["citations"] if c in chunk_map
+        )
+        cite_ok = bool(primary_cid) and (primary_cid.split("#")[0] in exp_set) and all_cites_valid and not res["abstained"]
         if cite_ok:
             citation_hits += 1
 
-        # Strict faithfulness: quote MUST appear verbatim (whitespace-normalized) inside primary retrieved chunk
+        # Strict faithfulness: quote appears verbatim inside primary chunk AND matches any expected_terms
         quote = _norm_ws(res.get("quote", ""))
         primary_chunk_obj = chunk_map.get(primary_cid)
+        exp_terms = [t.lower() for t in case.get("expected_terms", [])]
+        term_ok = all(t in quote.lower() for t in exp_terms)
         faith_ok = (
             not res["abstained"]
             and primary_cid in retrieved_ids
             and primary_chunk_obj is not None
             and len(quote) >= 8
-            and quote in _norm_ws(re.sub(r"```.*?```", "", primary_chunk_obj.text, flags=re.S))
+            and quote in _norm_ws(re.sub(r"(?:```|~~~).*?(?:```|~~~)", "", primary_chunk_obj.text, flags=re.S))
+            and term_ok
         )
         if faith_ok:
             answerable_faithful += 1

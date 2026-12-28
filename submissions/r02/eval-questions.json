@@ -5,6 +5,10 @@
       "question": "SPEC-01 yêu cầu những mục nào để đủ điều kiện viết spec?",
       "expected_docs": [
         "STD-01"
+      ],
+      "expected_terms": [
+        "tiêu chí nghiệm thu",
+        "intake"
       ]
     },
     {
@@ -12,6 +16,11 @@
       "question": "GATE-01 áp dụng cho thay đổi xác thực thanh toán phân quyền như thế nào?",
       "expected_docs": [
         "STD-01"
+      ],
+      "expected_terms": [
+        "xác thực",
+        "thanh toán",
+        "duyệt"
       ]
     },
     {
@@ -19,6 +28,9 @@
       "question": "TEST-01 quy định kết quả kiểm thử do ai ghi?",
       "expected_docs": [
         "STD-01"
+      ],
+      "expected_terms": [
+        "người chạy"
       ]
     },
     {
@@ -26,6 +38,9 @@
       "question": "REL-01 yêu cầu gì về kế hoạch rollback trước khi release?",
       "expected_docs": [
         "STD-01"
+      ],
+      "expected_terms": [
+        "rollback"
       ]
     },
     {
@@ -33,6 +48,9 @@
       "question": "Kiến trúc bảng Kanban có những cột và cổng duyệt nào?",
       "expected_docs": [
         "ARCH-01"
+      ],
+      "expected_terms": [
+        "cột"
       ]
     },
     {
@@ -40,6 +58,10 @@
       "question": "Cột Chờ release chỉ duyệt release khi thỏa điều kiện gì?",
       "expected_docs": [
         "ARCH-01"
+      ],
+      "expected_terms": [
+        "chờ release",
+        "kiểm thử đạt"
       ]
     },
     {
@@ -47,6 +69,9 @@
       "question": "Prompt Skill và Agent khác nhau như thế nào trong kiến trúc?",
       "expected_docs": [
         "ARCH-01"
+      ],
+      "expected_terms": [
+        "prompt"
       ]
     },
     {
@@ -54,6 +79,9 @@
       "question": "Ranh giới an toàn quy định model không được làm gì?",
       "expected_docs": [
         "ARCH-01"
+      ],
+      "expected_terms": [
+        "không tự"
       ]
     },
     {
@@ -61,6 +89,9 @@
       "question": "Module 4 Workflow & RAG bổ sung lớp năng lực nào?",
       "expected_docs": [
         "ROAD-01"
+      ],
+      "expected_terms": [
+        "workflow & rag"
       ]
     },
     {
@@ -68,6 +99,9 @@
       "question": "Điều cố ý không làm trong roadmap AIM là gì?",
       "expected_docs": [
         "ROAD-01"
+      ],
+      "expected_terms": [
+        "không"
       ]
     },
     {
@@ -75,6 +109,9 @@
       "question": "ADR-002 chính sách release mới yêu cầu kill_switch thế nào?",
       "expected_docs": [
         "ADR-002"
+      ],
+      "expected_terms": [
+        "kill_switch"
       ]
     },
     {
@@ -82,6 +119,9 @@
       "question": "ADR-001 chính sách cũ gom release vào thời điểm nào?",
       "expected_docs": [
         "ADR-001"
+      ],
+      "expected_terms": [
+        "cuối tháng"
       ]
     },
     {

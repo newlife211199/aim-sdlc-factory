@@ -7,6 +7,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 import uuid
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
@@ -22,12 +23,20 @@ from permissions import compute_backoff_delay, scrub_secrets  # noqa: E402
 
 HIGH_RISK_ROUTE_RE = re.compile(
     r"(?<![A-Za-z0-9])("
-    r"auth|authentication|payment|billing|security|permission|permissions|"
-    r"migration|delete|production|password|secret|credential|"
-    r"thanh\s+toán|đăng\s+nhập|phân\s+quyền|mật\s+khẩu|xóa\s+dữ\s+liệu"
+    r"auth|authentication|payments?|billing|security|permissions?|"
+    r"migrations?|delet(?:e|ed|es|ion)|production|passwords?|secrets?|credentials?|"
+    r"thanh\s+toán|đăng\s+nhập|xác\s+thực|phân\s+quyền|bảo\s+mật|mật\s+khẩu|x[oó][aá]\s+dữ\s+liệu"
     r")(?![A-Za-z0-9])",
     re.I,
 )
+
+
+def _as_text(val: Any) -> str:
+    if isinstance(val, str):
+        return val
+    if isinstance(val, (list, tuple)):
+        return " ".join(str(x) for x in val)
+    return "" if val is None else str(val)
 BUG_ROUTE_RE = re.compile(r"(?<![A-Za-z0-9])(bug|crash|error|lỗi|mất|sửa\s+lỗi)(?![A-Za-z0-9])", re.I)
 CHORE_ROUTE_RE = re.compile(r"(?<![A-Za-z0-9])(upgrade|chore|refactor|test-tooling|nâng\s+cấp)(?![A-Za-z0-9])", re.I)
 
@@ -68,12 +77,14 @@ def classify_ticket_route(
 ) -> dict[str, Any]:
     """Deterministic word-boundary router scanning title, description, affected_areas & constraints."""
     text_parts = [
-        str(ticket.get("title", "")),
-        str(ticket.get("description", "")),
-        " ".join(str(x) for x in ticket.get("affected_areas", [])),
-        " ".join(str(x) for x in ticket.get("constraints", [])),
+        _as_text(ticket.get("title")),
+        _as_text(ticket.get("description")),
+        _as_text(ticket.get("user_value")),
+        _as_text(ticket.get("acceptance_criteria")),
+        _as_text(ticket.get("affected_areas")),
+        _as_text(ticket.get("constraints")),
     ]
-    text = " ".join(text_parts)
+    text = unicodedata.normalize("NFC", " ".join(text_parts))
     if HIGH_RISK_ROUTE_RE.search(text):
         return {"route": "security_gate_chain", "confidence": 0.94, "reason": "High-risk keyword match (GATE-01)."}
     if BUG_ROUTE_RE.search(text) or ticket.get("type") == "bug":
@@ -104,19 +115,34 @@ def _validate_stage1_classification(data: dict[str, Any]) -> list[str]:
     return errs
 
 
-def _validate_stage2_test_plan(data: dict[str, Any], *, expected_high_risk: bool) -> list[str]:
-    """Bind validation to Stage-1 route — generator can NEVER downgrade human gate (W01-SEC-01)."""
+def _validate_stage2_test_plan(
+    data: Any,
+    *,
+    expected_high_risk: bool,
+    expected_route: str = "",
+    expected_card_id: str | None = None,
+) -> list[str]:
+    """Bind validation strictly to Stage-1 route & card_id — generator can NEVER downgrade gates."""
+    if not isinstance(data, dict):
+        return ["Stage 2 output must be a JSON object."]
     errs: list[str] = []
+    if expected_route and data.get("route") is not None and data.get("route") != expected_route:
+        errs.append(f"Route mismatch: expected {expected_route!r}, got {data.get('route')!r}.")
+    if expected_card_id is not None and data.get("card_id") is not None and data.get("card_id") != expected_card_id:
+        errs.append(f"card_id mismatch: expected {expected_card_id!r}, got {data.get('card_id')!r}.")
     cases = data.get("test_cases")
     if not isinstance(cases, list) or len(cases) < 2:
         errs.append("test_cases must contain at least 2 concrete checks.")
     elif any(not isinstance(c, str) or len(c.strip()) < 8 for c in cases):
         errs.append("Each test case must be a non-empty string (>= 8 chars).")
+    elif len({c.strip().lower() for c in cases}) < 2:
+        errs.append("test_cases must contain at least 2 distinct checks.")
     if expected_high_risk:
         if data.get("requires_human_gate") is not True:
             errs.append("High-risk route requires requires_human_gate=True (GATE-01 cannot be downgraded).")
-        if not str(data.get("rollback_note") or "").strip():
-            errs.append("High-risk chain requires non-empty rollback_note (REL-01).")
+        rb = data.get("rollback_note")
+        if not isinstance(rb, str) or not rb.strip():
+            errs.append("High-risk chain requires non-empty string rollback_note (REL-01).")
     return errs
 
 
@@ -243,7 +269,12 @@ def run_ticket_to_test_chain(
             pool.shutdown(wait=False, cancel_futures=True)
 
     assert plan_out is not None
-    s2_errs = _validate_stage2_test_plan(plan_out, expected_high_risk=expected_high_risk)
+    s2_errs = _validate_stage2_test_plan(
+        plan_out,
+        expected_high_risk=expected_high_risk,
+        expected_route=cls_out["route"],
+        expected_card_id=ticket.get("id"),
+    )
     stages.append({"stage": "2_generate_tests", "attempts": attempts, "delays": delays, "output": plan_out, "errors": s2_errs})
     if s2_errs:
         queue.push(run_id=run_id, stage="2_generate_tests", reason="; ".join(s2_errs), payload=plan_out)
@@ -299,6 +330,10 @@ def run_parallel_review_workflow(
     voting_callables: list[Callable[[], dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Run independent review branches (sectioning) with per-branch deadlines, exception isolation & real voting."""
+    names = [str(b["name"]) for b in branches]
+    if len(set(names)) != len(names):
+        raise ValueError(f"Duplicate branch names are not allowed: {names}")
+
     t0 = time.monotonic()
     results: list[dict[str, Any]] = []
     timed_out: list[str] = []
@@ -358,28 +393,53 @@ def run_parallel_review_workflow(
         reconciled_verdict = "approve"
         rationale = f"All completed branches (including security_review) agree on 'approve'."
 
-    # Real voting execution with fail-open tie protection (W02-GAP-01)
+    # Real voting execution isolated in pool with timeout/exception protection & reconciled verdict
     vote_summary: dict[str, Any] | None = None
     voting_tokens = 0
     if voting_callables:
         counts: dict[str, int] = {}
-        for fn in voting_callables:
-            v_out = fn()
-            v = str(v_out.get("verdict", "unknown"))
-            voting_tokens += int(v_out.get("tokens_used", 0))
-            counts[v] = counts.get(v, 0) + 1
+        voter_errors = 0
+        v_pool = ThreadPoolExecutor(max_workers=max(1, min(len(voting_callables), 4)))
+        try:
+            v_futs = [v_pool.submit(fn) for fn in voting_callables]
+            done_v, not_done_v = wait(v_futs, timeout=branch_timeout_s)
+            for vf in done_v:
+                try:
+                    v_out = vf.result()
+                    v = str(v_out.get("verdict", "unknown"))
+                    voting_tokens += int(v_out.get("tokens_used", 0))
+                except Exception:
+                    voter_errors += 1
+                    v = "error"
+                counts[v] = counts.get(v, 0) + 1
+            for vf in not_done_v:
+                vf.cancel()
+                voter_errors += 1
+                counts["timeout"] = counts.get("timeout", 0) + 1
+        finally:
+            v_pool.shutdown(wait=False, cancel_futures=True)
         top_votes = max(counts.values())
         winners = [k for k, cnt in counts.items() if cnt == top_votes]
         winner = winners[0] if len(winners) == 1 else "hold_for_human_review"
-        vote_summary = {"votes": counts, "majority_winner": winner, "tie": len(winners) > 1, "tokens_used": voting_tokens}
+        vote_summary = {
+            "votes": counts,
+            "majority_winner": winner,
+            "tie": len(winners) > 1,
+            "errors": voter_errors,
+            "tokens_used": voting_tokens,
+        }
+        if winner != "approve" or voter_errors > 0:
+            reasons.append(f"voting result={winner!r} (errors={voter_errors})")
+            reconciled_verdict = "hold_for_human_review"
+            rationale = "Held for human review: " + "; ".join(reasons) + "."
 
     ok_branches = sum(1 for r in results if r["ok"])
     coverage = ok_branches / max(1, len(branches))
     security_score = 1.0 if sec_approved else 0.0
-    # Non-tautological reconciliation score: penalize unresolved conflicts, timeouts, or errors
-    if not timed_out and not errored and not conflict_detected and sec_approved:
+    voting_ok = vote_summary is None or (vote_summary["majority_winner"] == "approve" and vote_summary["errors"] == 0)
+    if not timed_out and not errored and not conflict_detected and sec_approved and voting_ok:
         recon_score = 1.0
-    elif conflict_detected and reconciled_verdict == "hold_for_human_review" and not timed_out and not errored:
+    elif (conflict_detected or not voting_ok) and reconciled_verdict == "hold_for_human_review" and not timed_out and not errored:
         recon_score = 0.85
     else:
         recon_score = 0.50 if (timed_out or errored) else 0.0
@@ -405,7 +465,7 @@ def run_parallel_review_workflow(
         "voting_check": vote_summary,
         "rubric_version": rubric["version"],
         "quality_score": quality_score,
-        "passed_rubric": quality_score >= rubric["pass_threshold"] and not timed_out and not errored and sec_approved,
+        "passed_rubric": quality_score >= rubric["pass_threshold"] and not timed_out and not errored and sec_approved and voting_ok,
         "total_tokens": total_tokens,
         "estimated_cost_usd": cost_usd,
         "elapsed_ms": round((time.monotonic() - t0) * 1000.0, 3),
@@ -447,7 +507,17 @@ class ReleaseNotesSolutionConfig:
     @classmethod
     def from_json(cls, path: Path) -> ReleaseNotesSolutionConfig:
         raw = json.loads(path.read_text(encoding="utf-8"))
-        return cls(**{k: raw[k] for k in cls.__dataclass_fields__ if k in raw})
+        if not isinstance(raw, dict):
+            raise ValueError("solution-config.json must be a JSON object.")
+        unknown = sorted(set(raw.keys()) - set(cls.__dataclass_fields__.keys()))
+        if unknown:
+            raise ValueError(f"Unknown keys in solution-config.json (fail-closed): {unknown}")
+        if "kill_switch_enabled" in raw and not isinstance(raw["kill_switch_enabled"], bool):
+            raise ValueError("kill_switch_enabled must be a boolean.")
+        for num_key in ("slo_max_latency_ms", "slo_max_cost_per_task_usd"):
+            if num_key in raw and (isinstance(raw[num_key], bool) or not isinstance(raw[num_key], (int, float))):
+                raise ValueError(f"{num_key} must be a number.")
+        return cls(**raw)
 
 
 def run_release_notes_assistant(
@@ -481,7 +551,7 @@ def run_release_notes_assistant(
                 "cost_usd": 0.0,
                 "slo_latency_ok": latency_ms <= cfg.slo_max_latency_ms,
                 "slo_cost_ok": True,
-                "auth_header_check": secret_env_sample or "",
+                "authorization_check": "[REDACTED]" if secret_env_sample else "",
             }
         )
         if trace_path is not None:
@@ -490,8 +560,8 @@ def run_release_notes_assistant(
                 fh.write(json.dumps(event, ensure_ascii=False) + "\n")
         return {"status": "halted_by_kill_switch", "notes_markdown": "", "cited_card_ids": [], "skipped_unreleased_ids": [], "trace": event}
 
-    # Include ONLY released cards (or explicitly flagged release_notes_eligible=True) (W03-COR-01)
-    eligible = [c for c in cards if c.get("station") == "released" or c.get("release_notes_eligible") is True]
+    # Include ONLY cards actually in station == 'released' (fail-closed, no metadata override bypass)
+    eligible = [c for c in cards if c.get("station") == "released"]
     skipped = [str(c["id"]) for c in cards if c not in eligible]
 
     lines = [f"# Release Notes ({cfg.pinned_model_version})", ""]
@@ -525,7 +595,7 @@ def run_release_notes_assistant(
             "cost_usd": cost_usd,
             "slo_latency_ok": latency_ms <= cfg.slo_max_latency_ms,
             "slo_cost_ok": cost_usd <= cfg.slo_max_cost_per_task_usd,
-            "auth_header_check": secret_env_sample or "",
+            "authorization_check": "[REDACTED]" if secret_env_sample else "",
         }
     )
     if trace_path is not None:

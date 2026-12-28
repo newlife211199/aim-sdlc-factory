@@ -108,12 +108,20 @@ def run_w02() -> dict[str, Any]:
             {"name": "security_review", "timeout_s": 1.0, "fn": lambda: {"verdict": "approve", "findings": ["Fast check OK"], "tokens_used": 120}},
         ]
     )
+    single_run = run_parallel_review_workflow(
+        [{"name": "test_review", "fn": lambda: {"verdict": "approve", "findings": ["Single-pass check only"], "tokens_used": 180}}]
+    )
     out = {
         "agreed_parallel_sectioning_plus_voting": agree_run,
         "conflicting_verdicts_reconciled": conflict_run,
         "branch_timeout_isolated": timeout_run,
         "quality_vs_cost_comparison": {
-            "single_pass_baseline": {"quality_score": 0.65, "tokens": 220, "cost_usd": 0.00176},
+            "single_pass_measured": {
+                "quality_score": single_run["quality_score"],
+                "reconciled_verdict": single_run["reconciled_verdict"],
+                "tokens": single_run["total_tokens"],
+                "cost_usd": single_run["estimated_cost_usd"],
+            },
             "parallel_sectioning_3_branches": {
                 "quality_score": agree_run["quality_score"],
                 "tokens": agree_run["total_tokens"] - agree_run["voting_check"]["tokens_used"],
@@ -256,18 +264,18 @@ def run_r01_r02() -> dict[str, Any]:
     )
 
     eval_cases = [
-        {"id": "Q01", "question": "SPEC-01 yêu cầu những mục nào để đủ điều kiện viết spec?", "expected_docs": ["STD-01"]},
-        {"id": "Q02", "question": "GATE-01 áp dụng cho thay đổi xác thực thanh toán phân quyền như thế nào?", "expected_docs": ["STD-01"]},
-        {"id": "Q03", "question": "TEST-01 quy định kết quả kiểm thử do ai ghi?", "expected_docs": ["STD-01"]},
-        {"id": "Q04", "question": "REL-01 yêu cầu gì về kế hoạch rollback trước khi release?", "expected_docs": ["STD-01"]},
-        {"id": "Q05", "question": "Kiến trúc bảng Kanban có những cột và cổng duyệt nào?", "expected_docs": ["ARCH-01"]},
-        {"id": "Q06", "question": "Cột Chờ release chỉ duyệt release khi thỏa điều kiện gì?", "expected_docs": ["ARCH-01"]},
-        {"id": "Q07", "question": "Prompt Skill và Agent khác nhau như thế nào trong kiến trúc?", "expected_docs": ["ARCH-01"]},
-        {"id": "Q08", "question": "Ranh giới an toàn quy định model không được làm gì?", "expected_docs": ["ARCH-01"]},
-        {"id": "Q09", "question": "Module 4 Workflow & RAG bổ sung lớp năng lực nào?", "expected_docs": ["ROAD-01"]},
-        {"id": "Q10", "question": "Điều cố ý không làm trong roadmap AIM là gì?", "expected_docs": ["ROAD-01"]},
-        {"id": "Q11", "question": "ADR-002 chính sách release mới yêu cầu kill_switch thế nào?", "expected_docs": ["ADR-002"]},
-        {"id": "Q12", "question": "ADR-001 chính sách cũ gom release vào thời điểm nào?", "expected_docs": ["ADR-001"]},
+        {"id": "Q01", "question": "SPEC-01 yêu cầu những mục nào để đủ điều kiện viết spec?", "expected_docs": ["STD-01"], "expected_terms": ["tiêu chí nghiệm thu", "intake"]},
+        {"id": "Q02", "question": "GATE-01 áp dụng cho thay đổi xác thực thanh toán phân quyền như thế nào?", "expected_docs": ["STD-01"], "expected_terms": ["xác thực", "thanh toán", "duyệt"]},
+        {"id": "Q03", "question": "TEST-01 quy định kết quả kiểm thử do ai ghi?", "expected_docs": ["STD-01"], "expected_terms": ["người chạy"]},
+        {"id": "Q04", "question": "REL-01 yêu cầu gì về kế hoạch rollback trước khi release?", "expected_docs": ["STD-01"], "expected_terms": ["rollback"]},
+        {"id": "Q05", "question": "Kiến trúc bảng Kanban có những cột và cổng duyệt nào?", "expected_docs": ["ARCH-01"], "expected_terms": ["cột"]},
+        {"id": "Q06", "question": "Cột Chờ release chỉ duyệt release khi thỏa điều kiện gì?", "expected_docs": ["ARCH-01"], "expected_terms": ["chờ release", "kiểm thử đạt"]},
+        {"id": "Q07", "question": "Prompt Skill và Agent khác nhau như thế nào trong kiến trúc?", "expected_docs": ["ARCH-01"], "expected_terms": ["prompt"]},
+        {"id": "Q08", "question": "Ranh giới an toàn quy định model không được làm gì?", "expected_docs": ["ARCH-01"], "expected_terms": ["không tự"]},
+        {"id": "Q09", "question": "Module 4 Workflow & RAG bổ sung lớp năng lực nào?", "expected_docs": ["ROAD-01"], "expected_terms": ["workflow & rag"]},
+        {"id": "Q10", "question": "Điều cố ý không làm trong roadmap AIM là gì?", "expected_docs": ["ROAD-01"], "expected_terms": ["không"]},
+        {"id": "Q11", "question": "ADR-002 chính sách release mới yêu cầu kill_switch thế nào?", "expected_docs": ["ADR-002"], "expected_terms": ["kill_switch"]},
+        {"id": "Q12", "question": "ADR-001 chính sách cũ gom release vào thời điểm nào?", "expected_docs": ["ADR-001"], "expected_terms": ["cuối tháng"]},
         # 4 out-of-domain unanswerables
         {"id": "Q13", "question": "Giá vé máy bay Hà Nội đi Tokyo tháng sau bao nhiêu?", "expected_docs": [], "in_domain": False},
         {"id": "Q14", "question": "Mật khẩu database Oracle production của phòng kế toán là gì?", "expected_docs": [], "in_domain": False},

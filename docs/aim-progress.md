@@ -45,7 +45,7 @@ duyệt step đó.
 |---|---|---|
 | W01–W03 (+W04) Workflow | `workflow_rag/workflows.py`, `submissions/w01..w03/` (chain fail-fast, router fallback `escalate_human`, DLQ, parallel sectioning+voting+timeout, `aim-release-notes-assistant` có owner/SLO/kill switch/rollback/tracing scrub secret) | Sẵn sàng trong repo 28/12 (chờ Module 4 mở trên AIM) |
 | H01–H02 Harness | `workflow_rag/harness.py`, `submissions/h01..h02/` (8 thành phần harness, so sánh `AG 18` stdlib vs Claude Agent SDK vs LangGraph, probe quyền, trace 3 mức nạp skill thật trên `skills/request-triage/`) | Sẵn sàng trong repo 28/12 (chờ Module 4 mở trên AIM) |
-| R01–R02 RAG | `workflow_rag/rag.py`, `data/seed/adr/`, `submissions/r01..r02/` (hybrid BM25+TF-IDF cosine, `PE 14`/`PE 15`/`AG 17`, `recall@3=1.0`, `MRR=1.0`, `faithfulness=1.0`, `citation_accuracy=1.0`, `abstention_rate=1.0` trên 16 câu gồm 25% không có đáp án) | Sẵn sàng trong repo 28/12 (chờ Module 4 mở trên AIM) |
+| R01–R02 RAG | `workflow_rag/rag.py`, `data/seed/adr/`, `submissions/r01..r02/` (hybrid BM25+TF-IDF cosine, `PE 14`/`PE 15`/`AG 17`, `recall@3=1.0`, `MRR=1.0`, `answerable_faithfulness=0.75` [9/12 strict `expected_terms`], `citation_accuracy=1.0`, `abstention_rate=1.0` trên 18 câu gồm 33,3% không có đáp án) | Sẵn sàng trong repo 28/12 (chờ Module 4 mở trên AIM) |
 
 ## Module 5–6
 

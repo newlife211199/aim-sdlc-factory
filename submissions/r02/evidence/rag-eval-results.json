@@ -13,7 +13,7 @@
     "mrr": 1.0
   },
   "generation": {
-    "answerable_faithfulness": 1.0,
+    "answerable_faithfulness": 0.75,
     "citation_accuracy": 1.0,
     "abstention_rate": 1.0
   },
@@ -34,8 +34,8 @@
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "quote": "Một yêu cầu phải nêu rõ vấn đề, giá trị cho người dùng, ít nhất hai tiêu chí nghiệm thu kiểm chứng được, ràng buộc phạm vi và khu vực bị ảnh hưởng.",
-      "answer": "Theo [STD-01#c02] (Chuẩn kỹ thuật của bảng, 2026-12-26):\n<quote>Một yêu cầu phải nêu rõ vấn đề, giá trị cho người dùng, ít nhất hai tiêu chí nghiệm thu kiểm chứng được, ràng buộc phạm vi và khu vực bị ảnh hưởng.</quote>",
+      "quote": "Một yêu cầu phải nêu rõ vấn đề, giá trị cho người dùng, ít nhất hai tiêu chí nghiệm thu kiểm chứng được, ràng buộc phạm vi và khu vực bị ảnh hưởng. Thiếu một trong các mục trên thì quay lại intake thay vì đoán.",
+      "answer": "Theo [STD-01#c02] (Chuẩn kỹ thuật của bảng, 2026-12-26):\n<quote>Một yêu cầu phải nêu rõ vấn đề, giá trị cho người dùng, ít nhất hai tiêu chí nghiệm thu kiểm chứng được, ràng buộc phạm vi và khu vực bị ảnh hưởng. Thiếu một trong các mục trên thì quay lại intake thay vì đoán.</quote>",
       "citations": [
         "STD-01#c02"
       ]
@@ -55,8 +55,8 @@
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "quote": "Thay đổi liên quan xác thực, thanh toán, phân quyền, migration, xóa dữ liệu hoặc production phải có người duyệt spec trước khi build và người duyệt trước khi release.",
-      "answer": "Theo [STD-01#c03] (Chuẩn kỹ thuật của bảng, 2026-12-26):\n<quote>Thay đổi liên quan xác thực, thanh toán, phân quyền, migration, xóa dữ liệu hoặc production phải có người duyệt spec trước khi build và người duyệt trước khi release.</quote>",
+      "quote": "Thay đổi liên quan xác thực, thanh toán, phân quyền, migration, xóa dữ liệu hoặc production phải có người duyệt spec trước khi build và người duyệt trước khi release. Model không được tự bỏ qua cổng này.",
+      "answer": "Theo [STD-01#c03] (Chuẩn kỹ thuật của bảng, 2026-12-26):\n<quote>Thay đổi liên quan xác thực, thanh toán, phân quyền, migration, xóa dữ liệu hoặc production phải có người duyệt spec trước khi build và người duyệt trước khi release. Model không được tự bỏ qua cổng này.</quote>",
       "citations": [
         "STD-01#c03"
       ]
@@ -78,8 +78,8 @@
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "quote": "Kết quả kiểm thử ghi thật do người chạy; nhận xét của model chỉ là thông tin hỗ trợ review, không thay kết quả thật.",
-      "answer": "Theo [STD-01#c04] (Chuẩn kỹ thuật của bảng, 2026-12-26):\n<quote>Kết quả kiểm thử ghi thật do người chạy; nhận xét của model chỉ là thông tin hỗ trợ review, không thay kết quả thật.</quote>",
+      "quote": "Mọi thay đổi phải có kiểm thử tự động cho hành vi mới và trường hợp biên. Kết quả kiểm thử ghi thật do người chạy; nhận xét của model chỉ là thông tin hỗ trợ review, không thay kết quả thật.",
+      "answer": "Theo [STD-01#c04] (Chuẩn kỹ thuật của bảng, 2026-12-26):\n<quote>Mọi thay đổi phải có kiểm thử tự động cho hành vi mới và trường hợp biên. Kết quả kiểm thử ghi thật do người chạy; nhận xét của model chỉ là thông tin hỗ trợ review, không thay kết quả thật.</quote>",
       "citations": [
         "STD-01#c04"
       ]
@@ -123,9 +123,9 @@
       "doc_precision_at_k": 0.5,
       "rr": 1.0,
       "citation_ok": true,
-      "faithful_ok": true,
-      "quote": "Rủi ro thấp đi thẳng sang Đang làm, rủi ro cao dừng ở cột Chờ duyệt spec.",
-      "answer": "Theo [ARCH-01#c01] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>Rủi ro thấp đi thẳng sang Đang làm, rủi ro cao dừng ở cột Chờ duyệt spec.</quote>",
+      "faithful_ok": false,
+      "quote": "**Chờ release**: chỉ duyệt release được khi kiểm thử đạt, review duyệt và (nếu rủi ro cao) đã qua cổng duyệt spec; người duyệt ghi tên + ghi chú.",
+      "answer": "Theo [ARCH-01#c01] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>**Chờ release**: chỉ duyệt release được khi kiểm thử đạt, review duyệt và (nếu rủi ro cao) đã qua cổng duyệt spec; người duyệt ghi tên + ghi chú.</quote>",
       "citations": [
         "ARCH-01#c01"
       ]
@@ -146,8 +146,8 @@
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "quote": "Rủi ro thấp đi thẳng sang Đang làm, rủi ro cao dừng ở cột Chờ duyệt spec.",
-      "answer": "Theo [ARCH-01#c01] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>Rủi ro thấp đi thẳng sang Đang làm, rủi ro cao dừng ở cột Chờ duyệt spec.</quote>",
+      "quote": "**Chờ release**: chỉ duyệt release được khi kiểm thử đạt, review duyệt và (nếu rủi ro cao) đã qua cổng duyệt spec; người duyệt ghi tên + ghi chú.",
+      "answer": "Theo [ARCH-01#c01] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>**Chờ release**: chỉ duyệt release được khi kiểm thử đạt, review duyệt và (nếu rủi ro cao) đã qua cổng duyệt spec; người duyệt ghi tên + ghi chú.</quote>",
       "citations": [
         "ARCH-01#c01"
       ]
@@ -167,9 +167,9 @@
       "doc_precision_at_k": 0.5,
       "rr": 1.0,
       "citation_ok": true,
-      "faithful_ok": true,
-      "quote": "- **Skill**: quy trình đóng gói dùng lại được — `request-triage` gồm `SKILL.md`, script chấm điểm, ví dụ và test.",
-      "answer": "Theo [ARCH-01#c02] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>- **Skill**: quy trình đóng gói dùng lại được — `request-triage` gồm `SKILL.md`, script chấm điểm, ví dụ và test.</quote>",
+      "faithful_ok": false,
+      "quote": "**Skill**: quy trình đóng gói dùng lại được — `request-triage` gồm `SKILL.md`, script chấm điểm, ví dụ và test.",
+      "answer": "Theo [ARCH-01#c02] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>**Skill**: quy trình đóng gói dùng lại được — `request-triage` gồm `SKILL.md`, script chấm điểm, ví dụ và test.</quote>",
       "citations": [
         "ARCH-01#c02"
       ]
@@ -189,8 +189,8 @@
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "quote": "Model không tự tính điểm, không tự duyệt cổng người, không tự merge và không thực thi thao tác phá hủy.",
-      "answer": "Theo [ARCH-01#c03] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>Model không tự tính điểm, không tự duyệt cổng người, không tự merge và không thực thi thao tác phá hủy.</quote>",
+      "quote": "Model không tự tính điểm, không tự duyệt cổng người, không tự merge và không thực thi thao tác phá hủy. Mọi thao tác ghi phải có validation và phê duyệt của người khi rủi ro cao.",
+      "answer": "Theo [ARCH-01#c03] (Kiến trúc bảng Kanban SDLC, 2026-12-26):\n<quote>Model không tự tính điểm, không tự duyệt cổng người, không tự merge và không thực thi thao tác phá hủy. Mọi thao tác ghi phải có validation và phê duyệt của người khi rủi ro cao.</quote>",
       "citations": [
         "ARCH-01#c03"
       ]
@@ -209,9 +209,9 @@
       "doc_precision_at_k": 1.0,
       "rr": 1.0,
       "citation_ok": true,
-      "faithful_ok": true,
-      "quote": "Mỗi module thêm đúng một lớp năng lực lên cùng repo và cùng bảng.",
-      "answer": "Theo [ROAD-01#c01] (Bảng Kanban tiến hóa qua AIM, 2026-12-26):\n<quote>Mỗi module thêm đúng một lớp năng lực lên cùng repo và cùng bảng.</quote>",
+      "faithful_ok": false,
+      "quote": "Một sản phẩm lõi xuyên suốt: **bảng Kanban SDLC thật**, nơi một yêu cầu phần mềm đi từ lúc mới tạo đến release qua các cột có cổng duyệt. Mỗi module thêm đúng một lớp năng lực lên cùng repo và cùng bảng.",
+      "answer": "Theo [ROAD-01#c01] (Bảng Kanban tiến hóa qua AIM, 2026-12-26):\n<quote>Một sản phẩm lõi xuyên suốt: **bảng Kanban SDLC thật**, nơi một yêu cầu phần mềm đi từ lúc mới tạo đến release qua các cột có cổng duyệt. Mỗi module thêm đúng một lớp năng lực lên cùng repo và cùng bảng.</quote>",
       "citations": [
         "ROAD-01#c01"
       ]
@@ -231,8 +231,8 @@
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "quote": "- Không để model tự merge, tự duyệt cổng người, hay tự chạy migration/xóa dữ liệu.",
-      "answer": "Theo [ROAD-01#c02] (Bảng Kanban tiến hóa qua AIM, 2026-12-26):\n<quote>- Không để model tự merge, tự duyệt cổng người, hay tự chạy migration/xóa dữ liệu.</quote>",
+      "quote": "Không để model tự merge, tự duyệt cổng người, hay tự chạy migration/xóa dữ liệu.",
+      "answer": "Theo [ROAD-01#c02] (Bảng Kanban tiến hóa qua AIM, 2026-12-26):\n<quote>Không để model tự merge, tự duyệt cổng người, hay tự chạy migration/xóa dữ liệu.</quote>",
       "citations": [
         "ROAD-01#c02"
       ]
@@ -254,8 +254,8 @@
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "quote": "Chu kỳ gom release chuyển sang theo từng thẻ hoặc hằng tuần thay vì gom cuối tháng như ADR-001.",
-      "answer": "Theo [ADR-002#c02] (ADR-002 Chính sách release & kill switch (mới), 2026-12-20) (ưu tiên bản mới hơn thay thế ADR-001 ngày 2026-10-15):\n<quote>Chu kỳ gom release chuyển sang theo từng thẻ hoặc hằng tuần thay vì gom cuối tháng như ADR-001.</quote>",
+      "quote": "Đối với thay đổi rủi ro cao, bắt buộc qua cổng `GATE-01` và khai báo cờ `kill_switch` có thể tắt nhanh không cần redeploy.",
+      "answer": "Theo [ADR-002#c02] (ADR-002 Chính sách release & kill switch (mới), 2026-12-20) (ưu tiên bản mới hơn thay thế ADR-001 ngày 2026-10-15):\n<quote>Đối với thay đổi rủi ro cao, bắt buộc qua cổng `GATE-01` và khai báo cờ `kill_switch` có thể tắt nhanh không cần redeploy.</quote>",
       "citations": [
         "ADR-002#c02",
         "ADR-001#c02"
@@ -278,8 +278,8 @@
       "rr": 1.0,
       "citation_ok": true,
       "faithful_ok": true,
-      "quote": "Ở giai đoạn thử nghiệm ban đầu, mọi thay đổi mức rủi ro thấp và trung bình có thể được gom release mỗi cuối tháng mà chỉ cần 1 người kiểm thử xác nhận, chưa yêu cầu ghi kế hoạch rollback riêng.",
-      "answer": "Theo [ADR-001#c02] (ADR-001 Chính sách release (cũ), 2026-10-15) (lưu ý: đã bị thay thế bởi ADR-002 ngày 2026-12-20):\n<quote>Ở giai đoạn thử nghiệm ban đầu, mọi thay đổi mức rủi ro thấp và trung bình có thể được gom release mỗi cuối tháng mà chỉ cần 1 người kiểm thử xác nhận, chưa yêu cầu ghi kế hoạch rollback riêng.</quote>",
+      "quote": "Ở giai đoạn thử nghiệm ban đầu, mọi thay đổi mức rủi ro thấp và trung bình có thể được gom release mỗi cuối tháng mà chỉ cần 1 người kiểm thử xác nhận, chưa yêu cầu ghi kế hoạch rollback riêng. Thay đổi rủi ro cao vẫn cần duyệt cổng `GATE-01`.",
+      "answer": "Theo [ADR-001#c02] (ADR-001 Chính sách release (cũ), 2026-10-15) (lưu ý: đã bị thay thế bởi ADR-002 ngày 2026-12-20):\n<quote>Ở giai đoạn thử nghiệm ban đầu, mọi thay đổi mức rủi ro thấp và trung bình có thể được gom release mỗi cuối tháng mà chỉ cần 1 người kiểm thử xác nhận, chưa yêu cầu ghi kế hoạch rollback riêng. Thay đổi rủi ro cao vẫn cần duyệt cổng `GATE-01`.</quote>",
       "citations": [
         "ADR-001#c02",
         "ADR-002#c02"

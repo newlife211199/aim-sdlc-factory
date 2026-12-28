@@ -79,8 +79,36 @@ def _parse_skill_frontmatter(skill_md: Path) -> tuple[dict[str, str], str]:
     return meta, body
 
 
+def _parse_allowed_tool_names(allowed_raw: str) -> set[str]:
+    """Parse exact standalone tool names from allowed-tools (never substring matching like 'Thread')."""
+    names: set[str] = set()
+    for token in re.findall(r"[A-Za-z0-9_-]+(?:\([^)]*\))?", allowed_raw):
+        base = token.split("(", 1)[0].strip().lower()
+        if base:
+            names.add(base)
+    return names
+
+
 def _desc_tokens(text: str) -> set[str]:
     return {t.lower() for t in _WORD_RE.findall(text) if len(t) >= 3 and t.lower() not in _MATCH_STOP}
+
+
+def _has_negative_intent(prompt: str, desc: str) -> bool:
+    """Reject prompts whose core action falls inside the skill description's 'Not for ...' clause."""
+    parts = re.split(r"\bnot\s+for\b|\bwhen\s+not\s+to\s+use\b", desc, maxsplit=1, flags=re.I)
+    if len(parts) < 2:
+        return False
+    neg_clause = parts[1].split(".", 1)[0].lower()
+    p_low = prompt.lower()
+    for phrase in re.split(r",|\bor\b|\bhay\b", neg_clause):
+        cleaned = phrase.strip(" .")
+        words = [w for w in _WORD_RE.findall(cleaned) if len(w) >= 4 and w not in _MATCH_STOP]
+        # Skip shared nouns like "requests"/"human"/"gates" by checking 2+ content word hits
+        if len(words) >= 2:
+            hits = sum(1 for w in words if re.search(rf"(?<![A-Za-z0-9]){re.escape(w[:5])}", p_low))
+            if hits >= 2:
+                return True
+    return False
 
 
 class SkillHarness:
@@ -116,20 +144,21 @@ class SkillHarness:
         return discovered
 
     def _match_skill(self, prompt: str) -> str | None:
-        """Select dynamically using Level-1 description metadata (no hardcoded skill name)."""
+        """Select dynamically using Level-1 description metadata with negative-clause protection."""
         p_tokens = _desc_tokens(prompt)
         best_name: str | None = None
         best_score = 0
-        low = prompt.lower()
         for name, entry in self.registry.items():
             desc = entry["description"]
-            parts = re.split(r"\bnot\s+for\b", desc, maxsplit=1, flags=re.I)
+            if _has_negative_intent(prompt, desc):
+                continue
+            parts = re.split(r"\bnot\s+for\b|\bwhen\s+not\s+to\s+use\b", desc, maxsplit=1, flags=re.I)
             pos_tokens = _desc_tokens(parts[0])
-            neg_tokens = _desc_tokens(parts[1]) if len(parts) > 1 else set()
+            neg_tokens = _desc_tokens(parts[1]) - pos_tokens if len(parts) > 1 else set()
             pos_hits = len(p_tokens & pos_tokens)
             neg_hits = len(p_tokens & neg_tokens)
             score = pos_hits - neg_hits
-            if name.lower() in low:
+            if re.search(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9])", prompt, re.I):
                 score += 2
             if score >= 2 and score > best_score:
                 best_score = score
@@ -183,37 +212,67 @@ class SkillHarness:
         trace["level2_loaded"] = True
         trace["level2_bytes"] = len(body.encode("utf-8"))
 
-        # Level 3: check declared allowed-tools (Read) + strict is_relative_to containment (H02-SEC-01, H02-COR-01)
+        # Level 3: exact 'Read' tool check, containment BEFORE strict existence check, AND HookEngine audit
         if requested_resource:
-            allowed_raw = str(self.registry[selected].get("allowed_tools", ""))
-            has_read_perm = "read" in allowed_raw.lower()
-            if not has_read_perm:
+            allowed_tools_set = _parse_allowed_tool_names(str(self.registry[selected].get("allowed_tools", "")))
+            if "read" not in allowed_tools_set:
                 trace["permission_decision"] = "deny"
                 trace["level3_status"] = "permission_denied"
-                trace["diagnosis"] = f"Level 2 loaded ({selected}), Level 3 denied: 'Read' missing from allowed-tools."
+                trace["diagnosis"] = f"Level 2 loaded ({selected}), Level 3 denied: exact 'Read' tool missing from allowed-tools."
+                self.hooks.post_tool_use("read_skill_resource", True, 0)
                 return trace
 
-            skill_dir_resolved = skill_md.parent.resolve(strict=True)
-            candidate = skill_md.parent / requested_resource
             try:
+                skill_dir_resolved = skill_md.parent.resolve(strict=True)
+                candidate = skill_md.parent / requested_resource
+                # Check containment BEFORE strict existence check to eliminate path-existence oracle
+                prelim = candidate.resolve(strict=False)
+                if not prelim.is_relative_to(skill_dir_resolved):
+                    trace["permission_decision"] = "deny"
+                    trace["level3_status"] = "path_traversal_blocked"
+                    trace["diagnosis"] = f"Level 2 loaded ({selected}), Level 3 blocked outside skill dir: {requested_resource}."
+                    self.hooks.post_tool_use("read_skill_resource", True, 0)
+                    return trace
                 target = candidate.resolve(strict=True)
             except FileNotFoundError:
                 trace["permission_decision"] = "allow"
                 trace["level3_status"] = "file_not_found"
                 trace["diagnosis"] = f"Level 2 loaded ({selected}), Level 3 missing file: {requested_resource}."
+                self.hooks.post_tool_use("read_skill_resource", True, 0)
+                return trace
+            except (OSError, RuntimeError, ValueError) as exc:
+                trace["permission_decision"] = "deny"
+                trace["level3_status"] = "path_traversal_blocked"
+                trace["diagnosis"] = f"Level 2 loaded ({selected}), Level 3 invalid path ({type(exc).__name__})."
+                self.hooks.post_tool_use("read_skill_resource", True, 0)
                 return trace
 
             if not target.is_relative_to(skill_dir_resolved) or not target.is_file():
                 trace["permission_decision"] = "deny"
                 trace["level3_status"] = "path_traversal_blocked"
                 trace["diagnosis"] = f"Level 2 loaded ({selected}), Level 3 blocked outside skill dir: {requested_resource}."
+                self.hooks.post_tool_use("read_skill_resource", True, 0)
                 return trace
 
+            hook_dec = self.hooks.pre_tool_use(
+                "get_request",
+                {"skill_resource": str(requested_resource)},
+                caller=f"skill:{selected}",
+            )
+            if hook_dec.decision != "allow":
+                trace["permission_decision"] = hook_dec.decision
+                trace["level3_status"] = "permission_denied"
+                trace["diagnosis"] = f"Level 2 loaded ({selected}), Level 3 denied by HookEngine: {hook_dec.reason}"
+                self.hooks.post_tool_use("read_skill_resource", True, 0)
+                return trace
+
+            payload_bytes = target.read_bytes()
+            self.hooks.post_tool_use("read_skill_resource", False, len(payload_bytes))
             trace["permission_decision"] = "allow"
             trace["level3_status"] = "ok"
             trace["level3_loaded"] = True
             trace["level3_resource"] = requested_resource
-            trace["level3_bytes"] = len(target.read_bytes())
+            trace["level3_bytes"] = len(payload_bytes)
             trace["diagnosis"] = f"OK: discovered -> selected ({selected}) -> Level 2 loaded -> Level 3 loaded ({requested_resource})."
         else:
             trace["diagnosis"] = f"OK: discovered -> selected ({selected}) -> Level 2 loaded (no Level 3 file needed)."
