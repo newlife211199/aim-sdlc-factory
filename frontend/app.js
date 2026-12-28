@@ -861,6 +861,7 @@ function updateStages() {
   const jobVisible = !$('#jobBox').classList.contains('hidden');
   const qcBadgeTxt = $('#qcBadge')?.textContent?.trim();
   const qcPass = $('#qcBadge')?.classList.contains('pass');
+  const qcWarn = $('#qcBadge')?.classList.contains('warn');
   $('#stgProduce').textContent = busy ? 'Đang chạy…' : hasVideo ? (qcBadgeTxt || 'Đã dựng xong') : 'Chưa dựng';
   $('#stgPublish').textContent = hasVideo ? (state.pubSum || 'Sẵn sàng đăng') : 'Chưa có video';
 
@@ -888,7 +889,7 @@ function updateStages() {
     setStationVisual('content', hasVideo ? 'done' : contentOk ? 'ready' : 'idle');
     setStationVisual('visual', hasVideo ? 'done' : 'ready');
     setStationVisual('audio', hasVideo ? 'done' : 'ready');
-    setStationVisual('produce', hasVideo ? (qcPass === false ? 'error' : 'done') : 'idle');
+    setStationVisual('produce', hasVideo ? (qcWarn ? 'warn' : qcPass === false ? 'error' : 'done') : 'idle');
     const pubDone = /đã hẹn|đã đăng/i.test(state.pubSum || '');
     setStationVisual('publish', pubDone ? 'done' : hasVideo ? 'ready' : 'idle');
     setWireState(1, hasVideo ? 'passed' : 'idle');
@@ -1032,10 +1033,10 @@ function renderWorkflowDiagram() {
         sub: L.draw?.length ? `${L.draw.length}/${L.n || nScenes} cảnh` : (stick ? 'Người que' : 'Vẽ tay AI'),
         current: jRun && j.step === 'draw'},
       {code: '4.3', name: 'Giọng TTS', stage: 'produce', scroll: 'job', st: vState, time: stepDur('voice'),
-        sub: voiceOff ? 'Bỏ qua (tắt)' : (qcWarn && !jRun) ? 'Thiếu giọng' : L.voice ? `${L.voice}/${L.n || nScenes} cảnh${vSilent ? ' (thiếu)' : ''}` : (eff.voice?.startsWith('cit:') ? 'CIT Voice' : 'Edge-TTS · retry×3'),
+        sub: voiceOff ? 'Bỏ qua (tắt)' : (qcWarn && !jRun) ? 'Thiếu giọng' : L.voice ? `${L.voice}/${L.n || nScenes} cảnh${vSilent ? ' (thiếu)' : ''}` : (eff.voice?.startsWith('cit:') ? 'CIT Voice' : 'Edge-TTS ×3'),
         current: jRun && j.step === 'voice'},
       {code: '4.4', name: 'Dựng MP4', stage: 'produce', scroll: 'job', st: rState, time: stepDur('render'),
-        sub: L.render ? `${L.render}/${L.n || nScenes} cảnh` : '1080×1920 · 30fps',
+        sub: L.render ? `${L.render}/${L.n || nScenes} cảnh` : '9:16 · 30fps',
         current: jRun && j.step === 'render'},
       {code: '4.5', name: 'Trộn nhạc', stage: 'produce', scroll: 'job', st: mState,
         sub: musicOff ? 'Tắt nhạc' : musicShort},
@@ -1047,13 +1048,13 @@ function renderWorkflowDiagram() {
   engineNodes.push({
     code: qcCode, name: 'QC kiểm tra', stage: 'produce', scroll: 'result',
     st: qcSt, time: stepDur('qc'),
-    sub: qcFail ? 'QC chưa đạt' : qcWarn ? 'Cảnh báo · thiếu giọng' : hasVideo ? 'QC đạt' : 'ffprobe · frame',
+    sub: qcFail ? 'QC chưa đạt' : qcWarn ? 'Thiếu giọng' : hasVideo ? 'QC đạt' : 'ffprobe · frame',
     current: (state.stage === 'produce' && !jRun) || (jRun && j.step === 'qc'),
   });
   const pubNode = {
     code: '05', name: 'Bìa & Đăng', stage: 'publish', current: state.stage === 'publish',
     st: pubDone ? 'done' : hasVideo ? 'ready' : 'idle',
-    sub: hasVideo ? (state.pubSum || 'Sẵn sàng đăng') : 'Chưa có video',
+    sub: hasVideo ? (pubDone ? state.pubSum : qcWarn ? 'Chờ giọng' : 'Chưa đăng') : 'Chưa có video',
     title: 'Bấm để mở Trạm 05: Bìa & Đăng',
   };
   const allRow2 = [...engineNodes, pubNode];
@@ -2208,7 +2209,7 @@ async function showResult(pid, quiet) {
 
   $('#approveBox').classList.remove('hidden');
   const scheduled = p.status === 'scheduled';
-  state.pubSum = [qc ? (qc.ok ? 'QC đạt' : 'QC chưa đạt') : 'Đã có video',
+  state.pubSum = [qc ? (qc.ok ? (qc.voice_status === 'silent_sample' ? 'Thiếu giọng' : 'QC đạt') : 'QC chưa đạt') : 'Đã có video',
     scheduled ? 'đã hẹn ' + p.scheduled_at : p.status === 'posted' ? 'đã đăng' : 'chưa đăng'].join(' · ');
   if (!quiet) setStage('produce'); else updateStages();
   $('#approveBtn').textContent = scheduled ? 'Đổi giờ hẹn đăng' : 'Duyệt và hẹn đăng';

@@ -49,6 +49,7 @@ code{font-family:var(--mono);font-size:12px;background:var(--sunken);padding:1px
 .led{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;background:var(--led-idle)}
 .led.ready{background:var(--ink-2)}
 .led.done{background:var(--led-ok)}
+.led.warn{background:var(--warn);box-shadow:0 0 0 3px rgba(180,105,14,.18)}
 .led.running{background:var(--led-run);box-shadow:0 0 0 3px rgba(199,119,0,.22);animation:ledPulse 1.4s ease-in-out infinite}
 .led.error{background:var(--led-err);box-shadow:0 0 0 3px rgba(197,48,40,.18)}
 .led.scheduled{background:var(--accent)}
