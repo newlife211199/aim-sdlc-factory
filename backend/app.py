@@ -3502,8 +3502,9 @@ threading.Thread(target=publish_scheduler, daemon=True).start()
 SPA_TABS = ("create", "mine", "schedule", "series", "templates", "settings")
 
 
+@app.get("/", include_in_schema=False)
 def spa_index():
-    return FileResponse(os.path.join(FRONTEND, "index.html"), headers={"Cache-Control": "no-cache"})
+    return FileResponse(os.path.join(FRONTEND, "index.html"), headers={"Cache-Control": "no-store"})
 
 
 for _tab in SPA_TABS:
