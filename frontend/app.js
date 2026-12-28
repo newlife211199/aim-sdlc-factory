@@ -665,7 +665,7 @@ function renderChrome() {
   $('#switchName').textContent = s ? s.name : '–';
   $('#navMineCount').textContent = state.projects.length || '';
   $('#navSeriesCount').textContent = state.series.length || '';
-  $('#navTplCount').textContent = state.templates.length || '';
+  $('#navTplCount').textContent = ((state.templates?.length || 0) + (state.stickStyles?.length || 0)) || '';
   $('#seriesDone').textContent = s ? s.done_count : '–';
   $('#seriesTotal').textContent = s ? s.episode_count : '–';
   $('#gridLabel').textContent = s ? `Các ${s.unit.toLowerCase()}` : 'Các tập';
@@ -843,9 +843,15 @@ function updateStages() {
   const visualTxt = kind === 'stickman'
     ? 'Hoạt hình · ' + buildLabel('stick_style', eff.stick_style || 'b1').split(' — ')[0].replace(/\s*\([^)]*\)\s*$/, '')
     : kind === 'museai' ? 'MuseAI (Chrome)' : 'Vẽ tay · ' + templateOf(state.tplId).name;
-  const audioTxt = kind === 'museai' ? 'MuseAI tự đọc'
-    : [(eff.voice === 'silent' ? 'Không giọng' : buildLabel('voice', eff.voice).split(' — ')[0]),
-       (!eff.music || eff.music === 'none') ? 'không nhạc' : (eff.music === 'auto' ? 'nhạc tự chọn' : buildLabel('music', eff.music))].filter(Boolean).join(' · ');
+  let audioTxt = 'MuseAI tự đọc';
+  if (kind !== 'museai') {
+    const musicVal = !eff.music || eff.music === 'none'
+      ? 'không nhạc'
+      : eff.music === 'auto'
+        ? (state.music?.length ? 'nhạc tự chọn' : 'chưa có nhạc')
+        : buildLabel('music', eff.music);
+    audioTxt = [(eff.voice === 'silent' ? 'Không giọng' : buildLabel('voice', eff.voice).split(' — ')[0]), musicVal].filter(Boolean).join(' · ');
+  }
 
   $('#stgVisual').textContent = visualTxt;
   $('#stgAudio').textContent = audioTxt;
@@ -866,6 +872,7 @@ function updateStages() {
     ? ('Antigravity' + (eff.agy_model ? ' · ' + eff.agy_model : ''))
     : ('Claude · ' + (eff.script_model || 'sonnet'));
   if ($('#conAi')) $('#conAi').textContent = aiLbl;
+  if ($('#qsSpec')) $('#qsSpec').textContent = `${visualTxt} · ${audioTxt} · ${nScenes} cảnh`;
 
   $('#produceEmpty')?.classList.toggle('hidden', hasVideo || busy || jobVisible);
   $('#publishEmpty').classList.toggle('hidden', hasVideo);
@@ -1344,19 +1351,24 @@ async function loadSuggest(eid) {
   setCta(busyHere ? 'busy' : proj ? 'redo' : 'new');
   if (!busyHere && proj && proj.video_path && !state.runningPid) showResult(proj.id, true);
   renderGrid();
-  if (!(proj && proj.script_locked)) startAiOutline(false);
+  if (!(proj && (proj.script_locked || proj.status === 'done' || proj.video_path))) startAiOutline(false);
 }
 
 function setCta(mode) {
   const b = $('#useSuggestBtn');
   const otherBusy = !!state.runningPid && state.runningEp !== state.epId;
+  const label = mode === 'busy' ? 'Đang tạo video…' : mode === 'redo' ? 'Tạo lại video' : 'Tạo video ngay';
   b.disabled = mode === 'busy' || otherBusy;
-  b.textContent = mode === 'busy' ? 'Đang chạy dây chuyền…' : mode === 'redo' ? 'Chạy lại dây chuyền' : 'Chạy dây chuyền';
+  b.textContent = label;
+  ['#produceRunBtn', '#publishRunBtn'].forEach(sel => {
+    const ib = $(sel);
+    if (ib) { ib.disabled = b.disabled; ib.textContent = label; }
+  });
   $('#ctaHint').textContent = otherBusy
     ? 'Đang dựng một video khác — chờ xong rồi chạy tiếp.'
     : mode === 'busy' ? ''
     : mode === 'redo' ? 'Tập này đã có bản dựng. Bản cũ sẽ được giữ trong mục Lưu trữ.'
-    : 'Kịch bản → Vẽ → Giọng → Dựng → QC.';
+    : 'Tự động: Kịch bản → Hình → Giọng → Dựng → QC.';
   if (state.stage) updateStages();
   // Khối tiến trình chỉ thuộc về tập đang dựng — mở tập khác thì ẩn, quay lại thì hiện tiếp.
   const J = state.job;
@@ -1390,6 +1402,8 @@ $('#altSuggestBtn').addEventListener('click', () => {
   loadSuggest(alts[state.altIndex].episode_id);
 });
 $('#createEmptyGo').addEventListener('click', () => { showTab('series'); openSeriesDetail(state.sid); });
+$('#produceRunBtn')?.addEventListener('click', () => $('#useSuggestBtn').click());
+$('#publishRunBtn')?.addEventListener('click', () => $('#useSuggestBtn').click());
 
 /* ---------- Tạo video ---------- */
 $('#useSuggestBtn').addEventListener('click', async () => {
@@ -1444,6 +1458,15 @@ $('#aiOutlineStatus').title = 'Bấm để xem đầy đủ / thu gọn';
 async function startAiOutline(force) {
   const eid = state.epId;
   if (!eid || state.mode !== 'suggest') return;
+  const prov = state.providers?.default_provider || 'claude';
+  if (!force && state.providers && !state.providers[prov]?.installed) {
+    const st = $('#aiOutlineStatus');
+    if (st) {
+      st.classList.remove('hidden');
+      st.textContent = `Chưa tìm thấy AI CLI (${prov}). Mở Cài đặt để chọn CLI có sẵn trên máy — dàn ý dưới đây là khung gợi ý.`;
+    }
+    return;
+  }
   const tok = state.outTok = (state.outTok || 0) + 1;
   try {
     pollOutline(eid, tok, await post(`/api/episodes/${eid}/outline`, {format: fmtBody(), force: !!force}));
@@ -2306,7 +2329,7 @@ function renderSchedule() {
         <span class="d">${String(e.n).padStart(2, '0')}</span>
         <span class="t"><b>${esc(e.title)}</b><span>${esc(e.hook || '')}</span></span>
         <span><span class="st ${st}"><i></i>${label}</span></span>
-        <span class="w">${e.project?.scheduled_at ? esc(e.project.scheduled_at) : '—'}</span>
+        <span class="w">${e.project?.scheduled_at ? esc(e.project.scheduled_at) : (st === 'todo' ? 'Tạo →' : 'Mở →')}</span>
       </button>`;
     }).join('');
   $$('#schedList [data-ep]').forEach(r => r.addEventListener('click', () => openEpisode(r.dataset.ep)));
@@ -2657,7 +2680,7 @@ function renderStickCards() {
         <p>${esc(s.desc || '')}</p>
         <p class="tcard-use">${users.length ? 'Series: ' + users.map(u => esc(u.name)).join(', ') : 'Chưa series nào dùng làm mặc định'}</p>
         <div class="tcard-actions">
-          ${cur ? `<button class="btn sm" data-act="stick-default" ${isCur ? 'disabled' : ''}>${isCur ? 'Đang là mặc định của “' + esc(cur.name) + '”' : 'Dùng cho series “' + esc(cur.name) + '”'}</button>` : ''}
+          ${cur ? `<button class="btn sm" data-act="stick-default" title="${isCur ? 'Đang là mặc định của ' : 'Dùng cho series '}${esc(cur.name)}" ${isCur ? 'disabled' : ''}>${isCur ? 'Đang mặc định' : 'Dùng mặc định'}</button>` : ''}
         </div>
       </div></article>`;
   }).join('') || '<div class="tpl-empty">Chưa tải được danh sách phong cách người que.</div>';
@@ -2692,7 +2715,7 @@ function renderTplCards() {
   };
   const mine = state.templates.filter(t => !t.builtin), builtin = state.templates.filter(t => t.builtin);
   $('#tplMine').innerHTML = mine.length ? mine.map(card).join('')
-    : '<div class="tpl-empty">Chưa có template nào của bạn. Bấm "Nhân bản" ở một mẫu có sẵn bên dưới, hoặc "Tạo template".</div>';
+    : '<div class="tpl-empty">Chưa có template nào của bạn. Bấm "Nhân bản" ở một mẫu có sẵn bên dưới, hoặc "Tạo template vẽ tay".</div>';
   $('#tplBuiltin').innerHTML = builtin.map(card).join('');
   renderStickCards();
   $$('.tcard [data-act]').forEach(b => b.addEventListener('click', () => {
@@ -3377,8 +3400,26 @@ async function loadProviders() {
         : 'Chưa tìm thấy lệnh agy trên máy. Cài Antigravity CLI hoặc đặt biến VIDEO_TOOL_AGY_BIN.';
     }
     syncChatModelOptions(true);
+    syncHealthBadge();
     if (state.stage) updateStages();
   } catch { /* bỏ qua nếu offline */ }
+}
+
+function syncHealthBadge() {
+  const hEl = $('#health'), hTxt = $('#healthText');
+  if (!hEl || !hTxt || !state.providers) return;
+  const p = state.providers, def = p.default_provider || 'claude';
+  const ok = !!p[def]?.installed;
+  hEl.classList.remove('ok', 'warn', 'bad');
+  if (ok) {
+    hEl.classList.add('ok');
+    hTxt.textContent = `Sẵn sàng · ${def.toUpperCase()}`;
+    hEl.onclick = null;
+  } else {
+    hEl.classList.add('warn');
+    hTxt.textContent = `Thiếu CLI ${def} — mở Cài đặt`;
+    hEl.onclick = () => showTab('settings');
+  }
 }
 
 async function checkAgyStatus() {
@@ -3550,7 +3591,7 @@ async function init() {
     return;
   }
   selectTemplate(curSeries()?.template_id || 't1');
-  loadProviders();
+  await loadProviders();
   applyRoute();
   resumeRunningJob();
 }

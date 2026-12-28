@@ -149,32 +149,34 @@ def init_db():
         if col not in mcols:
             con.execute(f"ALTER TABLE chat_messages ADD COLUMN {col} {typ}")
     con.commit()
-    # defaults
+    # defaults: tự chọn AI CLI thực sự có sẵn trên máy thay vì mặc định mù sang claude
+    from render import ai_provider as AP
+    default_ai = "claude" if AP.claude_bin() else ("agy" if AP.agy_bin() else "claude")
     for k, v in [("voice_provider", "edge_tts_draft"),
-                 ("voice_name", "Ronan (giữ giọng series — bản nháp dùng vi-VN-NamMinhNeural)"),
+                 ("voice_name", "vi-VN-NamMinhNeural"),
                  ("schedule_time", "19:30"),
                  ("renderer", "local"),
-                 ("ai_provider", "claude"),
+                 ("ai_provider", default_ai),
                  ("agy_model", ""),
                  ("museai_url", ""),
-                 ("publish_note", "Đăng thật đi qua Chrome DevTools MCP trên Mac — chưa nối tài khoản nào.")]:
+                 ("publish_note", "Đăng bài chạy qua trình duyệt riêng của xưởng — chưa nối tài khoản nào.")]:
         con.execute("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)", (k, v))
-    # seed Day 1 + Day 2 as done projects (copy the real mp4s in, self-contained)
-    seed = json.load(open(SEED_PATH))
+    # chỉ seed Day 1 + Day 2 là "done" khi thực sự có file video.mp4 trên máy (tránh thẻ ma)
+    seed = json.load(open(SEED_PATH, encoding="utf-8"))
     for t in seed["topics"]:
         if t["day"] not in (1, 2):
+            continue
+        src = os.path.join(YOUR_FILES, t["video"])
+        if not os.path.exists(src):
             continue
         pid = f"day{t['day']}"
         row = con.execute("SELECT id FROM projects WHERE id=?", (pid,)).fetchone()
         if row:
             continue
-        src = os.path.join(YOUR_FILES, t["video"])
         pdir = os.path.join(DATA, "projects", pid)
         os.makedirs(pdir, exist_ok=True)
-        video_rel = None
-        if os.path.exists(src):
-            shutil.copy2(src, os.path.join(pdir, "video.mp4"))
-            video_rel = f"data/projects/{pid}/video.mp4"
+        shutil.copy2(src, os.path.join(pdir, "video.mp4"))
+        video_rel = f"data/projects/{pid}/video.mp4"
         con.execute(
             "INSERT INTO projects(id,day,title,hook,status,script_json,dsl_json,"
             "voice_status,video_path,duration_s,created_at,template_id)"
