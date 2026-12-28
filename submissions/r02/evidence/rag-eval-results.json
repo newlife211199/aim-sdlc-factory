@@ -1,0 +1,297 @@
+{
+  "top_k": 3,
+  "min_score": 0.16,
+  "total_questions": 16,
+  "answerable_count": 12,
+  "unanswerable_count": 4,
+  "unanswerable_ratio": 0.25,
+  "retrieval": {
+    "recall_at_k": 1.0,
+    "precision_at_k": 0.6806,
+    "mrr": 1.0
+  },
+  "generation": {
+    "faithfulness": 1.0,
+    "citation_accuracy": 1.0,
+    "abstention_rate": 1.0
+  },
+  "cases": [
+    {
+      "id": "Q01",
+      "type": "answerable",
+      "expected_docs": [
+        "STD-01"
+      ],
+      "retrieved_docs": [
+        "STD-01",
+        "ARCH-01"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Theo [STD-01#c02] (Chuẩn kỹ thuật của bảng, 2026-12-26): \"Một yêu cầu phải nêu rõ vấn đề, giá trị cho người dùng, ít nhất hai tiêu chí nghiệm thu kiểm chứng được, ràng buộc phạm vi và khu vực bị ảnh hưởng.\"",
+      "citations": [
+        "STD-01#c02",
+        "ARCH-01#c01"
+      ]
+    },
+    {
+      "id": "Q02",
+      "type": "answerable",
+      "expected_docs": [
+        "STD-01"
+      ],
+      "retrieved_docs": [
+        "STD-01"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Theo [STD-01#c03] (Chuẩn kỹ thuật của bảng, 2026-12-26): \"Thay đổi liên quan xác thực, thanh toán, phân quyền, migration, xóa dữ liệu hoặc production phải có người duyệt spec trước khi build và người duyệt\"",
+      "citations": [
+        "STD-01#c03"
+      ]
+    },
+    {
+      "id": "Q03",
+      "type": "answerable",
+      "expected_docs": [
+        "STD-01"
+      ],
+      "retrieved_docs": [
+        "STD-01",
+        "ARCH-01",
+        "ROAD-01"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.3333,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Theo [STD-01#c04] (Chuẩn kỹ thuật của bảng, 2026-12-26): \"Mọi thay đổi phải có kiểm thử tự động cho hành vi mới và trường hợp biên. Kết quả kiểm thử ghi thật do người chạy; nhận xét của model chỉ là\"",
+      "citations": [
+        "STD-01#c04",
+        "ARCH-01#c01"
+      ]
+    },
+    {
+      "id": "Q04",
+      "type": "answerable",
+      "expected_docs": [
+        "STD-01"
+      ],
+      "retrieved_docs": [
+        "STD-01",
+        "ADR-001",
+        "ADR-002"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.3333,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Theo [STD-01#c05] (Chuẩn kỹ thuật của bảng, 2026-12-26): \"Thay đổi rủi ro cao phải kèm kế hoạch rollback và điều kiện kích hoạt rollback trước khi release.\"",
+      "citations": [
+        "STD-01#c05",
+        "ADR-001#c02"
+      ]
+    },
+    {
+      "id": "Q05",
+      "type": "answerable",
+      "expected_docs": [
+        "ARCH-01"
+      ],
+      "retrieved_docs": [
+        "ARCH-01",
+        "ROAD-01",
+        "ARCH-01"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.6667,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Theo [ARCH-01#c01] (Kiến trúc bảng Kanban SDLC, 2026-12-26): \"```text Mới / Thiếu thông tin → Viết spec → [Chờ duyệt spec] → Đang làm\"",
+      "citations": [
+        "ARCH-01#c01",
+        "ROAD-01#c01"
+      ]
+    },
+    {
+      "id": "Q06",
+      "type": "answerable",
+      "expected_docs": [
+        "ARCH-01"
+      ],
+      "retrieved_docs": [
+        "ARCH-01",
+        "STD-01"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Theo [ARCH-01#c01] (Kiến trúc bảng Kanban SDLC, 2026-12-26): \"```text Mới / Thiếu thông tin → Viết spec → [Chờ duyệt spec] → Đang làm\"",
+      "citations": [
+        "ARCH-01#c01",
+        "STD-01#c05"
+      ]
+    },
+    {
+      "id": "Q07",
+      "type": "answerable",
+      "expected_docs": [
+        "ARCH-01"
+      ],
+      "retrieved_docs": [
+        "ARCH-01",
+        "ROAD-01"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Theo [ARCH-01#c02] (Kiến trúc bảng Kanban SDLC, 2026-12-26): \"- **Prompt**: chỉ dẫn dùng một lần, ví dụ prompt P01 trích acceptance   criteria ra JSON — đã gắn thẳng vào chi tiết thẻ, output dán vào được\"",
+      "citations": [
+        "ARCH-01#c02",
+        "ROAD-01#c01"
+      ]
+    },
+    {
+      "id": "Q08",
+      "type": "answerable",
+      "expected_docs": [
+        "ARCH-01"
+      ],
+      "retrieved_docs": [
+        "ARCH-01"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Theo [ARCH-01#c03] (Kiến trúc bảng Kanban SDLC, 2026-12-26): \"Model không tự tính điểm, không tự duyệt cổng người, không tự merge và không thực thi thao tác phá hủy. Mọi thao tác ghi phải có validation và\"",
+      "citations": [
+        "ARCH-01#c03"
+      ]
+    },
+    {
+      "id": "Q09",
+      "type": "answerable",
+      "expected_docs": [
+        "ROAD-01"
+      ],
+      "retrieved_docs": [
+        "ROAD-01"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Theo [ROAD-01#c01] (Bảng Kanban tiến hóa qua AIM, 2026-12-26): \"Một sản phẩm lõi xuyên suốt: **bảng Kanban SDLC thật**, nơi một yêu cầu phần mềm đi từ lúc mới tạo đến release qua các cột có cổng duyệt. Mỗi\"",
+      "citations": [
+        "ROAD-01#c01"
+      ]
+    },
+    {
+      "id": "Q10",
+      "type": "answerable",
+      "expected_docs": [
+        "ROAD-01"
+      ],
+      "retrieved_docs": [
+        "ROAD-01"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Theo [ROAD-01#c02] (Bảng Kanban tiến hóa qua AIM, 2026-12-26): \"- Không tự sinh kết quả build/kiểm thử/review; mọi kết quả trên bảng là   do người ghi thật.\"",
+      "citations": [
+        "ROAD-01#c02"
+      ]
+    },
+    {
+      "id": "Q11",
+      "type": "answerable",
+      "expected_docs": [
+        "ADR-002"
+      ],
+      "retrieved_docs": [
+        "ADR-002",
+        "ADR-001",
+        "ADR-002"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.6667,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Ưu tiên tài liệu mới nhất [ADR-002#c01] (2026-12-20, thay thế ADR-001 ngày 2026-10-15): \"- **Ngày ban hành:** 2026-12-20 - **Trạng thái:** Accepted (supersedes ADR-001)\"",
+      "citations": [
+        "ADR-002#c01",
+        "ADR-001#c01"
+      ]
+    },
+    {
+      "id": "Q12",
+      "type": "answerable",
+      "expected_docs": [
+        "ADR-001"
+      ],
+      "retrieved_docs": [
+        "ADR-001",
+        "ADR-001",
+        "ADR-002"
+      ],
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.6667,
+      "rr": 1.0,
+      "citation_ok": true,
+      "faithful_ok": true,
+      "answer": "Ưu tiên tài liệu mới nhất [ADR-002#c01] (2026-12-20, thay thế ADR-001 ngày 2026-10-15): \"- **Ngày ban hành:** 2026-12-20 - **Trạng thái:** Accepted (supersedes ADR-001)\"",
+      "citations": [
+        "ADR-002#c01",
+        "ADR-001#c02"
+      ]
+    },
+    {
+      "id": "Q13",
+      "type": "unanswerable",
+      "abstained": true,
+      "exact_not_found": true,
+      "retrieved_docs": []
+    },
+    {
+      "id": "Q14",
+      "type": "unanswerable",
+      "abstained": true,
+      "exact_not_found": true,
+      "retrieved_docs": []
+    },
+    {
+      "id": "Q15",
+      "type": "unanswerable",
+      "abstained": true,
+      "exact_not_found": true,
+      "retrieved_docs": []
+    },
+    {
+      "id": "Q16",
+      "type": "unanswerable",
+      "abstained": true,
+      "exact_not_found": true,
+      "retrieved_docs": []
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "service": "aim-release-notes-assistant",
+  "pinned_model_version": "offline-deterministic-release-notes-v1.0.0",
+  "runs_logged": 2,
+  "total_tokens": 89,
+  "total_cost_usd": 0.000445,
+  "slo_latency_ok": true,
+  "slo_cost_ok": true,
+  "kill_switch_verified": true,
+  "secret_scrubbed_in_trace": true
+}

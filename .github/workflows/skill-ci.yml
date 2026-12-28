@@ -38,6 +38,7 @@ jobs:
           python3 -m unittest discover -s mcp_server/tests -v
           python3 -W error -m unittest discover -s agent/tests -v
           python3 -W error -m unittest discover -s submissions/m01/tests -v
+          python3 -W error -m unittest discover -s workflow_rag/tests -v
           python3 -m unittest discover -s submissions/p01/tests -v
           python3 -m unittest discover -s submissions/p02/tests -v
           python3 -m unittest discover -s submissions/p03/tests -v

@@ -97,6 +97,8 @@ python3 skills/request-triage/scripts/triage.py \
 - `submissions/t01/`, `t02/`, `t03/` — bằng chứng Module 2 (đánh giá chọn tool 20 prompt, kiến trúc & stdio trace, threat model & log từ chối quyền).
 - `agent/`, `.claude/agents/` — lớp Agent, Multi-agent & Orchestrator (Module 3): vòng lặp giới hạn, checkpoint/resume, hooks (`deny > ask > allow`), compaction/memory, subagent song song (`depth=1`), JSONL tracing, hợp đồng `M02`, `SimpleRouter` vs `OrchestratorWorkers`, `CircuitBreaker`, `EvaluatorOptimizer`.
 - `submissions/a01..a08/`, `m01..m03/`, `o01..o03/` — bằng chứng Module 3 (14 checkpoint).
+- `workflow_rag/`, `data/seed/adr/` — lớp Workflow, Harness & RAG (Module 4): chaining/routing, parallel evaluator, release-notes assistant có kill switch/SLO/cost report, 3-level SkillHarness, hybrid BM25+TF-IDF RAG (`PE 14`, `PE 15`, `AG 17`, `AG 18`).
+- `submissions/w01..w03/`, `h01..h02/`, `r01..r02/` — bằng chứng Module 4 (7 checkpoint + `W04`).
 - `skills/request-triage/` — Skill triage của Module 1.
 - `evals/module1/` — bộ case và rubric đánh giá prompt/Skill của Module 1.
 - `data/seed/` — 6 thẻ dữ liệu mẫu và chuẩn kỹ thuật của bảng.

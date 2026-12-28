@@ -1,0 +1,12 @@
+{
+  "owner": "Nguyen Van Hoang",
+  "service_name": "aim-release-notes-assistant",
+  "pinned_model_version": "offline-deterministic-release-notes-v1.0.0",
+  "approved_stack": "python-3.10+-stdlib + sqlite + local-mcp-stdio",
+  "kill_switch_enabled": false,
+  "slo_max_latency_ms": 500.0,
+  "slo_max_cost_per_task_usd": 0.02,
+  "rollback_command": "Set kill_switch_enabled=True in solution-config.json and revert release branch commit.",
+  "data_residency": "local-only (no external network or paid API calls)",
+  "feedback_channel": "submissions/w03/evidence/user-feedback.jsonl"
+}

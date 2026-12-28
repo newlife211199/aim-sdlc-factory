@@ -1,0 +1,127 @@
+{
+  "completed_high_risk_handoff": {
+    "run_id": "w01-96146c6c",
+    "status": "completed",
+    "stopped_at_stage": null,
+    "prefix_cache_key": "147e5d5383764c41",
+    "stages": [
+      {
+        "stage": "1_classify_route",
+        "output": {
+          "route": "security_gate_chain",
+          "confidence": 0.94,
+          "reason": "High-risk keyword match (GATE-01)."
+        },
+        "errors": []
+      },
+      {
+        "stage": "2_generate_tests",
+        "attempts": 1,
+        "delays": [],
+        "output": {
+          "card_id": "REQ-003",
+          "route": "security_gate_chain",
+          "requires_human_gate": true,
+          "test_cases": [
+            "Verify AC: Phiên hết hạn thì người dùng được yêu cầu đăng nhập lại trước khi trả tiền",
+            "Verify AC: Không tạo hai giao dịch cho cùng một lần bấm thanh toán"
+          ],
+          "rollback_note": "Revert PR and keep feature flag off (REL-01)."
+        },
+        "errors": []
+      },
+      {
+        "stage": "3_handoff_gate",
+        "output": {
+          "next_action": "await_human_spec_gate",
+          "test_count": 2,
+          "verified_by_code": true
+        },
+        "errors": []
+      }
+    ],
+    "dlq_count": 0,
+    "elapsed_ms": 0.024
+  },
+  "escalated_low_confidence": {
+    "run_id": "w01-ef15dd49",
+    "status": "escalated_low_confidence",
+    "stopped_at_stage": "1_classify_route",
+    "prefix_cache_key": "147e5d5383764c41",
+    "stages": [
+      {
+        "stage": "1_classify_route",
+        "output": {
+          "route": "escalate_human",
+          "confidence": 0.42,
+          "reason": "Confidence 0.42 < threshold 0.70; routing to human intake triage."
+        },
+        "errors": []
+      }
+    ],
+    "dlq_count": 0,
+    "elapsed_ms": 0.012
+  },
+  "stopped_at_middle_gate": {
+    "run_id": "w01-6f054f07",
+    "status": "failed_intermediate_gate",
+    "stopped_at_stage": "2_generate_tests",
+    "prefix_cache_key": "147e5d5383764c41",
+    "stages": [
+      {
+        "stage": "1_classify_route",
+        "output": {
+          "route": "security_gate_chain",
+          "confidence": 0.94,
+          "reason": "High-risk keyword match (GATE-01)."
+        },
+        "errors": []
+      },
+      {
+        "stage": "2_generate_tests",
+        "attempts": 1,
+        "delays": [],
+        "output": {
+          "card_id": "REQ-003",
+          "route": "security_gate_chain",
+          "requires_human_gate": true,
+          "test_cases": [
+            "short"
+          ],
+          "rollback_note": ""
+        },
+        "errors": [
+          "test_cases must contain at least 2 concrete checks.",
+          "High-risk chain requires non-empty rollback_note (REL-01)."
+        ]
+      }
+    ],
+    "dlq_count": 1,
+    "elapsed_ms": 0.243
+  },
+  "dead_lettered_after_transient_retries": {
+    "run_id": "w01-471a8e5d",
+    "status": "dead_lettered",
+    "stopped_at_stage": "2_generate_tests",
+    "prefix_cache_key": "147e5d5383764c41",
+    "attempts": 3,
+    "delays": [
+      0.25,
+      0.5
+    ],
+    "stages": [
+      {
+        "stage": "1_classify_route",
+        "output": {
+          "route": "bug_repro_test_chain",
+          "confidence": 0.86,
+          "reason": "Bug defect indicator matched."
+        },
+        "errors": []
+      }
+    ],
+    "dlq_count": 2,
+    "elapsed_ms": 0.078
+  },
+  "dlq_items_recorded": 2
+}

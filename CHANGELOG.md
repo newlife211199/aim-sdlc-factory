@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Module 4 (Workflow, Harness & RAG)
+
+- Dựng lớp **Workflow (`W01–W03`, `W04`)**, **Harness (`H01–H02`, `AG 18`)**, **RAG (`R01–R02`, `PE 14`, `PE 15`, `AG 17`)** (28/12/2026, nhánh `feature/module4-workflow-rag`, thuần Python stdlib, ngoại tuyến):
+  - `workflow_rag/workflows.py`: chain 3 bước không chu trình + fail-fast + router fallback `escalate_human` + `DeadLetterQueue`; parallel sectioning/voting có timeout từng nhánh và đối chiếu xung đột (`hold_for_human_review`); `aim-release-notes-assistant` có owner, pinned model, SLO, `kill_switch`, rollback, kênh feedback và trace scrub secret.
+  - `workflow_rag/harness.py`: giải phẫu 8 phần harness, bảng so sánh `AG 18` (stdlib vs Claude Agent SDK vs LangGraph) và `SkillHarness` ghi vết 3 mức nạp thật trên `skills/request-triage/`.
+  - `workflow_rag/rag.py` & `data/seed/adr/`: hybrid BM25 + TF-IDF cosine, lọc stopword EN/VI, cổng `min_cosine`/`min_coverage`, prompt `PE 15` (chunk ở user turn, ưu tiên ngày mới nhất `ADR-002` vs `ADR-001`, từ chối chuẩn), `AG 17` stop rule (`>= 2` nguồn/câu hỏi phụ hoặc hết budget); đánh giá R02 **16 câu (25% không có đáp án)** đạt `recall@3=1.0`, `precision@3=0.6806`, `MRR=1.0`, `faithfulness=1.0`, `citation_accuracy=1.0`, `abstention_rate=1.0`.
+  - `submissions/w01..w03/`, `submissions/h01..h02/`, `submissions/r01..r02/`; cập nhật `.github/workflows/skill-ci.yml` chạy `workflow_rag/tests` (**5/5 OK** `-W error`).
+
 ## Unreleased — Module 3 (Agent, Multi-agent & Orchestrator)
 
 - Dựng đầy đủ lớp **Agent (`A01–A08`)**, **Multi-agent (`M01–M03`)**, **Orchestrator (`O01–O03`)** (27/12/2026, nhánh `feature/module3-agent`, thuần Python stdlib, ngoại tuyến):

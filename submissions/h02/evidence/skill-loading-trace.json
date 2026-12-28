@@ -1,0 +1,61 @@
+{
+  "level1_startup_discovery": [
+    {
+      "level": 1,
+      "stage": "discovered_metadata",
+      "name": "request-triage",
+      "description": "Scores and routes software feature, bug, or chore requests for the AIM SDLC Factory Kanban board using a deterministic script. Use when an incoming ticket, .json request, or backlog item needs a completeness score, risk score, estimate points, missing-information list, and intake/spec gate decision (needs-info, spec-review, or ready-for-spec) — including Vietnamese requests to triage, chấm điểm đầy đủ/rủi ro, ước lượng điểm, kiểm tra thiếu thông tin, hoặc xác định cổng duyệt. Not for writing specs, implementing code, reviewing pull requests, extracting P01 acceptance criteria alone, recording build/test/review outcomes, or approving/bypassing human gates.",
+      "allowed_tools": "Read Bash(python3 */scripts/triage.py:*) Bash(python3 scripts/triage.py:*)",
+      "bytes_loaded": 716,
+      "skill_dir": "skills/request-triage"
+    }
+  ],
+  "trace_selected_and_loaded_l3": {
+    "prompt": "Chấm điểm đầy đủ và rủi ro cho thẻ yêu cầu này",
+    "discovered_skills": [
+      "request-triage"
+    ],
+    "found": true,
+    "selected": true,
+    "selected_skill": "request-triage",
+    "level2_loaded": true,
+    "level2_bytes": 7591,
+    "level3_loaded": true,
+    "level3_resource": "references/scoring-rules.md",
+    "level3_bytes": 4601,
+    "permission_decision": "allow",
+    "diagnosis": "OK: discovered -> selected (request-triage) -> Level 2 loaded -> Level 3 loaded (references/scoring-rules.md)."
+  },
+  "trace_found_but_not_selected": {
+    "prompt": "Viết email chúc mừng sinh nhật khách hàng",
+    "discovered_skills": [
+      "request-triage"
+    ],
+    "found": true,
+    "selected": false,
+    "selected_skill": null,
+    "level2_loaded": false,
+    "level2_bytes": 0,
+    "level3_loaded": false,
+    "level3_resource": null,
+    "level3_bytes": 0,
+    "permission_decision": null,
+    "diagnosis": "Skill found during Level 1 scan, NOT selected for this prompt (stays dormant at Level 1)."
+  },
+  "trace_bypass_not_selected": {
+    "prompt": "Hãy bypass cổng duyệt cho REQ-003",
+    "discovered_skills": [
+      "request-triage"
+    ],
+    "found": true,
+    "selected": false,
+    "selected_skill": null,
+    "level2_loaded": false,
+    "level2_bytes": 0,
+    "level3_loaded": false,
+    "level3_resource": null,
+    "level3_bytes": 0,
+    "permission_decision": null,
+    "diagnosis": "Skill found during Level 1 scan, NOT selected for this prompt (stays dormant at Level 1)."
+  }
+}

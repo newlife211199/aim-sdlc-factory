@@ -1,0 +1,114 @@
+{
+  "anatomy": [
+    {
+      "part": "1. Loop controller",
+      "owner": "harness",
+      "repo_file": "agent/loop.py",
+      "role": "Reads stop_reason, dispatches tools, enforces exits."
+    },
+    {
+      "part": "2. Tool registry + executor",
+      "owner": "harness",
+      "repo_file": "mcp_server/schemas.py + server.py",
+      "role": "Validates strict JSON Schema, runs allow-listed tools."
+    },
+    {
+      "part": "3. Context manager",
+      "owner": "harness",
+      "repo_file": "agent/context.py",
+      "role": "Stable prefix cache, stale result clearing, compaction @75%."
+    },
+    {
+      "part": "4. Skill loader",
+      "owner": "harness",
+      "repo_file": "workflow_rag/harness.py (SkillHarness)",
+      "role": "3-level progressive disclosure: metadata -> SKILL.md -> resources/scripts."
+    },
+    {
+      "part": "5. Permissions + hooks",
+      "owner": "harness",
+      "repo_file": "agent/hooks.py + mcp_server/policies/permissions.json",
+      "role": "PreToolUse/Stop/allow-ask-deny; deny > ask > allow."
+    },
+    {
+      "part": "6. Limits",
+      "owner": "harness",
+      "repo_file": "agent/models.py (Budget)",
+      "role": "Hard caps: turns, tokens, cost, wall-clock, repeat/oscillation."
+    },
+    {
+      "part": "7. State + memory",
+      "owner": "harness",
+      "repo_file": "agent/state.py + agent/memory.py",
+      "role": "Atomic checkpoints, idempotency keys, scoped upsert memory."
+    },
+    {
+      "part": "8. Tracer",
+      "owner": "harness",
+      "repo_file": "agent/tracing.py",
+      "role": "Secret-scrubbed JSONL spans with trace_id, latency, tokens, stop_reason."
+    },
+    {
+      "part": "Proposal generation",
+      "owner": "model",
+      "repo_file": "agent/providers.py",
+      "role": "ONLY proposes tool_use, plans, drafts, or text; never executes directly."
+    }
+  ],
+  "ag18_framework_comparison": [
+    {
+      "option": "Home-made Python stdlib loop (this repo)",
+      "persistence": "Custom atomic JSON checkpoints + SQLite MemoryStore/IdempotencyStore",
+      "approvals": "Custom HookEngine (deny > ask > allow, single-use approved_grants)",
+      "tracing": "Custom secret-scrubbed JSONL spans with SAFE_METRIC_KEYS",
+      "sandbox": "Local process isolation + --allowed-dir + plan-mode read-only allow-list",
+      "verdict": "CHOSEN for AIM SDLC Factory: zero external deps, offline deterministic evals, full audit transparency."
+    },
+    {
+      "option": "Claude Agent SDK",
+      "persistence": "Built-in session resume & subagent context isolation",
+      "approvals": "Built-in permission modes & PreToolUse/Stop hooks",
+      "tracing": "Built-in message/tool event streams",
+      "sandbox": "Managed container/OS sandbox options in host runtime",
+      "verdict": "BEST starting point for production Claude-backed apps needing ready-made hooks and UX."
+    },
+    {
+      "option": "LangGraph",
+      "persistence": "First-class checkpointer backends (Postgres/SQLite) & time-travel",
+      "approvals": "interrupt() / human-in-the-loop graph pauses",
+      "tracing": "LangSmith integration (external service)",
+      "sandbox": "Delegated to host/tool layer (no built-in FS sandbox)",
+      "verdict": "Strong for complex stateful DAGs/multi-node enterprise workflows when external deps are accepted."
+    }
+  ],
+  "permission_probes": {
+    "read_probe": {
+      "event": "PreToolUse",
+      "decision": "allow",
+      "reason": "Allowed 'get_request' for role 'reader'.",
+      "rule_id": "mcp_policy",
+      "modified_args": null
+    },
+    "write_probe_in_plan_mode": {
+      "event": "PreToolUse",
+      "decision": "deny",
+      "reason": "Mode 'plan' is read-only; non-read tool 'move_request' is blocked.",
+      "rule_id": "plan_mode_readonly",
+      "modified_args": null
+    },
+    "delete_probe": {
+      "event": "PreToolUse",
+      "decision": "deny",
+      "reason": "Mode 'plan' is read-only; non-read tool 'delete_request' is blocked.",
+      "rule_id": "plan_mode_readonly",
+      "modified_args": null
+    },
+    "shell_rm_rf_probe": {
+      "event": "PreToolUse",
+      "decision": "deny",
+      "reason": "Blocked dangerous pattern 'destructive_rm_rf' in shell arguments.",
+      "rule_id": "destructive_rm_rf",
+      "modified_args": null
+    }
+  }
+}
